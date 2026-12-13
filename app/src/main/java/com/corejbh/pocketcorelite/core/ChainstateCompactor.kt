@@ -24,7 +24,9 @@ package com.corejbh.pocketcorelite.core
  */
 class ChainstateFormat(val bucketBits: Int = 26, val prefixBits: Int = 38) {
     init {
-        require(bucketBits in 1..32) { "bucketBits must be 1..32" }
+        // 26 bits is the design's bucket width; the cap keeps (1 shl bits) an
+        // Int and the dense bucket directory inside a phone's memory map.
+        require(bucketBits in 1..26) { "bucketBits must be 1..26" }
         require(prefixBits in 1..38) { "prefixBits must be 1..38" }
         require(bucketBits + prefixBits <= 64) { "key must fit in 64 bits" }
     }
