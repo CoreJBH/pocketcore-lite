@@ -54,18 +54,19 @@ class ModeTransitionManager(
 
     private var queue = ArrayDeque<FrameJob>()
     private var retryQueue = ArrayDeque<FrameJob>()
+    private val plannedJobs = LinkedHashSet<FrameJob>()
+    private val completedJobs = LinkedHashSet<FrameJob>()
     private var totalFrames = 0
-    private var completedFrames = 0
     private var failedAttempts = 0
 
     /** How much of the missing past is archived, 0..1. */
     val progress: Double
-        get() = if (totalFrames == 0) 0.0 else completedFrames.toDouble() / totalFrames
+        get() = if (totalFrames == 0) 0.0 else completedJobs.size.toDouble() / totalFrames
 
     val progressPercent: Int get() = (progress * 100.0).toInt()
 
     val plannedFrames: Int get() = totalFrames
-    val completedFrameCount: Int get() = completedFrames
+    val completedFrameCount: Int get() = completedJobs.size
     val remainingFrames: Int get() = queue.size + retryQueue.size
     val failureCount: Int get() = failedAttempts
 
@@ -98,8 +99,10 @@ class ModeTransitionManager(
         }
         queue = ArrayDeque(jobs)
         retryQueue = ArrayDeque()
+        plannedJobs.clear()
+        plannedJobs.addAll(jobs)
+        completedJobs.clear()
         totalFrames = jobs.size
-        completedFrames = 0
         failedAttempts = 0
         lastError = null
         phase = TransitionPhase.BACKFILLING
@@ -117,9 +120,10 @@ class ModeTransitionManager(
     /** A frame that was re-encoded, verified and written. */
     fun onFrameCompleted(job: FrameJob) {
         check(phase == TransitionPhase.BACKFILLING) { "no backfill is running" }
-        completedFrames++
+        require(job in plannedJobs) { "unknown frame job: $job" }
+        if (!completedJobs.add(job)) return
         lastError = null
-        if (completedFrames >= totalFrames) {
+        if (completedJobs.size >= totalFrames) {
             phase = TransitionPhase.IDLE
             mode = StorageMode.REENCODED_ARCHIVE
         }
@@ -128,6 +132,8 @@ class ModeTransitionManager(
     /** A frame that failed hash verification or could not be fetched; it is retried. */
     fun onFrameFailed(job: FrameJob, reason: String) {
         check(phase == TransitionPhase.BACKFILLING) { "no backfill is running" }
+        require(job in plannedJobs) { "unknown frame job: $job" }
+        if (job in completedJobs) return
         failedAttempts++
         lastError = reason
         retryQueue.addLast(job)
@@ -162,7 +168,8 @@ class ModeTransitionManager(
         if (frames.isEmpty() || doomed.isEmpty()) {
             mode = StorageMode.PRUNED
             totalFrames = 0
-            completedFrames = 0
+            plannedJobs.clear()
+            completedJobs.clear()
             return emptyList()
         }
         phase = TransitionPhase.SWEEPING
@@ -175,7 +182,8 @@ class ModeTransitionManager(
         phase = TransitionPhase.IDLE
         mode = StorageMode.PRUNED
         totalFrames = 0
-        completedFrames = 0
+        plannedJobs.clear()
+        completedJobs.clear()
     }
 
     fun reset() {
@@ -183,8 +191,9 @@ class ModeTransitionManager(
         phase = TransitionPhase.IDLE
         queue = ArrayDeque()
         retryQueue = ArrayDeque()
+        plannedJobs.clear()
+        completedJobs.clear()
         totalFrames = 0
-        completedFrames = 0
         failedAttempts = 0
         lastError = null
         paused = false

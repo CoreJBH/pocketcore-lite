@@ -143,4 +143,32 @@ class ModeTransitionManagerTest {
         assertTrue(manager.beginArchiveBackfill(0, 15).isEmpty())
         assertFalse(manager.phase == TransitionPhase.BACKFILLING)
     }
+
+    @Test
+    fun `duplicate frame completion is ignored and does not flip mode early`() {
+        val manager = ModeTransitionManager()
+        val jobs = manager.beginArchiveBackfill(0, 31)
+        assertEquals(2, jobs.size)
+
+        manager.onFrameCompleted(jobs[0])
+        manager.onFrameCompleted(jobs[0])
+        assertEquals(1, manager.completedFrameCount)
+        assertEquals(50, manager.progressPercent)
+        assertEquals(StorageMode.PRUNED, manager.mode)
+        assertEquals(TransitionPhase.BACKFILLING, manager.phase)
+
+        var unknownRejected = false
+        try {
+            manager.onFrameCompleted(FrameJob(999, 1014))
+        } catch (error: IllegalArgumentException) {
+            unknownRejected = true
+        }
+        assertTrue(unknownRejected)
+
+        manager.onFrameCompleted(jobs[1])
+        assertEquals(2, manager.completedFrameCount)
+        assertEquals(100, manager.progressPercent)
+        assertEquals(StorageMode.REENCODED_ARCHIVE, manager.mode)
+        assertEquals(TransitionPhase.IDLE, manager.phase)
+    }
 }
