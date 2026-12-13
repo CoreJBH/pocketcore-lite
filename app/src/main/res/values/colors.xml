@@ -1,0 +1,7 @@
+<resources>
+    <color name="background">#050608</color>
+    <color name="card">#0A0F0D</color>
+    <color name="accent">#10F098</color>
+    <!-- The adaptive icon's field: the black the tesseract was drawn on. -->
+    <color name="ic_launcher_background">#050608</color>
+</resources>
