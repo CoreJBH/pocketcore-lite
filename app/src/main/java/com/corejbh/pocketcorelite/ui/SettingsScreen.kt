@@ -93,7 +93,7 @@ fun SettingsScreen(
         CardBox {
             SectionLabel("This build")
             SpacerH(8)
-            InfoRow("Version", "0.1.0 prototype")
+            InfoRow("Version", "0.1.2 prototype")
             InfoRow("Frame codec", "DEFLATE (zstd reserved)")
             InfoRow("Node", "not bundled")
             InfoRow("Archive on disk", formatBytes(state.stats?.storedBytes ?: 0))

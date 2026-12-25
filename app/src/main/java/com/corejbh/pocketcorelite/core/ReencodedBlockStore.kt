@@ -71,7 +71,17 @@ class ReencodedBlockStore(
     var nextHeight: Long = 0L
         private set
 
-    private val refLookup = OutpointRefLookup { txid -> txRefs[TxidKey(txid)] }
+    /**
+     * The references a block at [height] may use: transactions of earlier blocks,
+     * from [from] on.
+     *
+     * A parent in the same block is spent often in real blocks, and a reference to
+     * it could never be read back: finding its txid needs the block that is being
+     * rebuilt. Such an outpoint keeps its txid.
+     */
+    private fun refsBefore(height: Long, from: Long) = OutpointRefLookup { txid ->
+        txRefs[TxidKey(txid)]?.takeIf { it.height in from until height }
+    }
 
     private val resolver = TxidResolver { ref ->
         if (ref.height in resolving) {
@@ -121,7 +131,7 @@ class ReencodedBlockStore(
     fun flush() {
         if (pendingBlocks.isEmpty()) return
         val first = nextHeight - pendingBlocks.size
-        val payload = FrameFormat.encode(pendingBlocks, refLookup)
+        val payload = FrameFormat.encodeEach(pendingBlocks) { refsBefore(first + it, firstHeight) }
         val offsets = FrameFormat.blockOffsets(payload)
         val compressed = compressor.compress(payload)
         val entryOffset = archiveFile.length()
@@ -223,7 +233,10 @@ class ReencodedBlockStore(
      * A frame that straddles the boundary is kept whole: a frame's dictionary
      * belongs to all sixteen blocks in it, so half a frame is not addressable.
      * The archive and the index are rewritten with the first surviving frame as
-     * the new base height. Returns the bytes freed on disk.
+     * the new base height. The surviving frames are encoded again, because an input
+     * that refers to a deleted block has to carry its txid from now on. Both files
+     * are complete beside the old ones before either is replaced, so a frame that
+     * cannot be read leaves the archive as it was. Returns the bytes freed on disk.
      */
     @Synchronized
     fun pruneBelow(keepFromHeight: Long): Long {
@@ -234,6 +247,7 @@ class ReencodedBlockStore(
             clear()
             return before - (archiveFile.length() + indexFile.length())
         }
+        val base = keep.first().firstHeight
         val tempArchive = File(directory, "$ARCHIVE_NAME.tmp")
         val newEntries = ArrayList<FrameEntry>(keep.size)
         RandomAccessFile(tempArchive, "rw").use { out ->
@@ -241,35 +255,33 @@ class ReencodedBlockStore(
             out.write(archiveHeader())
             for ((newIndex, frame) in keep.withIndex()) {
                 val offset = out.length()
-                val bytes = ByteArray(frame.size)
-                RandomAccessFile(archiveFile, "r").use { input ->
-                    input.seek(frame.offset)
-                    input.readFully(bytes)
-                }
+                val blocks = (frame.firstHeight..frame.lastHeight).map { readBlock(it) }
+                val payload = FrameFormat.encodeEach(blocks) { refsBefore(frame.firstHeight + it, base) }
+                val offsets = FrameFormat.blockOffsets(payload)
+                val bytes = compressor.compress(payload)
                 out.write(bytes)
                 newEntries.add(
                     FrameEntry(
                         index = newIndex,
                         offset = offset,
-                        size = frame.size,
-                        blockOffsets = frame.blockOffsets.copyOf(),
+                        size = bytes.size,
+                        blockOffsets = IntArray(blocksPerFrame) { offsets.getOrElse(it) { -1 } },
                         firstHeight = frame.firstHeight,
                         rawBytes = frame.rawBytes,
-                        payloadBytes = frame.payloadBytes
+                        payloadBytes = payload.size
                     )
                 )
             }
         }
-        if (!tempArchive.renameTo(archiveFile)) {
-            tempArchive.copyTo(archiveFile, overwrite = true)
-            tempArchive.delete()
-        }
+        val tempIndex = File(directory, "$INDEX_NAME.tmp")
+        tempIndex.writeBytes(indexBytes(newEntries, base))
+        replace(tempArchive, archiveFile)
+        replace(tempIndex, indexFile)
         frames.clear()
         frames.addAll(newEntries)
         frameCache.clear()
-        firstHeight = newEntries.first().firstHeight
+        firstHeight = base
         rebuildTxRefs()
-        writeIndex()
         return before - (archiveFile.length() + indexFile.length())
     }
 
@@ -351,7 +363,15 @@ class ReencodedBlockStore(
         return out.toByteArray()
     }
 
-    private fun writeIndex() {
+    private fun replace(source: File, target: File) {
+        if (source.renameTo(target)) return
+        source.copyTo(target, overwrite = true)
+        source.delete()
+    }
+
+    private fun writeIndex() = indexFile.writeBytes(indexBytes(frames, firstHeight))
+
+    private fun indexBytes(frames: List<FrameEntry>, firstHeight: Long): ByteArray {
         val out = MutableByteSink(
             FrameIndexFormat.HEADER_SIZE + frames.size * FrameIndexFormat.entrySize(blocksPerFrame)
         )
@@ -365,7 +385,7 @@ class ReencodedBlockStore(
             out.writeIntLe(frame.size)
             for (slot in frame.blockOffsets) out.writeIntLe(slot)
         }
-        indexFile.writeBytes(out.toByteArray())
+        return out.toByteArray()
     }
 
     private fun load() {

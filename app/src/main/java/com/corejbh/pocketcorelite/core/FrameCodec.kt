@@ -11,8 +11,10 @@ package com.corejbh.pocketcorelite.core
  *
  * What is removed, and what replaces it:
  *  - the 32-byte outpoint txid becomes (height, tx index, vout) when the parent
- *    transaction is already in the store; a txid outside the store is kept
- *    verbatim, so an archive that starts above genesis still round-trips;
+ *    transaction is in an earlier block of the store; a txid outside the store is
+ *    kept verbatim, so an archive that starts above genesis still round-trips, and
+ *    so is a parent in the same block, which cannot be looked up while that very
+ *    block is being rebuilt;
  *  - every script, witness item and signature is interned in a per-frame
  *    dictionary, so repeated pubkeys and script templates cost one id;
  *  - canonical DER signatures are stored as (r, s, sighash); non-canonical ones
@@ -99,13 +101,17 @@ object FrameFormat {
      * [refLookup] answers whether a parent transaction is in the store, which
      * decides between a 12-byte reference and a 36-byte raw outpoint.
      */
-    fun encode(blocks: List<Block>, refLookup: OutpointRefLookup): ByteArray {
+    fun encode(blocks: List<Block>, refLookup: OutpointRefLookup): ByteArray =
+        encodeEach(blocks) { refLookup }
+
+    /** [encode] with a lookup of its own for every block, given its place in the frame. */
+    fun encodeEach(blocks: List<Block>, refLookupFor: (Int) -> OutpointRefLookup): ByteArray {
         require(blocks.size <= BLOCKS_PER_FRAME) { "a frame holds at most $BLOCKS_PER_FRAME blocks" }
         val dictionary = BlobDictionary()
         val records = ArrayList<ByteArray>(blocks.size)
-        for (block in blocks) {
+        for ((index, block) in blocks.withIndex()) {
             val out = MutableByteSink(2048)
-            writeBlock(out, block, dictionary, refLookup)
+            writeBlock(out, block, dictionary, refLookupFor(index))
             records.add(out.toByteArray())
         }
         val header = MutableByteSink(64)

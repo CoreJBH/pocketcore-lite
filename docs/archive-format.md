@@ -39,11 +39,12 @@ Per block, the frame keeps:
 
 * the 80-byte header, verbatim, so a block is self-contained for random access;
 * each transaction's version, lock time, inputs and outputs in re-encoded form:
-  * an outpoint whose parent transaction is in the store becomes
-    `(height, tx index, vout)` - 12 bytes instead of 36;
+  * an outpoint whose parent transaction is in an earlier block of the store
+    becomes `(height, tx index, vout)` - 12 bytes instead of 36;
   * an outpoint whose parent is not in the store (a genesis coinbase, or a block
     before the archive's first height) stays a raw 32-byte txid plus vout, so the
-    block still rebuilds to the same bytes;
+    block still rebuilds to the same bytes. A parent in the same block stays raw
+    too, because its txid could not be looked up while that block is being rebuilt;
   * every script, witness item and signature is an id into a per-frame
     dictionary, so a repeated pubkey or output script costs four bytes;
   * a canonical DER signature is stored as `(r, s, sighash)` - 65 bytes - and the
