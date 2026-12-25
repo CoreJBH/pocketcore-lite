@@ -147,6 +147,58 @@ class ReencodedBlockStoreTest {
         assertTrue(withRef.size < withRaw.size)
     }
 
+    @Test
+    fun `a transaction spent in its own block is rebuilt`() {
+        val dir = temporary.newFolder()
+        val store = ReencodedBlockStore(dir)
+        val first = coinbaseBlock(5_000_000_000, 0x11)
+        val spend = spendBlock(first.transactions[0].txid(), 5_000_000_000, 0x22).transactions[0]
+        val spendAgain = spendBlock(spend.txid(), 4_999_999_000, 0x33).transactions[0]
+        val block = blockWith(
+            coinbaseBlock(5_000_000_000, 0x44).transactions + spend + spendAgain, ByteArray(32)
+        )
+        store.append(0, first)
+        store.append(1, block)
+        assertArrayEquals(block.serialize(), store.readRawBlock(1))
+        assertArrayEquals(block.serialize(), ReencodedBlockStore(dir).readRawBlock(1))
+    }
+
+    @Test
+    fun `a block that spends a pruned coin is still rebuilt`() {
+        val dir = temporary.newFolder()
+        val store = ReencodedBlockStore(dir, blocksPerFrame = 2)
+        val blocks = ArrayList<Block>()
+        blocks += coinbaseBlock(5_000_000_000, 0)
+        // Every block spends the one before it, so references cross every frame.
+        for (height in 1..7) {
+            blocks += spendBlock(blocks.last().transactions[0].txid(), 5_000_000_000L - height * 1_000, height)
+        }
+        blocks.forEachIndexed { height, block -> store.append(height.toLong(), block) }
+        store.pruneBelow(3)
+        assertEquals(2L, store.firstHeight)
+        for (archive in listOf(store, ReencodedBlockStore(dir, blocksPerFrame = 2))) {
+            assertFalse(archive.contains(1))
+            for (height in 2..7) assertArrayEquals(blocks[height].serialize(), archive.readRawBlock(height.toLong()))
+        }
+        store.append(8, spendBlock(blocks[7].transactions[0].txid(), 1_000_000, 8))
+        store.pruneBelow(6)
+        assertArrayEquals(blocks[6].serialize(), store.readRawBlock(6))
+        assertEquals(setOf(ReencodedBlockStore.ARCHIVE_NAME, ReencodedBlockStore.INDEX_NAME), dir.list()!!.toSet())
+    }
+
+    @Test
+    fun `an archive that cannot be read is not changed by pruning`() {
+        val dir = temporary.newFolder()
+        val store = ReencodedBlockStore(dir, blocksPerFrame = 2)
+        for (height in 0..5) store.append(height.toLong(), coinbaseBlock(5_000_000_000, height))
+        store.flush()
+        val archive = File(dir, ReencodedBlockStore.ARCHIVE_NAME)
+        archive.writeBytes(archive.readBytes().dropLast(20).toByteArray())
+        val before = dir.listFiles()!!.associate { it.name to it.readBytes().toList() }
+        assertTrue(runCatching { ReencodedBlockStore(dir, blocksPerFrame = 2).pruneBelow(2) }.isFailure)
+        for ((name, bytes) in before) assertEquals(name, bytes, File(dir, name).readBytes().toList())
+    }
+
     private fun coinbaseBlock(value: Long, marker: Int): Block {
         val transaction = Transaction(
             version = 1,
