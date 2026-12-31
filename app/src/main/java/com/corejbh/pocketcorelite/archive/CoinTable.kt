@@ -25,9 +25,11 @@ data class Coin(val ref: TxRef, val coinbase: Boolean, val output: TxOutput)
  * The coin also keeps its place in the chain, which is what lets the archive
  * write a reference where the block has a txid.
  *
- * On disk the set is a few sorted, immutable runs. Changes collect in memory;
- * [flush] writes them as a new run, and runs of similar size are merged. A flush
- * is atomic: the manifest names the runs that count, and it is replaced last.
+ * On disk the set is split by key into [SHARDS] parts, each a few sorted,
+ * immutable runs. Changes collect in memory; [flush] writes them as new runs, and
+ * a part whose newer runs grow too large is merged. Merging one part at a time
+ * keeps the extra room it needs small. A flush is atomic: the manifest names the
+ * runs that count, and it is replaced last.
  */
 class CoinTable(private val directory: File) : Closeable {
     private class Key(val hash: Long, val vout: Int) : Comparable<Key> {
@@ -43,7 +45,7 @@ class CoinTable(private val directory: File) : Closeable {
 
     private val manifest = File(directory, "coins.manifest")
     private val pending = HashMap<Key, Coin?>()
-    private val runs = ArrayList<Run>()
+    private val shards = List(SHARDS) { ArrayList<Run>() }
     private var nextRun = 0
     private val k0: Long
     private val k1: Long
@@ -56,7 +58,7 @@ class CoinTable(private val directory: File) : Closeable {
     private var liveCount: Long = 0
 
     val pendingChanges: Int get() = pending.size
-    val bytesOnDisk: Long get() = runs.sumOf { it.file.length() } + manifest.length()
+    val bytesOnDisk: Long get() = shards.sumOf { runs -> runs.sumOf { it.file.length() } } + manifest.length()
 
     init {
         require(directory.isDirectory || directory.mkdirs()) { "cannot create $directory" }
@@ -68,7 +70,7 @@ class CoinTable(private val directory: File) : Closeable {
                 height = input.readLong()
                 count = input.readLong()
                 nextRun = input.readInt()
-                repeat(input.readInt()) { runs.add(Run(File(directory, "coins.${input.readInt()}.run"))) }
+                for (runs in shards) repeat(input.readInt()) { runs.add(Run(runFile(input.readInt()))) }
             }
             liveCount = count
         } else {
@@ -76,9 +78,13 @@ class CoinTable(private val directory: File) : Closeable {
             k0 = random.nextLong()
             k1 = random.nextLong()
         }
-        val live = runs.map { it.file.name }.toSet()
+        val live = shards.flatten().map { it.file.name }.toSet()
         directory.listFiles { file -> file.name.endsWith(".run") && file.name !in live }?.forEach { it.delete() }
     }
+
+    private fun runFile(number: Int) = File(directory, "coins.$number.run")
+
+    private fun shardOf(hash: Long) = (hash ushr (64 - SHARD_BITS)).toInt()
 
     private fun key(txid: ByteArray, vout: Int) = Key(SipHash.hash(k0, k1, txid), vout)
 
@@ -86,6 +92,7 @@ class CoinTable(private val directory: File) : Closeable {
 
     private fun lookup(key: Key): Coin? {
         if (pending.containsKey(key)) return pending[key]
+        val runs = shards[shardOf(key.hash)]
         for (index in runs.indices.reversed()) {
             val entry = runs[index].find(key)
             if (entry != null) return entry.coin
@@ -114,62 +121,60 @@ class CoinTable(private val directory: File) : Closeable {
 
     /** Makes every change so far durable and records that the table now stands at [tip]. */
     fun flush(tip: Long) {
-        if (pending.isNotEmpty()) {
-            val oldest = runs.isEmpty()
-            val entries = pending.entries.asSequence().filter { !oldest || it.value != null }
-                .map { Entry(it.key, it.value) }.sortedBy { it.key }
-            runs.add(write(entries.iterator()))
+        val changes = pending.entries.map { Entry(it.key, it.value) }.groupBy { shardOf(it.key.hash) }
+        for ((shard, entries) in changes) {
+            val kept = if (shards[shard].isEmpty()) entries.filter { it.coin != null } else entries
+            if (kept.isNotEmpty()) shards[shard].add(write(kept.sortedBy { it.key }.iterator()))
         }
-        var merged = ArrayList<Run>()
-        while (runs.size >= 2) {
-            // Keep each run at least twice as large as all newer ones together.
+        height = tip
+        liveCount = count
+        commit()
+        pending.clear()
+        for (runs in shards) {
+            // Newer runs together stay below a fixed share of the run under them.
             var from = runs.size - 1
-            var newer = runs[from].file.length()
-            while (from > 0 && runs[from - 1].file.length() < 2 * newer) newer += runs[--from].file.length()
-            if (from == runs.size - 1) break
-            merged = merge(from, merged)
+            var newer = if (from >= 0) runs[from].file.length() else 0
+            while (from > 0 && runs[from - 1].file.length() < MERGE_RATIO * newer) newer += runs[--from].file.length()
+            if (from < runs.size - 1) merge(runs, from)
         }
-        finish(tip, merged)
     }
 
-    /** Merges everything into one run, the smallest form. */
+    /** Merges every part into one run, the smallest form. */
     fun compact(tip: Long) {
         flush(tip)
-        if (runs.size > 1) finish(tip, merge(0, ArrayList()))
+        for (runs in shards) if (runs.size > 1) merge(runs, 0)
     }
 
-    private fun merge(from: Int, replaced: ArrayList<Run>): ArrayList<Run> {
+    private fun merge(runs: ArrayList<Run>, from: Int) {
         val sources = runs.subList(from, runs.size).toList()
         val result = write(MergedEntries(sources.map { it.entries() }, dropSpent = from == 0))
         while (runs.size > from) runs.removeAt(runs.size - 1)
         runs.add(result)
-        replaced.addAll(sources)
-        return replaced
+        commit()
+        sources.forEach {
+            it.close()
+            it.file.delete()
+        }
     }
 
-    private fun finish(tip: Long, replaced: List<Run>) {
+    private fun commit() {
         val temporary = File(directory, "coins.manifest.tmp")
         FileOutputStream(temporary).use { file ->
             val out = DataOutputStream(BufferedOutputStream(file))
             out.writeInt(MANIFEST_MAGIC)
             out.writeLong(k0)
             out.writeLong(k1)
-            out.writeLong(tip)
-            out.writeLong(count)
+            out.writeLong(height)
+            out.writeLong(liveCount)
             out.writeInt(nextRun)
-            out.writeInt(runs.size)
-            runs.forEach { out.writeInt(it.file.name.split('.')[1].toInt()) }
+            for (runs in shards) {
+                out.writeInt(runs.size)
+                runs.forEach { out.writeInt(it.number) }
+            }
             out.flush()
             file.fd.sync()
         }
         check(temporary.renameTo(manifest)) { "cannot replace the coin manifest" }
-        pending.clear()
-        height = tip
-        liveCount = count
-        replaced.forEach {
-            it.close()
-            it.file.delete()
-        }
     }
 
     /** Forgets every change since the last [flush]. */
@@ -179,7 +184,7 @@ class CoinTable(private val directory: File) : Closeable {
     }
 
     private fun write(entries: Iterator<Entry>): Run {
-        val file = File(directory, "coins.${nextRun++}.run")
+        val file = runFile(nextRun++)
         val index = ArrayList<Long>()
         val starts = ArrayList<Long>()
         FileOutputStream(file).use { stream ->
@@ -215,6 +220,7 @@ class CoinTable(private val directory: File) : Closeable {
     }
 
     private class Run(val file: File) : Closeable {
+        val number = file.name.split('.')[1].toInt()
         private val source = RandomAccessFile(file, "r")
         private val first: LongArray
         private val start: LongArray
@@ -296,11 +302,14 @@ class CoinTable(private val directory: File) : Closeable {
         override fun next(): Entry = upcoming!!.also { upcoming = advance() }
     }
 
-    override fun close() = runs.forEach { it.close() }
+    override fun close() = shards.forEach { runs -> runs.forEach { it.close() } }
 
     companion object {
         private const val COLLISION = "two coins share a key; the table has to be built again"
         private const val GROUP = 64
+        private const val SHARD_BITS = 4
+        private const val SHARDS = 1 shl SHARD_BITS
+        private const val MERGE_RATIO = 6
         private const val MANIFEST_MAGIC = 0x504c434d
         private const val RUN_MAGIC = 0x504c4352
     }

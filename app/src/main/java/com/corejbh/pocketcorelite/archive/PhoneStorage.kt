@@ -49,8 +49,9 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
     private val recentDirectory = File(directory, "recent")
     private val headersFile = File(directory, "headers.dat")
     private val coins = CoinTable(File(directory, "coins"))
-    private val known = KnownItems(File(directory, "items.known"), plan.knownItemBytes)
     val archive = CloudArchive(File(directory, "archive"), store, plan.packBytes)
+    // Kept with the catalog, because its numbers mean nothing without this very archive.
+    private val known = KnownItems(File(directory, "archive/items.known"), plan.knownItemBytes)
 
     /** Height of the newest block, -1 when there is none. */
     var tip: Long = -1
