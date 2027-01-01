@@ -31,6 +31,7 @@ android {
         debug {
             // No minification on debug: crash traces from a prototype stay readable.
             isMinifyEnabled = false
+            applicationIdSuffix = ".test"
         }
     }
 
