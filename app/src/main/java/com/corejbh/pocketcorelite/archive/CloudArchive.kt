@@ -62,6 +62,7 @@ class CloudArchive(
     private val catalogFile = File(directory, "frames.catalog")
     private val entries = ArrayList<Entry>()
     private val uploadedFile = File(directory, "packs.uploaded")
+    @Volatile
     private var uploadedPacks = 0
     private val cache = object : LinkedHashMap<Int, Frame>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Frame>?) = size > CACHED_FRAMES
@@ -232,44 +233,66 @@ class CloudArchive(
      * Whatever goes wrong, a pack that is not safely in the store stays here.
      * Packs with blocks from [keepFrom] on stay here as copies.
      */
-    @Synchronized
-    fun upload(all: Boolean = false, chunk: Int = 8 shl 20, keepFrom: Long = Long.MAX_VALUE): Int {
-        val open = entries.lastOrNull()?.takeIf { !all && it.offset + it.size < packBytes }?.pack ?: Int.MAX_VALUE
+    fun upload(all: Boolean = false, chunk: Int = 8 shl 20, keepFrom: Long = Long.MAX_VALUE): Int = synchronized(uploading) {
+        val open = synchronized(this) { entries.lastOrNull()?.takeIf { !all && it.offset + it.size < packBytes }?.pack ?: Int.MAX_VALUE }
         var done = 0
         while (uploadedPacks < open) {
             val file = packFile(uploadedPacks)
             if (!file.isFile) break
             val name = packName(uploadedPacks)
-            val total = file.length()
-            RandomAccessFile(file, "r").use { source ->
-                fun piece(offset: Long): ByteArray {
-                    source.seek(offset)
-                    return ByteArray(minOf(chunk.toLong(), total - offset).toInt()).also(source::readFully)
-                }
-                send(store, name, total, ::piece)
-                var checked = 0L
-                while (checked < total) {
-                    val here = piece(checked)
-                    if (!store.read(name, checked, here.size).contentEquals(here)) {
-                        // Without this the next attempt would find a finished file and fail the same way again.
-                        store.discard(name)
-                        throw PlaceException(PlaceProblem.DAMAGED, "$name came back different from the store; it stays on the phone")
-                    }
-                    checked += here.size
-                }
-            }
-            uploadedPacks++
-            val temporary = File(directory, "packs.uploaded.tmp")
-            FileOutputStream(temporary).use {
-                it.write(uploadedPacks.toString().toByteArray())
-                it.fd.sync()
-            }
-            check(temporary.renameTo(uploadedFile)) { "cannot record the upload" }
-            if (topOf(uploadedPacks - 1) < keepFrom) drop(file)
+            // With [all] the last pack is not sealed, so nothing may be added to it meanwhile.
+            val sent = if (all) synchronized(this) { deliver(file, name, chunk, keepFrom) } else deliver(file, name, chunk, keepFrom)
+            if (!sent) break
             done++
         }
         return done
     }
+
+    /** Sends one pack and reads it back. New frames can be added meanwhile, because a sealed pack does not change any more. */
+    private fun deliver(file: File, name: String, chunk: Int, keepFrom: Long): Boolean {
+        val total = file.length()
+        RandomAccessFile(file, "r").use { source ->
+            fun piece(offset: Long): ByteArray {
+                source.seek(offset)
+                return ByteArray(minOf(chunk.toLong(), total - offset).toInt()).also(source::readFully)
+            }
+            send(store, name, total, ::piece)
+            var checked = 0L
+            while (checked < total) {
+                val here = piece(checked)
+                if (!store.read(name, checked, here.size).contentEquals(here)) {
+                    // Without this the next attempt would find a finished file and fail the same way again.
+                    store.discard(name)
+                    throw PlaceException(PlaceProblem.DAMAGED, "$name came back different from the store; it stays on the phone")
+                }
+                checked += here.size
+            }
+        }
+        synchronized(this) {
+            val temporary = File(directory, "packs.uploaded.tmp")
+            FileOutputStream(temporary).use {
+                it.write((uploadedPacks + 1).toString().toByteArray())
+                it.fd.sync()
+            }
+            check(temporary.renameTo(uploadedFile)) { "cannot record the upload" }
+            uploadedPacks++
+            if (topOf(uploadedPacks - 1) < keepFrom) drop(file)
+        }
+        return true
+    }
+
+    private val uploading = Any()
+
+    /** Runs [block] while nothing is uploaded or added. Waits for a pack that is on its way. */
+    fun <T> still(block: () -> T): T = synchronized(uploading) { synchronized(this) { block() } }
+
+    /** The first height that is not in the store yet, or is only in a pack that has not been read back. */
+    val storedHeight: Long
+        @Synchronized get() = entries.getOrNull(last { it.pack < uploadedPacks })?.takeIf { it.pack < uploadedPacks }?.let { it.firstHeight + it.blocks } ?: firstHeight
+
+    /** Size of everything that is in the store. */
+    val storedBytes: Long
+        @Synchronized get() = entries.sumOf { if (it.pack < uploadedPacks) it.size.toLong() + leaves(it.size) * HASH else 0L }
 
     // ----------------------------------------------------------------- reading
 

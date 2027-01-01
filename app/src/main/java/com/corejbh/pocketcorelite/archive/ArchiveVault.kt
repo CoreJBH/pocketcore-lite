@@ -226,7 +226,7 @@ class ArchiveVault(
     fun choose(place: Place, archive: CloudArchive): Choice {
         val store = open(place)
         test(store)
-        return synchronized(archive) {
+        return archive.still {
             val packs = archive.uploadedPacks()
             val there = if (packs.isEmpty()) emptyMap() else store.objects()
             // The same folder picked again, or a disk that came back under a new address.
@@ -285,7 +285,7 @@ class ArchiveVault(
         val to = open(place)
         if (same(to, from)) {
             // Copying would do nothing, and clearing the old place later would delete the only copy.
-            synchronized(archive) { use(place) }
+            archive.still { use(place) }
             return true
         }
         val first = archive.uploadedPacks()
@@ -298,7 +298,7 @@ class ArchiveVault(
             val total = packs.sumOf { it.bytes }
             if (done == packs.size) {
                 // New blocks may have been uploaded to the old place meanwhile.
-                val finished = synchronized(archive) {
+                val finished = archive.still {
                     (archive.uploadedPackCount == done).also { if (it) leave(place) }
                 }
                 if (finished) return true
