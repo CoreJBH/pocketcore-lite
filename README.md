@@ -1,4 +1,4 @@
-# PocketCore Lite
+# PocketCore Archive
 
 Bitcoin full node on your phone, at about half the storage.
 

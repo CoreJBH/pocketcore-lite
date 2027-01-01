@@ -10,7 +10,7 @@ plugins {
 // artifact that looks shippable.
 if (gradle.startParameter.taskNames.any { it.lowercase().contains("release") }) {
     throw GradleException(
-        "PocketCore Lite is a prototype: release builds and the signing key are " +
+        "PocketCore Archive is a prototype: release builds and the signing key are " +
             "handled outside this repository. Build debug and unit tests only."
     )
 }
@@ -45,6 +45,8 @@ android {
 
     buildFeatures {
         compose = true
+        // The About card prints the version the build really has.
+        buildConfig = true
     }
 
     testOptions {
