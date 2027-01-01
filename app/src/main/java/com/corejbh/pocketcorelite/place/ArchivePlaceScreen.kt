@@ -157,7 +157,7 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
                 ActionButton("TEST", ArchivePlaces::check, modifier = Modifier.weight(1f), enabled = idle && status?.usable == true, filled = true)
             }
             SpacerH(8)
-            Muted("TEST sends the first 1,000 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.")
+            Muted("TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.")
             state.check?.let {
                 SpacerH(8)
                 NoteBanner("${formatCount(it.blocks.toLong())} blocks came back equal.", PocketColors.Running)
