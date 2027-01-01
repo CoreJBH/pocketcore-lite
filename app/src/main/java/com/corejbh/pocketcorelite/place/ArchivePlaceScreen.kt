@@ -37,11 +37,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.corejbh.pocketcorelite.archive.ARCHIVE_PREFIX
 import com.corejbh.pocketcorelite.archive.PhoneBudget
 import com.corejbh.pocketcorelite.archive.PhoneHistory
 import com.corejbh.pocketcorelite.archive.Place
 import com.corejbh.pocketcorelite.archive.PlaceKind
 import com.corejbh.pocketcorelite.archive.PlaceProblem
+import com.corejbh.pocketcorelite.node.LiteNode
 import com.corejbh.pocketcorelite.ui.ActionButton
 import com.corejbh.pocketcorelite.ui.CardBox
 import com.corejbh.pocketcorelite.ui.Chip
@@ -60,8 +62,10 @@ import com.corejbh.pocketcorelite.ui.formatCount
 @Composable
 fun ArchivePlaceScreen(onBack: () -> Unit) {
     val state by ArchivePlaces.state.collectAsStateWithLifecycle()
+    val node by LiteNode.state.collectAsStateWithLifecycle()
     val view = LocalView.current
     var clearing by remember { mutableStateOf<Place?>(null) }
+    var wanted by remember { mutableStateOf<OtherArchive?>(null) }
     val idle = state.busy == null
     val status = state.status
     val current = status?.place
@@ -99,8 +103,9 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
     }
 
     // A long copy would stop when the phone falls asleep.
-    DisposableEffect(state.moving) {
-        view.keepScreenOn = state.moving
+    val working = state.moving || state.taking != null
+    DisposableEffect(working) {
+        view.keepScreenOn = working
         onDispose { view.keepScreenOn = false }
     }
 
@@ -197,6 +202,25 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
             }
         }
 
+        if (state.lost && !node.config.follows) {
+            SpacerH(12)
+            CardBox {
+                SectionLabel("Another phone took over")
+                SpacerH(8)
+                Muted(
+                    "Another phone goes on with this archive, so this one adds nothing to it any more. Two phones would write different " +
+                        "files under the same names. The node here can go on by itself and keep only its newest blocks."
+                )
+                SpacerH(12)
+                ActionButton("GO ON WITHOUT ADDING", ArchivePlaces::onlyUse, modifier = Modifier.fillMaxWidth(), enabled = idle, filled = true)
+            }
+        }
+
+        if (current != null && current.kind != PlaceKind.PHONE) {
+            SpacerH(12)
+            OtherPhones(state, idle) { wanted = it }
+        }
+
         for (place in state.previous) {
             SpacerH(12)
             CardBox {
@@ -261,10 +285,40 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
         SpacerH(12)
         Muted(
             "The place is not trusted. This phone keeps a hash of every file and checks whatever comes back. " +
-                "The list of what the files contain stays on this phone too, so the files alone are not a backup.",
+                "Near the top of the chain the state of the node is saved there once as well, about 16 GB, so that another phone can go on from it.",
             color = PocketColors.Faint
         )
         SpacerH(24)
+    }
+
+    wanted?.let { other ->
+        val offer = other.offer ?: return@let
+        fun take(adds: Boolean) {
+            wanted = null
+            ArchivePlaces.takeOver(other, adds)
+        }
+        AlertDialog(
+            onDismissRequest = { wanted = null },
+            containerColor = PocketColors.CardElevated,
+            titleContentColor = PocketColors.Text,
+            textContentColor = PocketColors.Muted,
+            title = { Text("Who adds to the archive?") },
+            text = {
+                Text(
+                    "${formatSize(offer.bytes)} are fetched, and Bitcoin Core on this phone checks every coin in it. Only then does it replace the node " +
+                        "on this phone. If anything is wrong, it is not used.\n\nOnly one phone can add new blocks to the archive."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { take(adds = false) }) { Text("THE OTHER PHONE", color = PocketColors.Accent, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { wanted = null }) { Text("CANCEL", color = PocketColors.Muted) }
+                    TextButton(onClick = { take(adds = true) }) { Text("THIS PHONE", color = PocketColors.Accent) }
+                }
+            }
+        )
     }
 
     clearing?.let { place ->
@@ -324,6 +378,40 @@ private fun PhoneCard(state: PlacesState) {
             "Older blocks go to the chosen place. Near the limit, copies of what is already there are deleted first, then blocks go there early. " +
                 "The newest two days always stay. If files cannot be moved off the phone, the node stops taking blocks; it deletes nothing to make room."
         )
+    }
+}
+
+/** Archives that another phone of the owner made in the same place. */
+@Composable
+private fun OtherPhones(state: PlacesState, idle: Boolean, onUse: (OtherArchive) -> Unit) {
+    CardBox {
+        SectionLabel("From another phone")
+        SpacerH(8)
+        Muted(
+            "A phone that has piled up the chain leaves the state of its node here once. This phone can go on from it instead of beginning at the " +
+                "first block. Bitcoin Core checks it here first, against a hash that is part of Bitcoin Core itself."
+        )
+        state.taking?.let {
+            SpacerH(10)
+            ProgressLine(if (it.total == 0L) 0.0 else it.bytes.toDouble() / it.total)
+            InfoRow("Fetched", "${formatSize(it.bytes)} of ${formatSize(it.total)}")
+            Muted("It goes on only while this screen is open, and continues where it stopped.")
+            SpacerH(12)
+            ActionButton("STOP", ArchivePlaces::stopTaking, modifier = Modifier.fillMaxWidth())
+            return@CardBox
+        }
+        for (other in state.others.orEmpty()) {
+            SpacerH(10)
+            val offer = other.offer
+            InfoRow("Archive", other.folder.removePrefix(ARCHIVE_PREFIX))
+            InfoRow("State of its node", if (offer == null) "not saved yet" else "block ${formatCount(offer.height)}, ${formatSize(offer.bytes)}")
+            if (offer != null) {
+                SpacerH(8)
+                ActionButton("CHECK AND USE", { onUse(other) }, modifier = Modifier.fillMaxWidth(), enabled = idle, filled = true)
+            }
+        }
+        SpacerH(12)
+        ActionButton("LOOK FOR ARCHIVES", ArchivePlaces::lookForOthers, modifier = Modifier.fillMaxWidth(), enabled = idle)
     }
 }
 

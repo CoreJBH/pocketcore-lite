@@ -26,17 +26,17 @@ class Writer(private val phone: String) {
         .map { Claim(it.groupValues[1].toInt(), it.groupValues[2]) }.maxWithOrNull(compareBy({ it.number }, { it.phone }))
 
     /** False when another phone adds to this archive. True also when no phone does yet. */
-    fun mayWrite(store: ManagedStore): Boolean = newest(store.objects().keys).let { it == null || it.phone == phone }
+    fun mayWrite(store: ManagedStore): Boolean = newest(store.names(PREFIX)).let { it == null || it.phone == phone }
 
     /** Throws when this phone must not send anything to [store]. The first phone to ask becomes the writer. */
     fun check(store: ManagedStore) {
-        val newest = newest(store.objects().keys) ?: return claim(store)
+        val newest = newest(store.names(PREFIX)) ?: return claim(store)
         if (newest.phone != phone) throw PlaceException(PlaceProblem.OTHER_PHONE, "Another phone goes on with this archive")
     }
 
     /** Makes this phone the one that adds to the archive from now on. */
     fun claim(store: ManagedStore) {
-        val names = store.objects().keys
+        val names = store.names(PREFIX)
         val newest = newest(names)
         if (newest?.phone == phone) return
         send(store, "writer-%06d-%s.claim".format((newest?.number ?: 0) + 1, phone), TEXT.size.toLong()) { TEXT.copyOfRange(it.toInt(), TEXT.size) }
@@ -45,6 +45,7 @@ class Writer(private val phone: String) {
     }
 
     private companion object {
+        const val PREFIX = "writer-"
         val NAME = Regex("writer-([0-9]{6})-([0-9a-f]{16})\\.claim")
         val TEXT = "The phone named in this file adds to this archive. Others only read it.\n".toByteArray()
     }

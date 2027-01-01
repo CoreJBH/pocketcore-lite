@@ -24,8 +24,13 @@ import com.corejbh.pocketcorelite.archive.PlaceKind
 import com.corejbh.pocketcorelite.archive.PlaceProblem
 import com.corejbh.pocketcorelite.archive.PlaceStatus
 import com.corejbh.pocketcorelite.archive.UrlHttp
+import com.corejbh.pocketcorelite.bitcoind.NodeController
+import com.corejbh.pocketcorelite.handover.StateProgress
+import com.corejbh.pocketcorelite.handover.StateTaker
+import com.corejbh.pocketcorelite.handover.Writer
 import java.io.File
 import java.io.IOException
+import java.security.SecureRandom
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 data class PlacesState(
@@ -51,11 +57,20 @@ data class PlacesState(
     val error: String? = null,
     val check: PlaceCheckResult? = null,
     val phoneFreeBytes: Long? = null,
+    /** What other phones left in this place, or null when nobody looked yet. */
+    val others: List<OtherArchive>? = null,
+    /** How far a state is that is being fetched, and what is done with it. */
+    val taking: StateProgress? = null,
+    /** Another phone adds to this phone's archive now. */
+    val lost: Boolean = false,
     /** Google's page for the owner's consent, waiting to be opened. */
     val consent: Consent? = null,
     val history: PhoneHistory = PhoneHistory.WEEK,
     val limitBytes: Long = PhoneBudget.LIMITS.first()
 )
+
+/** An archive of another phone. [offer] is the state of its node that this phone can check and use, or null when there is none yet. */
+class OtherArchive(val folder: String, val offer: StateTaker.Offer?)
 
 class Consent(val account: String, val page: PendingIntent)
 
@@ -111,9 +126,25 @@ object ArchivePlaces {
 
     fun size(bytes: Long): String = formatSize(bytes)
 
+    /** A number this app made up, so that two phones can tell which of them adds to an archive. */
+    private val writer by lazy {
+        val kept = preferences.getString("phone", null) ?: ByteArray(8).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+            .also { preferences.edit().putString("phone", it).commit() }
+        Writer(kept)
+    }
+
     val hasPlace: Boolean get() = vault.current != null
 
-    private fun archive(): CloudArchive = archive ?: CloudArchive(File(directory, "archive"), vault).also { archive = it }
+    private fun archive(): CloudArchive = archive ?: CloudArchive(File(directory, "archive"), vault, mayAdd = ::mayAdd).also { archive = it }
+
+    /** Before every file. The phone that took an archive over tells the one before it here. */
+    private fun mayAdd() = vault.inPlace {
+        if (NodeController.marks.addNext) {
+            writer.claim(it)
+            NodeController.marks.addNext = false
+        }
+        writer.check(it)
+    }
 
     private fun open(place: Place, folder: String): ManagedStore = open(place, folder, "")
 
@@ -149,10 +180,11 @@ object ArchivePlaces {
             }
             val status = runCatching { vault.status(archive()) }.getOrNull()
             releaseUnusedFolders()
+            val lost = if (status?.usable == true) runCatching { vault.inPlace { !writer.mayWrite(it) } }.getOrDefault(false) else _state.value.lost
             _state.update {
                 it.copy(
                     busy = null, message = message ?: it.message, error = error ?: it.error, status = status,
-                    target = vault.target, previous = vault.previous, moving = false,
+                    target = vault.target, previous = vault.previous, moving = false, taking = null, lost = lost,
                     phoneFreeBytes = context.filesDir.usableSpace
                 )
             }
@@ -231,6 +263,83 @@ object ArchivePlaces {
 
     fun clearPrevious(place: Place) = run("Deleting the old copy") {
         "Freed ${formatSize(vault.clearPrevious(place, archive()))}"
+    }
+
+    // --------------------------------------------------------- from another phone
+
+    private val taker by lazy { StateTaker(NodeController.knownStates, NodeController.marks, directory, File(context.filesDir, "node.incoming"), NodeController::offlineCore) }
+
+    @Volatile
+    private var stopTaking = false
+
+    /** Looks for archives that another phone made in this place. */
+    fun lookForOthers() = run("Looking for archives") {
+        val place = vault.current ?: throw IOException("No place has been chosen yet")
+        val folders = when (val store = open(place, vault.folder, "-other")) {
+            is DriveStore -> store.archives()
+            is SafStore -> store.archives()
+            else -> emptyList()
+        }
+        val others = (folders - vault.folder).map { OtherArchive(it, taker.offer(open(place, it, "-other"))) }
+        _state.update { it.copy(others = others) }
+        if (others.isEmpty()) "No other phone has an archive in this place" else null
+    }
+
+    /**
+     * Fetches the state of another phone's node, has Bitcoin Core check it, and only
+     * then puts it where this phone's node was. With [adds] this phone also goes on
+     * with the archive, and the other one stops.
+     */
+    fun takeOver(other: OtherArchive, adds: Boolean) {
+        stopTaking = false
+        run("Stopping the node") {
+            val offer = requireNotNull(other.offer)
+            val place = vault.current ?: throw IOException("No place has been chosen yet")
+            if (vault.target != null) throw IOException("Finish or cancel the move of the archive first")
+            _state.update { it.copy(taking = StateProgress(0, offer.bytes)) }
+            val store = open(place, other.folder, "-other")
+            val outcome = NodeController.whileStopped {
+                runInterruptible {
+                    taker.take(store, other.folder, adds, offer.height, { !stopTaking }, { step -> _state.update { it.copy(busy = step) } }) { progress ->
+                        _state.update { it.copy(taking = progress) }
+                    }
+                }.also { if (it == StateTaker.Outcome.Taken) finishTaking() }
+            }
+            when (outcome) {
+                StateTaker.Outcome.Taken -> {
+                    _state.update { it.copy(others = null) }
+                    // The other phone stops as soon as it looks. Without a connection this is done before the first file is sent.
+                    if (adds) runCatching { mayAdd() }
+                    "Bitcoin Core checked it, and it is right. Press START on the NODE tab to go on from block ${offer.height}."
+                }
+                StateTaker.Outcome.Stopped -> "Stopped. It continues where it was."
+                is StateTaker.Outcome.Refused -> throw IOException("It was not used and was deleted from this phone: ${outcome.problem}")
+            }
+        }
+    }
+
+    /** Takes effect after the piece that is being fetched. */
+    fun stopTaking() {
+        stopTaking = true
+    }
+
+    /** Also after the app was closed in between. Called while the node does not run. */
+    internal suspend fun finishTaking() {
+        val marks = NodeController.marks
+        val folder = marks.takenFrom ?: return
+        taker.finish()
+        vault.adopt(folder)
+        archive = null
+        NodeController.setFollows(!marks.takenToAdd)
+        marks.addNext = marks.takenToAdd
+        marks.takenFrom = null
+    }
+
+    /** Another phone has this archive now. The node here goes on without adding to it. */
+    fun onlyUse() = run("Changing") {
+        NodeController.setFollows(true)
+        NodeController.applySettingsAndMaybeRestart()
+        "The node here goes on and keeps only its newest blocks."
     }
 
     /** Sends 960 real blocks to the chosen place and rebuilds them from there. */

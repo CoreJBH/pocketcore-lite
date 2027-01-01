@@ -65,6 +65,9 @@ interface ManagedStore : ObjectStore {
     /** Names and sizes of everything here. An unfinished upload may be missing or listed with its size so far. */
     fun objects(): Map<String, Long>
 
+    /** Names that begin with [prefix]. Looks for them alone where that is faster. */
+    fun names(prefix: String): Set<String> = objects().keys.filterTo(HashSet()) { it.startsWith(prefix) }
+
     fun delete(name: String)
 
     override fun discard(name: String) = delete(name)

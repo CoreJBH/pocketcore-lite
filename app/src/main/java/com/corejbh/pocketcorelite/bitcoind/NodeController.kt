@@ -222,6 +222,7 @@ object NodeController {
     private const val EXIT_WAIT_SECONDS = 180L
     private const val RAN_WELL_MS = 10 * 60_000L
     private const val MOST_RESTARTS = 3
+    private const val FOLLOWER_PRUNE_MB = 2_000
     private const val MOST_SAVING_FAILURES = 8
     private const val RECONSIDER_TIMEOUT_MS = 10 * 60_000
 
@@ -449,12 +450,47 @@ object NodeController {
 
     // --- The state for another phone ---------------------------------------
 
-    private val marks by lazy { NodeMarks(NodePaths.root(appContext)) }
+    internal val marks by lazy { NodeMarks(NodePaths.root(appContext)) }
+
+    /** The heights whose coins are known by their hash, for whoever asks Core about a state. */
+    internal val knownStates: List<KnownState> = AssumeUtxo.checkpoints(BitcoinNetwork.MAINNET).map { KnownState(it.height, it.blockHash, it.utxoSetHash) }
+
+    /** What Core needs to run on a folder of its own, or a reason why it must not. */
+    internal fun offlineCore(data: File): OfflineCore {
+        node.prepareBinary()?.let { throw java.io.IOException(it) }
+        return OfflineCore(NodePaths.processBinaryPath(appContext), data)
+    }
+
+    /**
+     * Runs [block] while the node is stopped and nothing can start it. It stays
+     * stopped afterwards, until the owner presses START.
+     */
+    internal suspend fun <T> whileStopped(block: suspend () -> T): T {
+        awaitSettings()
+        return mutex.withLock {
+            settings.setShouldRun(false)
+            stopProcess(graceful = true)
+            NodeService.stopService(appContext)
+            ended?.stop(ARCHIVER_END_SECONDS)
+            _state.update { it.copy(status = NodeStatus.STOPPED, detail = null, blockchain = null, rpcReachable = false, pid = null) }
+            block()
+        }
+    }
+
+    /** This phone only reads the archive from now on, or adds to it. Takes effect at the next start. */
+    internal suspend fun setFollows(value: Boolean) {
+        awaitSettings()
+        settings.setNetwork(BitcoinNetwork.MAINNET)
+        settings.setFollows(value)
+        if (value) settings.setPruneMb(maxOf(FOLLOWER_PRUNE_MB, settings.state.value.pruneMb))
+        _state.update { it.copy(config = settings.state.value) }
+    }
+
     private val saver by lazy {
         StateSaver(
-            known = AssumeUtxo.checkpoints(BitcoinNetwork.MAINNET).map { KnownState(it.height, it.blockHash, it.utxoSetHash) },
+            known = knownStates,
             marks = marks, node = NodePaths.root(appContext),
-            core = { OfflineCore(NodePaths.processBinaryPath(appContext), NodePaths.dataDir(appContext)) }
+            core = { offlineCore(NodePaths.dataDir(appContext)) }
         )
     }
 
@@ -599,6 +635,8 @@ object NodeController {
         // The peer country table is a 130 KB asset: decompress it before the
         // first peer list is drawn, never on the UI thread.
         GeoIp.ensureLoaded(appContext)
+        // A state that was checked and not yet in place when the app was closed.
+        runCatching { ArchivePlaces.finishTaking() }.onFailure { Log.e(TAG, "The state is not in place yet: ${it.message}", it) }
         // Resume a node that was running when the app process was recreated.
         resumeAfterRecreate()
         // The phone's temperature, and the guard that acts on it: started here so
@@ -1178,6 +1216,16 @@ object NodeController {
         credentialsAllowed(node.listenerOwner(port, pid))
 
     private suspend fun beginStartLocked(config: NodeSettingsState) {
+        if (marks.takenFrom != null) {
+            // The folders are only half exchanged. A daemon must not see that.
+            try {
+                ArchivePlaces.finishTaking()
+            } catch (error: java.io.IOException) {
+                fail("The state from the other phone is not in place: ${error.message}")
+                return
+            }
+            return beginStartLocked(settings.state.value)
+        }
         if (config.archives && marks.saving != null) {
             launchService()
             beginSaving()

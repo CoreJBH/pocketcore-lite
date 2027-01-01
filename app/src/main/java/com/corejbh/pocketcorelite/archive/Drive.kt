@@ -256,6 +256,13 @@ class DriveStore(
         return index().mapValues { it.value.size }
     }
 
+    override fun names(prefix: String): Set<String> {
+        val parent = synchronized(this) { folderId(create = false) } ?: return emptySet()
+        // Drive looks for words that begin like this, so what it finds is compared once more.
+        return list("'$parent' in parents and name contains '$prefix' and trashed = false")
+            .mapNotNullTo(HashSet()) { file -> (file["name"] as? String)?.takeIf { it.startsWith(prefix) } }
+    }
+
     private fun keepSession(name: String, value: String?) {
         if (value == null) open.remove(name) else open[name] = value
         arrived.remove(name)

@@ -61,7 +61,8 @@ internal object NodeBridge : NodeActions {
 
 internal fun CoreSettings.toScreen() = NodeSettingsState(
     network = BitcoinNetwork.valueOf(network.name), pruneMb = pruneMb, wifiOnly = wifiOnly, chargingOnly = chargingOnly,
-    torProxy = torProxy, syncProfile = SyncProfile.valueOf(syncProfile.name), thermalGuard = thermalGuard
+    torProxy = torProxy, syncProfile = SyncProfile.valueOf(syncProfile.name), thermalGuard = thermalGuard,
+    follows = follows
 )
 
 private fun CoreStatus.toScreen() = when (this) {

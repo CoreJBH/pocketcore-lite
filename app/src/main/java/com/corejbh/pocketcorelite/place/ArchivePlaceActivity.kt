@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.corejbh.pocketcorelite.core.LiteSettings
+import com.corejbh.pocketcorelite.node.LiteNode
 import com.corejbh.pocketcorelite.ui.AuraBackdrop
 import com.corejbh.pocketcorelite.ui.PocketColors
 import com.corejbh.pocketcorelite.ui.PocketCoreLiteTheme
@@ -28,7 +29,7 @@ class ArchivePlaceActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         LiteSettings.attach(this)
-        ArchivePlaces.attach(this)
+        LiteNode.attach(this)
         // The same switch as on the other screens, and on until it has been read.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         lifecycleScope.launch {

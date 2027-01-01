@@ -24,6 +24,12 @@ class NodeMarks(directory: File) {
     /** The archive's folder a checked state came from, until this phone's node is the one from there. */
     var takenFrom: String? by Mark("taken-from", "") { it.ifEmpty { null } }
 
+    /** Whether this phone also goes on with the archive it took over. */
+    var takenToAdd: Boolean by Mark("taken-to-add", "false", String::toBoolean)
+
+    /** This phone has still to say in the place that it adds to the archive from now on. */
+    var addNext: Boolean by Mark("add-next", "false", String::toBoolean)
+
     private inner class Mark<T>(private val name: String, private val empty: String, private val read: (String) -> T) {
         operator fun getValue(owner: Any?, property: Any?): T = synchronized(saved) { read(saved.getProperty(name, empty)) }
         operator fun setValue(owner: Any?, property: Any?, value: T) = synchronized(saved) {

@@ -40,7 +40,7 @@ class StateTaker(
 
     /** The node must not be running. What goes wrong on the way is thrown and can be tried again. */
     fun take(
-        store: ManagedStore, folder: String, height: Long, keepGoing: () -> Boolean, step: (String) -> Unit, progress: (StateProgress) -> Unit
+        store: ManagedStore, folder: String, adds: Boolean, height: Long, keepGoing: () -> Boolean, step: (String) -> Unit, progress: (StateProgress) -> Unit
     ): Outcome {
         val goal = known.first { it.height == height }
         val reader = StateReader(store)
@@ -76,6 +76,7 @@ class StateTaker(
         // From here on it is this phone's node, also when the phone is switched off in between.
         DIRECTORIES.forEach { File(incoming, it).mkdirs() }
         File(incoming, PROPERTIES).createNewFile()
+        marks.takenToAdd = adds
         marks.takenFrom = folder
         finish()
         return Outcome.Taken

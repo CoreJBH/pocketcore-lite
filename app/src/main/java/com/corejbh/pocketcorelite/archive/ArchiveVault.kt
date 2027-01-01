@@ -67,7 +67,8 @@ class ArchiveVault(
     private var openStore: ManagedStore? = null
 
     /** Name of the archive's own folder inside any place. */
-    val folder: String
+    var folder: String
+        private set
     var current: Place? = null
         private set
 
@@ -127,6 +128,17 @@ class ArchiveVault(
             openStore = it
         }
     }
+
+    /** This phone has the lists of the archive in [folder] now and leaves its own, which nobody needs any more. */
+    fun adopt(folder: String) {
+        require(folder.startsWith(ARCHIVE_PREFIX) && target == null) { "cannot take over $folder" }
+        this.folder = folder
+        save(previous = emptyList())
+        reopen()
+    }
+
+    /** The chosen place as what it is, for questions that are not about one file. */
+    fun <T> inPlace(block: (ManagedStore) -> T): T = block(store())
 
     /** Forgets open connections, for instance after a disk was plugged in again or an account connected. */
     fun reopen() = synchronized(lock) {
@@ -375,7 +387,7 @@ class ArchiveVault(
             old.delete(name)
             freed += size
         }
-        old.objects().keys.filter { it.startsWith("list-") }.forEach(old::delete)
+        old.objects().keys.filter { name -> OWN.any(name::startsWith) }.forEach(old::delete)
         old.removeIfEmpty()
         save(previous = previous - place)
         return freed
@@ -384,6 +396,8 @@ class ArchiveVault(
     private companion object {
         /** Room that is never used, so that a disk does not run completely full. */
         const val SPARE = 32L shl 20
+        /** What lies beside the packs. */
+        val OWN = listOf("list-", "state-", "writer-")
         const val TEST_PIECE = 1 shl 20
         const val PIECE = 8 shl 20
         val PACK_NAME = Regex("blocks-[0-9]{6}\\.pack")
