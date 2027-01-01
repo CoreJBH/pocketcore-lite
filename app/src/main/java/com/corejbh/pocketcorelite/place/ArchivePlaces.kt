@@ -1,0 +1,322 @@
+package com.corejbh.pocketcorelite.place
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.storage.StorageManager
+import android.provider.DocumentsContract
+import com.corejbh.pocketcorelite.archive.ArchiveVault
+import com.corejbh.pocketcorelite.archive.Choice
+import com.corejbh.pocketcorelite.archive.CloudArchive
+import com.corejbh.pocketcorelite.archive.DriveStore
+import com.corejbh.pocketcorelite.archive.FolderStore
+import com.corejbh.pocketcorelite.archive.ManagedStore
+import com.corejbh.pocketcorelite.archive.MoveProgress
+import com.corejbh.pocketcorelite.archive.PhoneBudget
+import com.corejbh.pocketcorelite.archive.PhoneHistory
+import com.corejbh.pocketcorelite.archive.PhonePlan
+import com.corejbh.pocketcorelite.archive.Place
+import com.corejbh.pocketcorelite.archive.PlaceCheck
+import com.corejbh.pocketcorelite.archive.PlaceCheckResult
+import com.corejbh.pocketcorelite.archive.PlaceException
+import com.corejbh.pocketcorelite.archive.PlaceKind
+import com.corejbh.pocketcorelite.archive.PlaceProblem
+import com.corejbh.pocketcorelite.archive.PlaceStatus
+import com.corejbh.pocketcorelite.archive.UrlHttp
+import java.io.File
+import java.io.IOException
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class PlacesState(
+    val status: PlaceStatus? = null,
+    val target: Place? = null,
+    val previous: List<Place> = emptyList(),
+    val move: MoveProgress? = null,
+    val moving: Boolean = false,
+    /** What is being done right now, or null when nothing is. */
+    val busy: String? = null,
+    val message: String? = null,
+    val error: String? = null,
+    val check: PlaceCheckResult? = null,
+    val phoneFreeBytes: Long? = null,
+    /** Google's page for the owner's consent, waiting to be opened. */
+    val consent: Consent? = null,
+    val history: PhoneHistory = PhoneHistory.WEEK,
+    val limitBytes: Long = PhoneBudget.LIMITS.first()
+)
+
+class Consent(val account: String, val page: PendingIntent)
+
+/**
+ * The chosen place of this app's archive, for the screen and for the node.
+ *
+ * A node gives [vault] to its [com.corejbh.pocketcorelite.archive.PhoneStorage]
+ * as the store, with [directory] as the folder, and hands its archive to [use].
+ * Until there is one, this object opens the archive itself.
+ */
+object ArchivePlaces {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val serial = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + serial)
+    private val _state = MutableStateFlow(PlacesState())
+    val state: StateFlow<PlacesState> = _state.asStateFlow()
+
+    private lateinit var context: Context
+    lateinit var directory: File
+        private set
+    lateinit var vault: ArchiveVault
+        private set
+    private var archive: CloudArchive? = null
+
+    @Volatile
+    private var stopMoving = false
+
+    /** Just picked and not looked at yet, so that the work before it does not give the permission back. */
+    @Volatile
+    private var picked: String? = null
+
+    @Synchronized
+    fun attach(anyContext: Context) {
+        if (::context.isInitialized) return
+        context = anyContext.applicationContext
+        directory = File(context.filesDir, "node")
+        vault = ArchiveVault(directory, ::open)
+        readBudget()
+    }
+
+    fun use(archive: CloudArchive) {
+        this.archive = archive
+    }
+
+    private fun archive(): CloudArchive = archive ?: CloudArchive(File(directory, "archive"), vault).also { archive = it }
+
+    private fun open(place: Place, folder: String): ManagedStore = when (place.kind) {
+        PlaceKind.PHONE -> FolderStore(File(context.filesDir, "places/$folder"))
+        PlaceKind.FOLDER -> SafStore(context.contentResolver, Uri.parse(place.address), folder)
+        PlaceKind.DRIVE -> DriveStore(
+            UrlHttp(), GoogleAccess(context, place.address), folder,
+            // Uploads in progress belong to one account.
+            File(context.filesDir, "drive-${Integer.toHexString(place.address.hashCode())}.uploads")
+        )
+    }
+
+    // ---------------------------------------------------------------- actions
+
+    /**
+     * Runs things one after another and turns a failure into a sentence. With
+     * [quiet] the sentence on the screen stays unless there is a new one.
+     */
+    private fun run(what: String, quiet: Boolean = false, block: suspend () -> String?) {
+        _state.update { if (quiet) it.copy(busy = what) else it.copy(busy = what, message = null, error = null) }
+        scope.launch {
+            _state.update { it.copy(busy = what) }
+            var message: String? = null
+            var error: String? = null
+            try {
+                message = block()
+            } catch (stopped: CancellationException) {
+                throw stopped
+            } catch (failure: Exception) {
+                error = explain(failure)
+            }
+            val status = runCatching { vault.status(archive()) }.getOrNull()
+            releaseUnusedFolders()
+            _state.update {
+                it.copy(
+                    busy = null, message = message ?: it.message, error = error ?: it.error, status = status,
+                    target = vault.target, previous = vault.previous, moving = false,
+                    phoneFreeBytes = context.filesDir.usableSpace
+                )
+            }
+        }
+    }
+
+    private fun explain(failure: Exception): String {
+        val text = failure.message ?: "Something went wrong"
+        val advice = when ((failure as? PlaceException)?.problem) {
+            PlaceProblem.MISSING -> "Plug the disk in again. Nothing was lost."
+            PlaceProblem.NO_ACCESS -> "Pick the folder once more to allow access. Nothing was lost."
+            PlaceProblem.FULL -> "Make room there or pick another place. What is not stored yet stays on the phone."
+            PlaceProblem.OFFLINE -> "Try again when there is a connection. Nothing was lost."
+            PlaceProblem.SIGN_IN -> "Nothing was lost."
+            PlaceProblem.UNSUITABLE -> "Pick another place."
+            else -> null
+        }
+        return if (advice == null) text else "$text. $advice"
+    }
+
+    fun complain(text: String) = _state.update { it.copy(error = text) }
+
+    fun refresh() = run("Looking", quiet = true) {
+        vault.reopen()
+        null
+    }
+
+    fun choosePhone() = choose(Place(PlaceKind.PHONE, "app", "This phone, inside the app"))
+
+    /** Takes a folder that the owner picked in Android's folder picker. */
+    fun chooseFolder(tree: Uri) {
+        picked = tree.toString()
+        try {
+            val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            context.contentResolver.takePersistableUriPermission(tree, both)
+        } catch (error: SecurityException) {
+            _state.update { it.copy(error = "This folder cannot be used after the app is closed. Pick another one.") }
+            return
+        }
+        run("Testing the place") {
+            try {
+                use(Place(PlaceKind.FOLDER, tree.toString(), label(tree)))
+            } finally {
+                if (picked == tree.toString()) picked = null
+            }
+        }
+    }
+
+    private fun label(tree: Uri): String {
+        val path = DocumentsContract.getTreeDocumentId(tree)
+        val volume = SafStore.volume(tree) ?: return path.substringAfterLast('/').substringAfterLast(':').ifEmpty { "Picked folder" }
+        val name = if (volume == "primary") "Phone storage" else {
+            val manager = context.getSystemService(StorageManager::class.java)
+            manager.storageVolumes.firstOrNull { it.uuid.equals(volume, ignoreCase = true) }?.getDescription(context) ?: "Disk $volume"
+        }
+        return path.substringAfter(':').let { if (it.isEmpty()) name else "$name / $it" }
+    }
+
+    private fun choose(place: Place) = run("Testing the place") { use(place) }
+
+    private fun use(place: Place): String = when (val choice = vault.choose(place, archive())) {
+        Choice.InUse -> "The archive is kept here from now on: ${place.label}"
+        is Choice.NeedsMove -> "${place.label} works. Copy ${formatSize(choice.bytes)} there to use it."
+    }
+
+    fun move() {
+        stopMoving = false
+        run("Copying the archive") {
+            _state.update { it.copy(moving = true) }
+            val finished = vault.move(archive(), { !stopMoving }) { progress -> _state.update { it.copy(move = progress) } }
+            if (finished) "The archive was copied and checked. The old copy is still there." else "Stopped. It continues where it was."
+        }
+    }
+
+    /** Takes effect after the file that is being copied. */
+    fun stopMoving() {
+        stopMoving = true
+    }
+
+    fun cancelMove() = run("Cancelling") {
+        vault.cancelMove()
+        "The archive stays where it is. Files that were already copied were not deleted."
+    }
+
+    fun clearPrevious(place: Place) = run("Deleting the old copy") {
+        "Freed ${formatSize(vault.clearPrevious(place, archive()))}"
+    }
+
+    /** Sends 960 real blocks to the chosen place and rebuilds them from there. */
+    fun check() = run("Testing with real blocks") {
+        _state.update { it.copy(check = null) }
+        val place = vault.current ?: throw IOException("No place has been chosen yet")
+        val result = context.assets.open(SAMPLE).use { sample ->
+            PlaceCheck.run(sample, File(context.cacheDir, "place-check"), open(place, vault.folder)) { step ->
+                _state.update { it.copy(busy = step) }
+            }
+        }
+        _state.update { it.copy(check = result) }
+        null
+    }
+
+    private fun releaseUnusedFolders() {
+        // In this order, so that a folder picked meanwhile is either not in the list or known to be in use.
+        val grants = context.contentResolver.persistedUriPermissions
+        val used = (listOfNotNull(vault.current, vault.target) + vault.previous).map { it.address }.toSet() + setOfNotNull(picked)
+        for (grant in grants) {
+            if (grant.uri.toString() in used) continue
+            val flags = (if (grant.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
+                (if (grant.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+            runCatching { context.contentResolver.releasePersistableUriPermission(grant.uri, flags) }
+        }
+    }
+
+    // ----------------------------------------------------------- Google Drive
+
+    /**
+     * Asks Google for access with an account of this phone. Google either agrees
+     * at once, because the owner did so before, or wants to show its page, which
+     * the screen then opens from [PlacesState.consent].
+     */
+    fun connectDrive(account: String) = run("Asking Google") {
+        val consent = GoogleAccess(context, account).ask()
+        if (consent == null) connected(account) else {
+            _state.update { it.copy(consent = Consent(account, consent)) }
+            null
+        }
+    }
+
+    /** The screen has opened Google's page. */
+    fun consentShown() = _state.update { it.copy(consent = null) }
+
+    /** What came back from Google's page. */
+    fun consentGiven(account: String, answer: Intent?) = run("Asking Google") {
+        GoogleAccess(context, account).finish(answer)
+        connected(account)
+    }
+
+    private fun connected(account: String): String {
+        vault.reopen()
+        // The same account again: everything is where it was.
+        if (vault.current?.kind == PlaceKind.DRIVE && vault.current?.address == account) return "Google Drive is connected again"
+        if (vault.previous.any { it.kind == PlaceKind.DRIVE && it.address == account }) return "Google Drive is connected again"
+        return use(Place(PlaceKind.DRIVE, account, "Google Drive, $account"))
+    }
+
+    // ------------------------------------------------------------ this phone
+
+    private val preferences by lazy { context.getSharedPreferences("archive-phone", Context.MODE_PRIVATE) }
+
+    private fun readBudget() {
+        val history = PhoneHistory.entries.firstOrNull { it.name == preferences.getString("history", null) } ?: PhoneHistory.WEEK
+        val limit = preferences.getLong("limit", 0).takeIf { it in PhoneBudget.LIMITS } ?: PhoneBudget.LIMITS.first()
+        _state.update { it.copy(history = history, limitBytes = limit) }
+    }
+
+    /** What a node gives to its [com.corejbh.pocketcorelite.archive.PhoneStorage]. */
+    fun plan(): PhonePlan = _state.value.let { PhoneBudget.plan(it.history, it.limitBytes) }
+
+    /** How much recent history stays on the phone. A month raises the limit when it would not fit below it. */
+    fun chooseHistory(history: PhoneHistory) =
+        keep(history, if (history == PhoneHistory.MONTH) PhoneBudget.LIMITS.first { it >= maxOf(_state.value.limitBytes, PhoneBudget.most(history)) } else _state.value.limitBytes)
+
+    fun chooseLimit(bytes: Long) = keep(_state.value.history, bytes)
+
+    private fun keep(history: PhoneHistory, limit: Long) {
+        require(limit in PhoneBudget.LIMITS)
+        preferences.edit().putString("history", history.name).putLong("limit", limit).apply()
+        _state.update { it.copy(history = history, limitBytes = limit) }
+    }
+
+    private const val SAMPLE = "blocks/mainnet-first-1000.packed"
+}
+
+/** Sizes as Android's own settings show them, in steps of 1,000, so that a limit of 10 GB reads as 10 GB. */
+internal fun formatSize(bytes: Long): String {
+    if (bytes < 1000) return "$bytes B"
+    var value = bytes / 1000.0
+    var unit = 0
+    while (value >= 999.5 && unit < 3) {
+        value /= 1000
+        unit++
+    }
+    return String.format(Locale.US, if (value >= 99.95) "%.0f %s" else "%.1f %s", value, listOf("KB", "MB", "GB", "TB")[unit])
+}
