@@ -17,6 +17,7 @@ jobs:
       - name: Try it
         run: |
           sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           export PATH=$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin
           sdkmanager "system-images;android-34;default;x86_64" emulator < /dev/null | tail -3
           echo no | avdmanager create avd -n t -k "system-images;android-34;default;x86_64" -d pixel_6 --force
@@ -28,4 +29,4 @@ jobs:
         run: |
           mkdir -p /tmp/o; cp -r shots device.log emu.log app/build/outputs/apk/debug/*.apk /tmp/o/ 2>/dev/null || true
           git config user.name t; git config user.email noreply@anthropic.com
-          git checkout -q --orphan scratch/out; git rm -rfq --cached . ; git add -f -- $(true) ; cp -r /tmp/o out-files; git add -f out-files; git commit -qm out; git push -qf origin HEAD:scratch/out
+          git checkout -q --orphan scratch/out; git rm -rfq --cached . ; cp -r /tmp/o out-files; git add -f out-files; git commit -qm out; git push -qf origin HEAD:scratch/out
