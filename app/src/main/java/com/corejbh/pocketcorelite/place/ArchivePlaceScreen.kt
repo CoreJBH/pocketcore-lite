@@ -60,6 +60,7 @@ import com.corejbh.pocketcorelite.ui.formatCount
 @Composable
 fun ArchivePlaceScreen(onBack: () -> Unit) {
     val state by ArchivePlaces.state.collectAsStateWithLifecycle()
+    val view = LocalView.current
     var clearing by remember { mutableStateOf<Place?>(null) }
     val idle = state.busy == null
     val status = state.status
@@ -83,6 +84,11 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
         consent.launch(IntentSenderRequest.Builder(page.page.intentSender).build())
     }
     fun pickAccount() {
+        // Without Google's services the list would close at once and say nothing.
+        if (AccountManager.get(view.context).authenticatorTypes.none { it.type == GoogleAccess.ACCOUNT_TYPE }) {
+            ArchivePlaces.complain("This phone has no Google services. Pick a folder or a disk instead.")
+            return
+        }
         // Android's own list of accounts. The app learns only the one that is picked.
         val intent = AccountManager.newChooseAccountIntent(null, null, arrayOf(GoogleAccess.ACCOUNT_TYPE), null, null, null, null)
         try {
@@ -93,7 +99,6 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
     }
 
     // A long copy would stop when the phone falls asleep.
-    val view = LocalView.current
     DisposableEffect(state.moving) {
         view.keepScreenOn = state.moving
         onDispose { view.keepScreenOn = false }
