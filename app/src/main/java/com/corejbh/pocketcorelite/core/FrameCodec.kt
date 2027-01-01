@@ -199,7 +199,7 @@ object FrameFormat {
 
         init {
             val cursor = ByteCursor(payload)
-            require(cursor.readBytes(4).contentEquals(MAGIC)) { "not a PocketCore Lite frame" }
+            require(cursor.readBytes(4).contentEquals(MAGIC)) { "not a PocketCore Archive frame" }
             require(cursor.readByte() == VERSION) { "unsupported frame version" }
             val blockCount = cursor.readByte()
             require(blockCount in 0..BLOCKS_PER_FRAME) { "frame block count $blockCount" }

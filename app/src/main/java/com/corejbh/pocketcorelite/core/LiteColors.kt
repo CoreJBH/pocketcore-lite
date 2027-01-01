@@ -35,7 +35,9 @@ object LiteColors {
     /** The accent: the tesseract's emerald, and its deeper edge. */
     const val ACCENT = 0xFF10F098
     const val ACCENT_DEEP = 0xFF00E58B
-    const val ON_ACCENT = 0xFF04120C
+
+    /** Text on a filled control. The fill is the deep ramp below, so the label is the bright thing. */
+    const val ON_ACCENT = 0xFFEAF5F0
 
     const val RUNNING = 0xFF34D399
     const val WARNING = 0xFFFBBF24
@@ -43,6 +45,22 @@ object LiteColors {
 
     const val GRADIENT_START = 0xFF0E7A56
     const val GRADIENT_END = 0xFF0A4A38
+
+    /** The quiet surface of a block tile and of a lit outline control. */
+    const val TILE = 0xFF0C3326
+    const val TILE_DEEP = 0xFF0A1F18
+
+    /** The water of the live pulse card: crest to floor, and a block's swell. */
+    const val SEA_TOP = 0xFF10F098
+    const val SEA_MID = 0xFF34D399
+    const val SEA_DEEP = 0xFF0B3A2A
+    const val SEA_CREST = 0xFF7DFCC8
+    const val SEA_SWELL = 0xFFE0FEF1
+
+    /** The three inks a peer's country flag is drawn in. */
+    const val FLAG_DEEP = 0xFF1E5A44
+    const val FLAG_MID = 0xFF10C98A
+    const val FLAG_LIGHT = 0xFF5CF5B8
 
     /** The launch screen behind the icon, the same black. */
     const val LAUNCHER_BACKGROUND = 0xFF050608L
