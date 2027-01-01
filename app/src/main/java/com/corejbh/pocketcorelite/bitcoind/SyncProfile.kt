@@ -55,7 +55,7 @@ enum class SyncProfile(
         maxMempoolMb = 50,
         blocksOnly = false,
         summary = "Four verification threads, a 128 MB cache and 8 peers - the " +
-            "values PocketCore has shipped with, now named explicitly. A phone you " +
+            "values PocketCore uses. A phone you " +
             "keep using while it syncs."
     ),
     FULL(

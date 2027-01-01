@@ -68,7 +68,7 @@ fun ExploreScreen(
         )
         SpacerH(12)
 
-        ChainStatusCard(state, onLatestBlock = { LiteNode.actions?.lookupBlock(null) })
+        ChainStatusCard(state, onLatestBlock = { LiteNode.actions.lookupBlock(null) })
 
         // Every action on this screen is an RPC request. They are only offered
         // while the node is RUNNING, which the poll loop reaches after this
@@ -79,8 +79,6 @@ fun ExploreScreen(
             SpacerH(10)
             NoteBanner(
                 when (state.status) {
-                    NodeStatus.NOT_INCLUDED ->
-                        "There is no node in this build yet. Lookups and broadcast work once it has one."
                     NodeStatus.STARTING ->
                         "The node is starting. Lookups and broadcast work once it reports running."
                     else ->
@@ -117,7 +115,7 @@ private fun ChainStatusCard(state: NodeUiState, onLatestBlock: () -> Unit) {
             SectionLabel("Chain status", Modifier.weight(1f))
             val pruned = chain?.pruned == true
             // Lit only for a node that really keeps the whole chain.
-            val full = chain?.pruned == false || (chain == null && state.included)
+            val full = chain?.pruned == false
             val shape = RoundedCornerShape(50)
             Row(
                 Modifier
@@ -134,7 +132,7 @@ private fun ChainStatusCard(state: NodeUiState, onLatestBlock: () -> Unit) {
                 StatusDot(if (full) PocketColors.Accent else PocketColors.Muted, 5)
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = if (pruned) "PRUNED" else if (full) "FULL" else "NO NODE",
+                    text = if (pruned) "PRUNED" else if (full) "FULL" else "STOPPED",
                     color = if (full) PocketColors.Accent else PocketColors.Muted,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -271,7 +269,7 @@ private fun BlockLookupCard(explorer: ExplorerState, context: android.content.Co
             Spacer(Modifier.width(10.dp))
             ActionButton(
                 if (explorer.blockBusy) "..." else "GO",
-                onClick = { LiteNode.actions?.lookupBlock(explorer.blockQuery) },
+                onClick = { LiteNode.actions.lookupBlock(explorer.blockQuery) },
                 enabled = ready && !explorer.blockBusy,
                 filled = true,
                 modifier = Modifier.width(64.dp)
@@ -284,7 +282,7 @@ private fun BlockLookupCard(explorer: ExplorerState, context: android.content.Co
                 enabled = ready && !explorer.blockBusy,
                 onClick = {
                     LiteNode.setBlockQuery("0")
-                    LiteNode.actions?.lookupBlock("0")
+                    LiteNode.actions.lookupBlock("0")
                 }
             )
             QuickChip(
@@ -292,13 +290,13 @@ private fun BlockLookupCard(explorer: ExplorerState, context: android.content.Co
                 enabled = ready && !explorer.blockBusy,
                 onClick = {
                     LiteNode.setBlockQuery("840000")
-                    LiteNode.actions?.lookupBlock("840000")
+                    LiteNode.actions.lookupBlock("840000")
                 }
             )
             QuickChip(
                 text = "Latest",
                 enabled = ready && !explorer.blockBusy,
-                onClick = { LiteNode.actions?.lookupBlock(null) }
+                onClick = { LiteNode.actions.lookupBlock(null) }
             )
         }
         explorer.blockError?.let { error ->
@@ -366,7 +364,7 @@ private fun BlockDetail(block: BlockInfo, context: android.content.Context) {
                     .fillMaxWidth()
                     .clickable {
                         LiteNode.setTxQuery(transaction.txid)
-                        LiteNode.actions?.lookupTransaction(transaction.txid, block.hash)
+                        LiteNode.actions.lookupTransaction(transaction.txid, block.hash)
                     }
                     .padding(vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -425,7 +423,7 @@ private fun TransactionCard(explorer: ExplorerState, context: android.content.Co
             Spacer(Modifier.width(10.dp))
             ActionButton(
                 if (explorer.txBusy) "..." else "GO",
-                onClick = { LiteNode.actions?.lookupTransaction(explorer.txQuery, null) },
+                onClick = { LiteNode.actions.lookupTransaction(explorer.txQuery, null) },
                 enabled = ready && !explorer.txBusy,
                 filled = true,
                 modifier = Modifier
@@ -596,7 +594,7 @@ private fun BroadcastCard(explorer: ExplorerState, context: android.content.Cont
             },
             // The press checks the transaction and opens the confirmation; it
             // never sends anything by itself.
-            onClick = { LiteNode.actions?.reviewBroadcast(explorer.broadcastInput) },
+            onClick = { LiteNode.actions.reviewBroadcast(explorer.broadcastInput) },
             enabled = ready && !explorer.broadcastBusy && !explorer.broadcastReviewBusy &&
                 parsed is RawTransaction.Parsed.Valid,
             filled = true,
@@ -665,7 +663,7 @@ private fun BroadcastCard(explorer: ExplorerState, context: android.content.Cont
 @Composable
 private fun BroadcastConfirmDialog(review: BroadcastReview) {
     AlertDialog(
-        onDismissRequest = { LiteNode.actions?.cancelBroadcastReview() },
+        onDismissRequest = { LiteNode.actions.cancelBroadcastReview() },
         title = { Text(text = "Send this transaction?", color = PocketColors.Text, fontSize = 16.sp) },
         text = {
             Column {
@@ -718,12 +716,12 @@ private fun BroadcastConfirmDialog(review: BroadcastReview) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { LiteNode.actions?.confirmBroadcast() }) {
+            TextButton(onClick = { LiteNode.actions.confirmBroadcast() }) {
                 Text(text = "BROADCAST", color = PocketColors.Accent, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
-            TextButton(onClick = { LiteNode.actions?.cancelBroadcastReview() }) {
+            TextButton(onClick = { LiteNode.actions.cancelBroadcastReview() }) {
                 Text(text = "CANCEL", color = PocketColors.Muted)
             }
         },

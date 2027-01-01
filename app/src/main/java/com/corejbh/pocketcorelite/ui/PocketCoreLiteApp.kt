@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.ui
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.corejbh.pocketcorelite.core.LiteController
 import com.corejbh.pocketcorelite.core.LiteSettings
 import com.corejbh.pocketcorelite.node.LiteNode
+import com.corejbh.pocketcorelite.place.ArchivePlaceActivity
+import com.corejbh.pocketcorelite.place.ArchivePlaces
 
 /**
  * Four destinations: the node dashboard, the sync tools, the chain explorer and
@@ -49,8 +52,14 @@ fun PocketCoreLiteApp() {
     // Plain mutableStateOf: rememberSaveable can only store Bundle-compatible
     // values, and a MutableIntState is not one of them.
     var tab by rememberSaveable { mutableStateOf(0) }
-    // Null in this build: every control that leads here is drawn inert.
     val actions = LiteNode.actions
+
+    LaunchedEffect(state.message) {
+        state.message?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            actions.consumeMessage()
+        }
+    }
 
     LaunchedEffect(archive.message) {
         archive.message?.let { message ->
@@ -76,16 +85,19 @@ fun PocketCoreLiteApp() {
             when (tab) {
                 0 -> NodeScreen(
                     state = state,
-                    onStart = { force -> actions?.start(force) },
-                    onStop = { actions?.stop() }
+                    onStart = { force ->
+                        if (state.config.archives && !ArchivePlaces.hasPlace) {
+                            // Without a place nothing could leave the phone, and it would fill up.
+                            Toast.makeText(context, "Choose where the archive goes, then press START.", Toast.LENGTH_LONG).show()
+                            context.startActivity(Intent(context, ArchivePlaceActivity::class.java))
+                        } else {
+                            actions.start(force)
+                        }
+                    },
+                    onStop = { actions.stop() }
                 )
                 1 -> SyncScreen(
                     state = state,
-                    onPickSnapshot = { uri, name -> actions?.importSnapshot(uri, name) },
-                    onLoadSnapshot = { actions?.loadSnapshot() },
-                    onClearSnapshot = { actions?.clearSnapshot() },
-                    onExportSnapshot = { uri, name -> actions?.exportSnapshot(uri, name) },
-                    onClearExport = { actions?.clearExportResult() },
                     archive = archive,
                     onBuildArchive = { LiteController.buildArchive() },
                     onPruneArchive = { LiteController.pruneArchive() },
@@ -101,11 +113,11 @@ fun PocketCoreLiteApp() {
                     state = state,
                     settings = settings,
                     archive = archive,
-                    onChange = { change -> actions?.changeSettings(change) },
+                    onChange = { change -> actions.changeSettings(change) },
                     onScreenPrivacyChange = { enabled -> LiteSettings.setScreenPrivacy(enabled) },
                     onThemeChange = { theme -> LiteSettings.setTheme(theme) },
-                    onRebuildAsFull = { actions?.rebuildAsFull() },
-                    onWipeData = { actions?.wipeData() },
+                    onRebuildAsFull = { actions.rebuildAsFull() },
+                    onWipeData = { actions.wipeData() },
                     onBuildArchive = { LiteController.buildArchive() },
                     onPruneArchive = { LiteController.pruneArchive() }
                 )

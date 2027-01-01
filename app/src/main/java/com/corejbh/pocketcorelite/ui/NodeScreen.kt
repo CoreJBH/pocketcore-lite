@@ -32,8 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.corejbh.pocketcorelite.node.ElectrumState
-import com.corejbh.pocketcorelite.node.EsploraState
 import com.corejbh.pocketcorelite.node.LiteNode
 import com.corejbh.pocketcorelite.node.LivePulse
 import com.corejbh.pocketcorelite.node.NodeStatus
@@ -51,8 +49,6 @@ fun NodeScreen(
     var pendingBan by remember { mutableStateOf<PeerInfo?>(null) }
     // The two loopback servers are read here, not owned here: the hero's telemetry
     // strip says whether a wallet on this phone could reach them right now.
-    val electrum by LiteNode.electrum.collectAsStateWithLifecycle()
-    val esplora by LiteNode.esplora.collectAsStateWithLifecycle()
 
     // The pulse is sampled once a second only while this tab is on screen and the
     // app is in the foreground: the controller slows it down otherwise. The
@@ -62,8 +58,8 @@ fun NodeScreen(
     // than a bare disposable one. A card nobody is looking at is not worth two
     // RPC calls and a debug.log read every second.
     LifecycleResumeEffect(Unit) {
-        LiteNode.actions?.setPulseVisible(true)
-        onPauseOrDispose { LiteNode.actions?.setPulseVisible(false) }
+        LiteNode.actions.setPulseVisible(true)
+        onPauseOrDispose { LiteNode.actions.setPulseVisible(false) }
     }
 
     Column(
@@ -84,7 +80,7 @@ fun NodeScreen(
                 )
                 SpacerH(3)
                 Text(
-                    text = if (state.included) "${state.config.network.label} full node" else "Storage engine prototype",
+                    text = "${state.config.network.label} full node",
                     color = PocketColors.Muted,
                     fontSize = 11.sp
                 )
@@ -93,7 +89,7 @@ fun NodeScreen(
         }
         SpacerH(16)
 
-        HeroCard(state, electrum, esplora)
+        HeroCard(state)
         SpacerH(12)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -101,8 +97,7 @@ fun NodeScreen(
             // it applies to, and the other stays visible but inert. The one that
             // applies is the gradient button; the inert one keeps the inset
             // surface, so which of the two is live is read before the label.
-            // STOP keeps a quiet surface of its own in every state. Without a node
-            // neither applies, so both are inert.
+            // STOP keeps a quiet surface of its own in every state.
             val canStart = state.status == NodeStatus.STOPPED ||
                 state.status == NodeStatus.ERROR ||
                 state.status == NodeStatus.WAITING
@@ -150,7 +145,7 @@ fun NodeScreen(
             pulse = state.pulse,
             running = state.status == NodeStatus.RUNNING,
             reducedMotion = state.thermalActive,
-            idleNote = if (state.included) "Start the node to see live traffic." else "No traffic: this build has no node yet."
+            idleNote = "Start the node to see live traffic."
         )
 
         SpacerH(12)
@@ -170,7 +165,6 @@ fun NodeScreen(
                 EmptyNote(
                     when (state.status) {
                         NodeStatus.RUNNING -> "No peers connected yet."
-                        NodeStatus.NOT_INCLUDED -> "No peers: this build has no node yet."
                         else -> "Start the node to connect to the network."
                     }
                 )
@@ -186,7 +180,7 @@ fun NodeScreen(
                         expanded = expandedPeer == peer.address,
                         onToggle = { expandedPeer = if (expandedPeer == peer.address) null else peer.address },
                         onDisconnect = {
-                            LiteNode.actions?.disconnectPeer(peer.address)
+                            LiteNode.actions.disconnectPeer(peer.address)
                             expandedPeer = null
                         },
                         onBan = { pendingBan = peer }
@@ -215,9 +209,9 @@ fun NodeScreen(
             InfoRow("Difficulty", state.blockchain?.let { String.format(java.util.Locale.US, "%.3f T", it.difficulty / 1_000_000_000_000.0) } ?: "-")
             InfoRow("Protocol", state.network?.protocolVersion?.toString() ?: "-")
             InfoRow("Subversion", state.network?.subversion ?: "-")
-            InfoRow("bitcoind", state.binaryVersion.ifBlank { if (state.included) "bundled Core" else "not included" }, mono = false)
+            InfoRow("bitcoind", state.binaryVersion.ifBlank { "bundled Core" }, mono = false)
             if (state.pid != null) InfoRow("Process id", state.pid.toString())
-            InfoRow("Sync profile", if (state.included) state.config.syncProfile.label else "-", mono = false)
+            InfoRow("Sync profile", state.config.syncProfile.label, mono = false)
             InfoRow(
                 "Battery",
                 ThermalGuard.temperatureText(state.thermal),
@@ -246,7 +240,7 @@ fun NodeScreen(
                 TextButton(onClick = {
                     pendingBan = null
                     expandedPeer = null
-                    LiteNode.actions?.banPeer(peer.address, peer.host)
+                    LiteNode.actions.banPeer(peer.address, peer.host)
                 }) {
                     Text("BAN 24H", color = PocketColors.Error, fontWeight = FontWeight.SemiBold)
                 }
@@ -376,7 +370,7 @@ private fun PeerRow(
 }
 
 @Composable
-private fun HeroCard(state: NodeUiState, electrum: ElectrumState, esplora: EsploraState) {
+private fun HeroCard(state: NodeUiState) {
     val chain = state.blockchain
     val syncing = state.isSyncing
     HeroSurface {
@@ -384,7 +378,6 @@ private fun HeroCard(state: NodeUiState, electrum: ElectrumState, esplora: Esplo
             SectionLabel("Block height", Modifier.weight(1f))
             HeroBadge(
                 label = when {
-                    !state.included -> "NO NODE"
                     state.status == NodeStatus.ERROR -> "ERROR"
                     state.status == NodeStatus.STOPPED -> "IDLE"
                     state.status == NodeStatus.STARTING -> "STARTING"
@@ -435,7 +428,7 @@ private fun HeroCard(state: NodeUiState, electrum: ElectrumState, esplora: Esplo
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = if (syncing) "verifying blocks" else if (state.status == NodeStatus.RUNNING) "fully validated view" else if (state.included) "waiting" else "no chain to verify",
+                text = if (syncing) "verifying blocks" else if (state.status == NodeStatus.RUNNING) "fully validated view" else "waiting",
                 color = PocketColors.Muted,
                 fontSize = 11.sp
             )
@@ -472,14 +465,14 @@ private fun HeroCard(state: NodeUiState, electrum: ElectrumState, esplora: Esplo
             )
             TelemetryItem(
                 text = "ELECTRUM :50001",
-                dot = if (electrum.listening) PocketColors.Running else PocketColors.Faint,
-                breathing = electrum.listening,
+                dot = PocketColors.Faint,
+                breathing = false,
                 modifier = Modifier.weight(1f)
             )
             TelemetryItem(
                 text = "ESPLORA :3000",
-                dot = if (esplora.listening) PocketColors.Running else PocketColors.Faint,
-                breathing = esplora.listening,
+                dot = PocketColors.Faint,
+                breathing = false,
                 modifier = Modifier.weight(1f)
             )
         }

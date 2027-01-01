@@ -168,7 +168,7 @@ class NodeService : Service() {
     }.getOrDefault(false)
 
     private fun buildNotification(state: NodeUiState): Notification {
-        val content = NotificationCard.of(state)
+        val content = NotificationCard.of(state, NodeController.archive.value)
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             // One icon only: the small icon on the left. A large icon would be
             // drawn a second time on the right of the card (One UI), which the
@@ -249,7 +249,7 @@ class NodeService : Service() {
         val current = wakeLock
         if (current != null && current.isHeld) return
         val power = getSystemService(PowerManager::class.java) ?: return
-        val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pocketcore:node")
+        val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pocketcorearchive:node")
         lock.setReferenceCounted(false)
         lock.acquire()
         wakeLock = lock
@@ -291,7 +291,7 @@ class NodeService : Service() {
     }
 
     companion object {
-        private const val TAG = "PocketCore"
+        private const val TAG = "PocketCoreArchive"
         private const val CHANNEL_ID = "node"
         private const val NOTIFICATION_ID = 41
 

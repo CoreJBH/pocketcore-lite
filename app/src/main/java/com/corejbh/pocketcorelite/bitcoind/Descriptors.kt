@@ -84,13 +84,13 @@ object Descriptors {
         val lowered = text.lowercase()
         privateKeyIn(text)?.let { marker ->
             return Parsed.Invalid(
-                "This contains a private key ($marker). PocketCore is watch-only: remove the key and " +
+                "This contains a private key ($marker). PocketCore Archive is watch-only: remove the key and " +
                     "use the matching xpub/zpub/ypub instead."
             )
         }
         wifToken(text)?.let {
             return Parsed.Invalid(
-                "That contains a WIF private key. Never paste it anywhere: PocketCore only needs a " +
+                "That contains a WIF private key. Never paste it anywhere: PocketCore Archive only needs a " +
                     "public descriptor or an extended public key."
             )
         }

@@ -1,52 +1,52 @@
 package com.corejbh.pocketcorelite.node
 
+import com.corejbh.pocketcorelite.bitcoind.ArchiveProgress
+import com.corejbh.pocketcorelite.chain.ArchiverState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.corejbh.pocketcorelite.bitcoind.BitcoinNetwork as CoreNetwork
+import com.corejbh.pocketcorelite.bitcoind.LivePulse as CorePulse
+import com.corejbh.pocketcorelite.bitcoind.NodeSettingsState as CoreSettings
+import com.corejbh.pocketcorelite.bitcoind.NodeStatus as CoreStatus
+import com.corejbh.pocketcorelite.bitcoind.NodeUiState as CoreState
+import com.corejbh.pocketcorelite.bitcoind.PulseDirection as CoreDirection
+import com.corejbh.pocketcorelite.bitcoind.PulseEvent as CoreEvent
+import com.corejbh.pocketcorelite.bitcoind.PulseKind as CoreKind
+import com.corejbh.pocketcorelite.bitcoind.ThermalPhase as CorePhase
 
-/** With no node in the build, the screens must be handed "no node" and no figures. */
+/** The screens read copies of the node's values. A name that exists on one side only would crash them. */
 class LiteNodeTest {
-
     @Test
-    fun theScreensAreToldThereIsNoNode() {
-        val state = LiteNode.state.value
-        assertEquals(NodeStatus.NOT_INCLUDED, state.status)
-        assertFalse(state.included)
-        assertFalse(state.isSyncing)
-        assertNull(LiteNode.actions)
-    }
-
-    @Test
-    fun nothingThatWasNotMeasuredIsShown() {
-        val state = LiteNode.state.value
-        assertNull(state.blockchain)
-        assertNull(state.network)
-        assertTrue(state.peers.isEmpty())
-        assertTrue(state.chainStates.isEmpty())
-        assertTrue(state.pulse.samples.isEmpty() && state.pulse.events.isEmpty())
-        assertFalse(LiteNode.electrum.value.listening)
-        assertFalse(LiteNode.esplora.value.listening)
-        assertEquals("Guard off", ThermalGuard.phaseLabel(state.thermal))
-        assertEquals("not reported", ThermalGuard.temperatureText(state.thermal))
-    }
-
-    @Test
-    fun everyOtherStatusTurnsTheControlsOn() {
-        NodeStatus.entries.filter { it != NodeStatus.NOT_INCLUDED }.forEach { status ->
-            assertTrue(NodeUiState(status = status).included)
+    fun everyStateOfTheNodeHasOneOnTheScreen() {
+        CoreStatus.entries.forEach { assertEquals(it.name, CoreState(status = it).toScreen(ArchiveProgress()).status.name) }
+        assertEquals(CoreStatus.entries.size, NodeStatus.entries.size)
+        assertEquals(CoreNetwork.entries.map { it.name }, BitcoinNetwork.entries.map { it.name })
+        assertEquals(CorePhase.entries.map { it.name }, ThermalPhase.entries.map { it.name })
+        assertEquals(CoreKind.entries.map { it.name }, PulseKind.entries.map { it.name })
+        assertEquals(CoreDirection.entries.map { it.name }, PulseDirection.entries.map { it.name })
+        com.corejbh.pocketcorelite.bitcoind.SyncProfile.entries.forEach {
+            val shown = SyncProfile.valueOf(it.name)
+            assertEquals(it.toggles(), shown.toggles())
+            assertEquals(it.summary, shown.summary)
         }
     }
 
     @Test
-    fun aPulseLineReadsTheWayPocketCoreWritesIt() {
-        val accepted = PulseEvent(
-            PulseKind.TX, PulseDirection.ACCEPTED, 0, bytes = 248, hash = "9a4f00000000c812", pingMs = 1.2
-        )
-        assertEquals("OK", PulseText.mark(accepted))
-        assertEquals("TX 9a4f..c812 \u00b7 248 B \u00b7 1.2ms", PulseText.body(accepted))
-        val asked = PulseEvent(PulseKind.GETDATA, PulseDirection.OUT, 1, "[2001:db8::1]:8333", count = 3)
-        assertEquals("GET 2001:db8::1 \u00b7 3 tx", PulseText.body(asked))
+    fun whatIsMeasuredArrivesUnchanged() {
+        val event = CoreEvent(CoreKind.TX, CoreDirection.IN, 7, "1.2.3.4:8333", bytes = 250, hash = "ab")
+        val shown = CoreState(pulse = CorePulse(samples = listOf(1.0), events = listOf(event)))
+            .toScreen(ArchiveProgress(running = true, state = ArchiverState(stored = 64)))
+        assertEquals(listOf(1.0), shown.pulse.samples)
+        assertEquals("1.2.3.4:8333", shown.pulse.events.single().peerAddress)
+        assertEquals(64L, shown.archive.state!!.stored)
+    }
+
+    @Test
+    fun aNewInstallWaitsForWifiAndForTheCharger() {
+        val first = CoreSettings().toScreen()
+        assertTrue(first.wifiOnly && first.chargingOnly && first.archives)
+        assertFalse(CoreSettings(network = CoreNetwork.SIGNET).toScreen().archives)
     }
 }

@@ -65,6 +65,8 @@ object LiteNode {
         NodeController.init(context)
     }
 
+    fun debugLogPath(): String = NodeController.debugLogPath()
+
     fun setBlockQuery(text: String) = ExplorerController.setBlockQuery(text)
 
     fun setTxQuery(text: String) = ExplorerController.setTxQuery(text)

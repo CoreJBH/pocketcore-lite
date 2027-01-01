@@ -97,7 +97,7 @@ class BitcoindNode(private val context: Context) {
         )
         if (!intact) {
             return "The bundled bitcoind does not match its checksum " +
-                "(${expected.take(12)}...). Reinstall PocketCore: the file at ${file.absolutePath} " +
+                "(${expected.take(12)}...). Reinstall PocketCore Archive: the file at ${file.absolutePath} " +
                 "is not the daemon this build shipped."
         }
         if (!file.canExecute()) {

@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.ui
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.corejbh.pocketcorelite.BuildConfig
+import com.corejbh.pocketcorelite.bitcoind.NodePaths
+import com.corejbh.pocketcorelite.bitcoind.SystemState
 import com.corejbh.pocketcorelite.core.LiteSettingsState
 import com.corejbh.pocketcorelite.core.LiteUiState
 import com.corejbh.pocketcorelite.node.AppTheme
@@ -44,10 +47,10 @@ import com.corejbh.pocketcorelite.node.NodeStatus
 import com.corejbh.pocketcorelite.node.NodeUiState
 import com.corejbh.pocketcorelite.node.SyncProfile
 import com.corejbh.pocketcorelite.node.ThermalGuard
-import java.io.File
-import kotlinx.coroutines.Dispatchers
+import com.corejbh.pocketcorelite.place.ArchivePlaceActivity
+import com.corejbh.pocketcorelite.place.ArchivePlaces
+import com.corejbh.pocketcorelite.place.formatSize
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(
@@ -63,21 +66,15 @@ fun SettingsScreen(
     onPruneArchive: () -> Unit
 ) {
     val config = state.config
-    // False in this build. What needs a node keeps its place and its wording and
-    // is drawn inert; the theme, the screen privacy switch and the archive work.
-    val included = state.included
     val context = LocalContext.current
     var confirmWipe by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
-    var freeBytes by remember { mutableStateOf(-1L) }
+    var showLicenses by remember { mutableStateOf(false) }
+    val places by ArchivePlaces.state.collectAsStateWithLifecycle()
     var confirmFull by remember { mutableStateOf(false) }
     var confirmTor by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val scan by LiteNode.descriptor.collectAsStateWithLifecycle()
-
-    LaunchedEffect(archive.stats) {
-        freeBytes = withContext(Dispatchers.IO) { context.filesDir.usableSpace }
-    }
 
     Column(
         Modifier
@@ -111,7 +108,7 @@ fun SettingsScreen(
         SpacerH(12)
 
         CardBox {
-            CardHeader("Network", needsNode = !included)
+            CardHeader("Network")
             SpacerH(10)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BitcoinNetwork.entries.forEach { network ->
@@ -119,8 +116,7 @@ fun SettingsScreen(
                         text = network.label,
                         selected = config.network == network,
                         onClick = { onChange { it.copy(network = network) } },
-                        modifier = Modifier.weight(1f),
-                        enabled = included
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -143,95 +139,93 @@ fun SettingsScreen(
             color = PocketColors.Faint
         )
         SpacerH(10)
-        ElectrumCard(state)
+        ElectrumCard()
 
         SpacerH(12)
-        EsploraCard(state)
+        EsploraCard()
 
         SpacerH(12)
         CardBox {
-            CardHeader("Storage", needsNode = !included)
+            CardHeader("Storage")
             SpacerH(10)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // 0 means no pruning at all: the full chain is kept.
-                listOf(550, 2048, 5120, 0).forEach { value ->
-                    Chip(
-                        text = when {
-                            value == 0 -> "Full"
-                            value < 1024 -> "$value MB"
-                            else -> "${value / 1024} GB"
-                        },
-                        selected = config.pruneMb == value,
-                        onClick = {
-                            // Once a block file has been deleted Core will not
-                            // re-open the chain as unpruned, so Full on a chain
-                            // that already outgrew its prune target needs the
-                            // data rebuilt first.
-                            val prunedAlready = config.pruneMb != 0 &&
-                                (state.blockchain?.sizeOnDisk ?: 0L) >= config.pruneMb.toLong() * 1024L * 1024L
-                            if (value == 0 && prunedAlready) confirmFull = true
-                            else onChange { it.copy(pruneMb = value) }
-                        },
-                        modifier = Modifier.weight(1f),
-                        enabled = included
-                    )
-                }
-            }
-            SpacerH(10)
-            if (config.pruneMb == 0) {
+            if (config.archives) {
                 Muted(
-                    "Full keeps every block, so the whole chain has to fit on the phone: about " +
-                        "890-900 GB on mainnet, and it has to stay free while the chain is verified."
+                    "Mainnet goes into the archive. A block leaves the phone only after the archive was read back " +
+                        "from its place. How much stays here is set in ARCHIVE LOCATION."
                 )
-                if (config.network == BitcoinNetwork.MAINNET && freeBytes >= 0 && freeBytes < FULL_CHAIN_BYTES) {
-                    SpacerH(8)
-                    NoteBanner(
-                        "This phone has ${formatBytes(freeBytes)} free and a full mainnet chain needs " +
-                            "about 900 GB. Pick a pruned size unless that storage is really there.",
-                        PocketColors.Warning
-                    )
-                }
+                SpacerH(10)
+                InfoRow("Phone limit", formatSize(places.limitBytes))
+                SpacerH(8)
+                ActionButton(
+                    "ARCHIVE LOCATION",
+                    onClick = { context.startActivity(Intent(context, ArchivePlaceActivity::class.java)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             } else {
-                Muted(
-                    if (included) {
-                        "The chain is pruned to this size. A pruned node still validates every block and serves wallets normally."
-                    } else {
-                        "No chain is stored yet, so there is nothing to prune to these sizes. The archive card at the end of this tab is live."
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // 0 means no pruning at all: the full chain is kept.
+                    listOf(550, 2048, 5120, 0).forEach { value ->
+                        Chip(
+                            text = when {
+                                value == 0 -> "Full"
+                                value < 1024 -> "$value MB"
+                                else -> "${value / 1024} GB"
+                            },
+                            selected = config.pruneMb == value,
+                            onClick = {
+                                // Once a block file has been deleted Core will not
+                                // re-open the chain as unpruned, so Full on a chain
+                                // that already outgrew its prune target needs the
+                                // data rebuilt first.
+                                val prunedAlready = config.pruneMb != 0 &&
+                                    (state.blockchain?.sizeOnDisk ?: 0L) >= config.pruneMb.toLong() * 1024L * 1024L
+                                if (value == 0 && prunedAlready) confirmFull = true
+                                else onChange { it.copy(pruneMb = value) }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                )
+                }
+                SpacerH(10)
+                if (config.pruneMb == 0) {
+                    Muted(
+                        "Full keeps every block of this test network on the phone."
+                    )
+                } else {
+                    Muted(
+                        "The chain is pruned to this size. A pruned node still validates every block."
+                    )
+                }
             }
             SpacerH(10)
-            InfoRow("Data directory", context.filesDir.absolutePath, mono = false, truncate = true)
+            InfoRow("Data directory", NodePaths.dataDir(context).absolutePath, mono = false, truncate = true)
             InfoRow(
                 "Used by ${config.network.label} chain",
                 state.blockchain?.let { formatBytes(it.sizeOnDisk) } ?: "no chain data"
             )
-            InfoRow("bitcoin.conf", if (included) File(context.filesDir, "bitcoin.conf").absolutePath else "none", mono = false, truncate = true)
+            InfoRow("bitcoin.conf", NodePaths.confFile(context).absolutePath, mono = false, truncate = true)
         }
 
         SpacerH(12)
         CardBox {
-            CardHeader("Background policy", needsNode = !included)
+            CardHeader("Background policy")
             SpacerH(6)
             ToggleRow(
                 title = "Wi-Fi only",
                 description = "Pause the node on mobile data and resume it when Wi-Fi returns.",
                 checked = config.wifiOnly,
-                onCheckedChange = { value -> onChange { it.copy(wifiOnly = value) } },
-                enabled = included
+                onCheckedChange = { value -> onChange { it.copy(wifiOnly = value) } }
             )
             SpacerH(4)
             ToggleRow(
                 title = "Charging only",
                 description = "Run the node only while the phone is plugged in.",
                 checked = config.chargingOnly,
-                onCheckedChange = { value -> onChange { it.copy(chargingOnly = value) } },
-                enabled = included
+                onCheckedChange = { value -> onChange { it.copy(chargingOnly = value) } }
             )
             SpacerH(8)
-            // Read only for the two switches above, so not read while they are inert.
-            InfoRow("Connection", "-", mono = false)
-            InfoRow("Power", "-", mono = false)
+            InfoRow("Connection", SystemState.networkLabel(context), mono = false)
+            InfoRow("Power", if (SystemState.isCharging(context)) "Charging" else "On battery", mono = false)
             SpacerH(6)
             Muted(
                 "Pausing sends a graceful stop RPC so the chain state on disk stays consistent.",
@@ -241,7 +235,7 @@ fun SettingsScreen(
 
         SpacerH(12)
         CardBox {
-            CardHeader("Sync profile", needsNode = !included)
+            CardHeader("Sync profile")
             SpacerH(10)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SyncProfile.entries.forEach { profile ->
@@ -249,8 +243,7 @@ fun SettingsScreen(
                         text = profile.label,
                         selected = config.syncProfile == profile,
                         onClick = { onChange { it.copy(syncProfile = profile) } },
-                        modifier = Modifier.weight(1f),
-                        enabled = included
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -269,7 +262,7 @@ fun SettingsScreen(
 
         SpacerH(12)
         CardBox {
-            CardHeader("Thermal guard", needsNode = !included)
+            CardHeader("Thermal guard")
             SpacerH(6)
             ToggleRow(
                 title = "Automatic thermal guard",
@@ -278,9 +271,8 @@ fun SettingsScreen(
                     "${ThermalGuard.HOT_CELSIUS.toInt()} \u00b0C it pauses the network until the phone " +
                     "cools to ${ThermalGuard.COOL_CELSIUS.toInt()} \u00b0C. The node keeps running and " +
                     "verifying what it already has.",
-                checked = included && config.thermalGuard,
-                onCheckedChange = { value -> onChange { it.copy(thermalGuard = value) } },
-                enabled = included
+                checked = config.thermalGuard,
+                onCheckedChange = { value -> onChange { it.copy(thermalGuard = value) } }
             )
             SpacerH(8)
             InfoRow("Battery", ThermalGuard.temperatureText(state.thermal), mono = false)
@@ -320,12 +312,11 @@ fun SettingsScreen(
                         // so it is probed before the node is restarted with a
                         // proxy nothing is listening on.
                         scope.launch {
-                            val reachable = LiteNode.actions?.torProxyReachable() == true
+                            val reachable = LiteNode.actions.torProxyReachable() == true
                             if (reachable) onChange { it.copy(torProxy = true) } else confirmTor = true
                         }
                     }
-                },
-                enabled = included
+                }
             )
             SpacerH(8)
             Muted(
@@ -351,7 +342,7 @@ fun SettingsScreen(
 
         SpacerH(12)
         CardBox {
-            CardHeader("Diagnostics", needsNode = !included)
+            CardHeader("Diagnostics")
             SpacerH(8)
             Muted(
                 "bitcoind writes its detailed startup messages to debug.log. Open it when the node " +
@@ -362,24 +353,23 @@ fun SettingsScreen(
             ActionButton(
                 "VIEW DEBUG LOG",
                 onClick = { showLog = true },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = included
+                modifier = Modifier.fillMaxWidth()
             )
             SpacerH(8)
-            InfoRow("Log file", if (included) File(context.filesDir, "debug.log").absolutePath else "none", mono = true, truncate = true)
+            InfoRow("Log file", LiteNode.debugLogPath(), mono = true, truncate = true)
         }
 
         SpacerH(12)
         CardBox {
-            CardHeader("Danger zone", needsNode = !included)
+            CardHeader("Danger zone")
             SpacerH(8)
-            Muted("Deleting node data removes the chain, the peer cache and the log. Settings, RPC credentials and your descriptor are kept.")
+            Muted("Deleting node data removes the chain, the peer cache and the log. The archive, the settings and your descriptor are kept.")
             SpacerH(12)
             ActionButton(
                 "DELETE NODE DATA",
                 onClick = { confirmWipe = true },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = included && state.status != NodeStatus.STOPPING,
+                enabled = state.status != NodeStatus.STOPPING,
                 tint = PocketColors.Error
             )
         }
@@ -390,15 +380,22 @@ fun SettingsScreen(
             SpacerH(8)
             InfoRow("App", "PocketCore Archive ${BuildConfig.VERSION_NAME}", mono = false)
             InfoRow("Package", BuildConfig.APPLICATION_ID, mono = true, truncate = true)
-            InfoRow("bitcoind", state.binaryVersion.ifBlank { "not included" }, mono = false)
-            InfoRow("Binary", "none", mono = true)
+            InfoRow("bitcoind", state.binaryVersion.ifBlank { "bundled Bitcoin Core" }, mono = false)
+            InfoRow("Binary", "libbitcoind.so (arm64-v8a)", mono = true)
             SpacerH(6)
             Muted(
-                "A prototype of the storage engine. It has no node. It uses the network for one thing only, " +
-                    "an archive in your Google Drive, after you have chosen that."
+                "An early version. The node validates every block itself. The app talks to Bitcoin's network, and to " +
+                    "Google Drive when you have chosen it as the archive's place."
             )
             SpacerH(6)
-            Muted("Keys stay in your own wallet. The figures on the archive cards are measured on this phone from real blocks.")
+            Muted("Keys stay in your own wallet. The figures on the archive cards are measured on this phone.")
+            SpacerH(6)
+            Muted(
+                "Peer country flags use the free DB-IP country lite database bundled inside this app " +
+                    "(CC BY 4.0, https://db-ip.com). No lookup leaves the phone."
+            )
+            SpacerH(10)
+            ActionButton("LICENSES", onClick = { showLicenses = true }, modifier = Modifier.fillMaxWidth())
         }
 
         SpacerH(12)
@@ -418,8 +415,7 @@ fun SettingsScreen(
                 Text(
                     "This chain was built with pruning, and Bitcoin Core will not re-open it as a " +
                         "full node. Choosing Full deletes the chain data of ${config.network.label} - " +
-                        "the other networks' chains keep theirs - and downloads the whole chain " +
-                        "again: about 890-900 GB and a long download."
+                        "the other networks' chains keep theirs - and downloads the whole chain again."
                 )
             },
             confirmButton = {
@@ -475,7 +471,7 @@ fun SettingsScreen(
             titleContentColor = PocketColors.Text,
             textContentColor = PocketColors.Muted,
             title = { Text("Delete node data?") },
-            text = { Text("The whole chain and its logs are deleted from this phone. This cannot be undone.") },
+            text = { Text("The chain and its logs are deleted from this phone, and the next start validates from the first block again. The archive is kept and continues when the node is back where it was. This cannot be undone.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmWipe = false
@@ -490,6 +486,10 @@ fun SettingsScreen(
                 }
             }
         )
+    }
+
+    if (showLicenses) {
+        LicensesDialog(onDismiss = { showLicenses = false })
     }
 
     if (showLog) {
@@ -582,7 +582,7 @@ private fun DescriptorCard(scan: DescriptorState, state: NodeUiState) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ActionButton(
                 if (scan.busy) "SCANNING..." else "SCAN UTXO SET",
-                onClick = { LiteNode.actions?.scanDescriptor(scan.input) },
+                onClick = { LiteNode.actions.scanDescriptor(scan.input) },
                 enabled = !scan.busy && state.status == NodeStatus.RUNNING,
                 filled = true,
                 modifier = Modifier.weight(1f)
@@ -590,14 +590,14 @@ private fun DescriptorCard(scan: DescriptorState, state: NodeUiState) {
             if (scan.busy) {
                 ActionButton(
                     "CANCEL",
-                    onClick = { LiteNode.actions?.abortScan() },
+                    onClick = { LiteNode.actions.abortScan() },
                     modifier = Modifier.weight(1f),
                     tint = PocketColors.Error
                 )
             } else if (scan.result != null || scan.error != null) {
                 ActionButton(
                     "CLEAR",
-                    onClick = { LiteNode.actions?.clearScan() },
+                    onClick = { LiteNode.actions.clearScan() },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -702,7 +702,7 @@ private fun DebugLogDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     var log by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
-        log = LiteNode.actions?.debugLog(400).orEmpty()
+        log = LiteNode.actions.debugLog(400)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -744,6 +744,3 @@ private fun DebugLogDialog(onDismiss: () -> Unit) {
         }
     )
 }
-
-/** Rough size of the full mainnet chain, used for the Full storage warning. */
-private const val FULL_CHAIN_BYTES = 890L * 1024L * 1024L * 1024L

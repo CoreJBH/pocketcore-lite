@@ -281,7 +281,7 @@ internal class SecretStore(private val prefs: SharedPreferences) {
     private fun encryptedKey(key: String): String = "$key$ENCRYPTED_SUFFIX"
 
     private companion object {
-        const val TAG = "PocketCore"
+        const val TAG = "PocketCoreArchive"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val TAG_BITS = 128
         const val VERSION_PREFIX = "v1:"

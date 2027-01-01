@@ -153,15 +153,7 @@ object ArchivePlaces {
 
     private fun explain(failure: Exception): String {
         val text = failure.message ?: "Something went wrong"
-        val advice = when ((failure as? PlaceException)?.problem) {
-            PlaceProblem.MISSING -> "Plug the disk in again. Nothing was lost."
-            PlaceProblem.NO_ACCESS -> "Pick the folder once more to allow access. Nothing was lost."
-            PlaceProblem.FULL -> "Make room there or pick another place. What is not stored yet stays on the phone."
-            PlaceProblem.OFFLINE -> "Try again when there is a connection. Nothing was lost."
-            PlaceProblem.SIGN_IN -> "Nothing was lost."
-            PlaceProblem.UNSUITABLE -> "Pick another place."
-            else -> null
-        }
+        val advice = (failure as? PlaceException)?.problem?.let(::adviceFor)?.ifEmpty { null }
         return if (advice == null) text else "$text. $advice"
     }
 
@@ -328,4 +320,15 @@ internal fun formatSize(bytes: Long): String {
         unit++
     }
     return String.format(Locale.US, if (value >= 99.95) "%.0f %s" else "%.1f %s", value, listOf("KB", "MB", "GB", "TB")[unit])
+}
+
+/** What the owner can do about it, or an empty text. */
+internal fun adviceFor(problem: PlaceProblem): String = when (problem) {
+    PlaceProblem.MISSING -> "Plug the disk in again. Nothing was lost."
+    PlaceProblem.NO_ACCESS -> "Pick the folder once more to allow access. Nothing was lost."
+    PlaceProblem.FULL -> "Make room there or pick another place. What is not stored yet stays on the phone."
+    PlaceProblem.OFFLINE -> "Try again when there is a connection. Nothing was lost."
+    PlaceProblem.SIGN_IN -> "Nothing was lost."
+    PlaceProblem.UNSUITABLE -> "Pick another place."
+    else -> ""
 }

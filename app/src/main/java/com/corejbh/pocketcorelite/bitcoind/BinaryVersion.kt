@@ -68,6 +68,6 @@ internal class BinaryVersion(
     }
 
     private companion object {
-        const val TAG = "PocketCore"
+        const val TAG = "PocketCoreArchive"
     }
 }

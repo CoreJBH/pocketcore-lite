@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.bitcoind
 
+import com.corejbh.pocketcorelite.chain.Hold
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -24,17 +25,30 @@ data class NotificationCard(
     val color: Int
 ) {
     companion object {
-        /** Opaque deep cobalt card while headers or blocks are downloading. */
-        const val COLOR_SYNCING = 0xFF1E3A8A.toInt()
+        /** Opaque emerald card while headers or blocks are downloading. */
+        const val COLOR_SYNCING = 0xFF0B5D43.toInt()
 
-        /** Opaque ocean blue once the node is caught up. */
-        const val COLOR_SYNCED = 0xFF0369A1.toInt()
+        /** Opaque brighter green once the node is caught up. */
+        const val COLOR_SYNCED = 0xFF0A7A55.toInt()
 
-        /** Dark slate-navy while the node is paused, starting or stopping. */
-        const val COLOR_IDLE = 0xFF0F172A.toInt()
+        /** Dark green while the node is paused, starting or stopping. */
+        const val COLOR_IDLE = 0xFF08211A.toInt()
 
         /** Horizontal progress resolution of the colorized card (100.00%). */
         const val PROGRESS_SCALE = 10_000
+
+        /** The node's card, with one more line about the archive while that is growing. */
+        fun of(state: NodeUiState, archive: ArchiveProgress): NotificationCard {
+            val card = of(state)
+            val now = archive.state ?: return card
+            if (!archive.running || state.status != NodeStatus.RUNNING) return card
+            val waits = when {
+                now.problem != null -> " - the archive's place cannot be reached"
+                now.hold == Hold.LIMIT -> " - the phone's limit is reached"
+                else -> ""
+            }
+            return card.copy(expanded = "${card.expanded}\n${formatNumber(now.stored)} blocks are in the archive's place$waits")
+        }
 
         fun of(state: NodeUiState): NotificationCard {
             val network = state.config.network.label

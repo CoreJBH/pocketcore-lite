@@ -1,0 +1,199 @@
+package com.corejbh.pocketcorelite.chain
+
+import com.corejbh.pocketcorelite.archive.ArchiveReplay
+import com.corejbh.pocketcorelite.archive.CloudArchive
+import com.corejbh.pocketcorelite.archive.FolderStore
+import com.corejbh.pocketcorelite.archive.ObjectStore
+import com.corejbh.pocketcorelite.archive.PlaceException
+import com.corejbh.pocketcorelite.archive.PlaceProblem
+import com.corejbh.pocketcorelite.archive.TestChain
+import com.corejbh.pocketcorelite.core.Block
+import java.io.File
+import java.io.IOException
+import java.util.Random
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class ChainArchiverTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val plan = ArchiverPlan(
+        recentBlocks = 32, leastRecentBlocks = 16, limitBytes = 50_000_000, spareBytes = 100_000, mostWaitingBytes = 1 shl 20,
+        frameBytes = 15_000, knownItemBytes = 1 shl 20, dropEmbeddedData = false, pruneStepBytes = 100_000, pruneAfter = 0
+    )
+
+    /** A place that can be out of reach. */
+    private class Place(private val inner: ObjectStore) : ObjectStore by inner {
+        var reachable = true
+        var uploadsLeft = Int.MAX_VALUE
+        override fun upload(name: String, offset: Long, bytes: ByteArray, total: Long) {
+            if (!reachable || --uploadsLeft < 0) throw PlaceException(PlaceProblem.OFFLINE, "No connection")
+            inner.upload(name, offset, bytes, total)
+        }
+        override fun uploaded(name: String): Long {
+            if (!reachable) throw PlaceException(PlaceProblem.OFFLINE, "No connection")
+            return inner.uploaded(name)
+        }
+    }
+
+    private val core by lazy { FakeCore(File(folder.root, "core"), chain) }
+    private val place by lazy { Place(FolderStore(File(folder.root, "place"))) }
+
+    private fun archiver(plan: ArchiverPlan = this.plan) = File(folder.root, "phone").let { phone ->
+        ChainArchiver(phone, CloudArchive(File(phone, "archive"), place, PACK), CoreBlockFiles(File(folder.root, "core")), core, plan)
+    }
+
+    private fun drive(archiver: ChainArchiver) {
+        do {
+            val more = archiver.work()
+            archiver.send()
+        } while (more)
+    }
+
+    /** Everything that left Core comes back from the place alone, byte for byte. */
+    private fun check(upTo: Long) {
+        val archive = CloudArchive(File(folder.root, "phone/archive"), place, PACK)
+        assertEquals(upTo, archive.nextHeight)
+        var next = 0
+        ArchiveReplay(archive).run { height, stored ->
+            assertEquals(next.toLong(), height)
+            assertArrayEquals(chain[next++].serialize(), stored.block.serialize())
+        }
+        assertEquals(upTo, next.toLong())
+    }
+
+    @Test
+    fun theWholeChainLeavesThePhoneAndComesBackUnchanged() {
+        archiver().use { archiver ->
+            for (height in 20L until chain.size step 20) {
+                core.connect(height)
+                drive(archiver)
+                assertTrue(core.network)
+                // Nothing that is not in the place yet is missing on the phone.
+                val files = CoreBlockFiles(File(folder.root, "core")).apply { refresh() }
+                for (kept in archiver.archive.storedHeight..height) assertTrue(files.has(chain[kept.toInt()].blockHash()))
+            }
+            assertTrue(archiver.archive.nextHeight > chain.size - 16 - 64)
+            assertTrue(File(folder.root, "core").listFiles()!!.size < 20)
+            check(archiver.archive.nextHeight)
+        }
+    }
+
+    /** Core, the app, or both are ended at any moment, and nothing is lost or kept twice. */
+    @Test
+    fun itGoesOnFromWhereverItWasKilled() {
+        val random = Random(11)
+        var height = 0L
+        var kills = 0
+        while (height < chain.size - 1) {
+            val archiver = archiver()
+            core.questionsLeft = 5 + random.nextInt(150)
+            core.dieWhilePruning = random.nextInt(3) == 0
+            place.uploadsLeft = random.nextInt(6)
+            try {
+                repeat(1 + random.nextInt(4)) {
+                    height = minOf(chain.size - 1L, height + random.nextInt(18))
+                    core.connect(height)
+                    archiver.work { random.nextInt(30) > 0 }
+                    archiver.send(random.nextInt(4) == 0)
+                }
+            } catch (killed: IOException) {
+                assertEquals("killed", killed.message)
+                kills++
+            }
+            // Killed like by the system: nothing is closed, and the next one finds what is on the disk.
+            core.restart()
+        }
+        assertTrue("only $kills kills", kills > 10)
+        place.uploadsLeft = Int.MAX_VALUE
+        core.connect(chain.size - 1L)
+        archiver().use { archiver ->
+            drive(archiver)
+            archiver.send(all = true)
+            check(archiver.archive.nextHeight)
+        }
+    }
+
+    @Test
+    fun withoutThePlaceNothingIsDeletedAndNewBlocksAreRefused() {
+        val small = plan.copy(limitBytes = 1_700_000, spareBytes = 50_000)
+        archiver(small).use { archiver ->
+            place.reachable = false
+            var height = 0L
+            while (core.network && height < chain.size - 1) {
+                height += 5
+                core.connect(height)
+                archiver.work()
+                archiver.send()
+            }
+            assertFalse(core.network)
+            assertEquals(Hold.PLACE, archiver.state.hold)
+            assertEquals(PlaceProblem.OFFLINE, archiver.state.problem)
+            assertEquals(0L, archiver.state.stored)
+            val files = CoreBlockFiles(File(folder.root, "core")).apply { refresh() }
+            for (kept in 0..height) assertTrue(files.has(chain[kept.toInt()].blockHash()))
+
+            place.reachable = true
+            while (height < chain.size - 1) {
+                repeat(3) {
+                    archiver.send(all = true)
+                    archiver.work()
+                }
+                assertTrue("held at $height: ${archiver.state}", core.network)
+                height = minOf(chain.size - 1L, height + 5)
+                core.connect(height)
+            }
+            check(archiver.archive.nextHeight)
+        }
+    }
+
+    /** After a restart Core's coins were just behind its oldest file, and from then on nothing was deleted. */
+    @Test
+    fun deletingGoesOnWhenTheCoinsAreBehindTheOldestFile() {
+        core.connect(200)
+        archiver().use(::drive)
+        // All files behind the coins are gone, as after a deletion just before the kill.
+        File(folder.root, "phone/archiver.properties").writeText("coins=1")
+        val before = core.written
+        archiver().use { archiver ->
+            core.connect(400)
+            drive(archiver)
+            drive(archiver)
+        }
+        assertTrue(core.written > before)
+        assertTrue(File(folder.root, "core").listFiles()!!.size < 20)
+    }
+
+    /** "Delete node data": the archive stays, Core validates again, and the archive continues where it ended. */
+    @Test
+    fun coreMayStartOverFromTheFirstBlock() {
+        core.connect(300)
+        archiver().use(::drive)
+        val archived = CloudArchive(File(folder.root, "phone/archive"), place, PACK).nextHeight
+        core.startOver()
+        archiver().use { archiver ->
+            for (height in 10L..410 step 50) {
+                core.connect(height)
+                drive(archiver)
+                if (height < archived) assertEquals(archived, archiver.archive.nextHeight)
+                // What a kill would need is there.
+                core.restart()
+                core.connect(height)
+            }
+            archiver.send(all = true)
+            assertTrue(archiver.archive.nextHeight > archived)
+            check(archiver.archive.nextHeight)
+        }
+    }
+
+    private companion object {
+        const val PACK = 40_000
+        val chain: List<Block> by lazy { TestChain(5).apply { repeat(420) { mine(3) } }.blocks }
+    }
+}
