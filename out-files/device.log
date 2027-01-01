@@ -1,0 +1,209 @@
+restarting adbd as root
+Performing Streamed Install
+Success
+['PocketCore Archive', 'Mainnet full node', 'STOPPED', 'BLOCK HEIGHT', 'IDLE', '—', 'No chain data yet', '0.00%', 'waiting', '25.0 °C', 'ELECTRUM :50001', 'ESPLORA :3000', 'GUARD', 'Normal', 'ENABLED', 'START', 'STOP', 'LIVE NODE PULSE', 'P2P THROUGHPUT', 'IN', '0.0 KB/s', '  ·  ', 'OUT', '0.0 KB/s', 'TX RATE', '0.0 TX/s', 'Start the node to see live traffic.', 'PEERS (0)', 'OFFLINE FLAGS', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+['BACK', 'Archive location', 'Where PocketCore Archive keeps the full history', 'ARCHIVE', 'NOT CHOSEN', 'Kept in', 'not chosen yet', 'Archive files there', '0, 0 B', 'Free there', 'unknown', 'Whole history needs', 'about 334 GB (estimate)', 'Choose a place first. START on the NODE tab then begins at the first block.', 'LOOK AGAIN', 'TEST', 'TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.', 'CHOOSE A PLACE', 'Google Drive', "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.", 'USE GOOGLE DRIVE', 'Folder or USB disk', 'A folder on this phone, a card, or a disk at the USB port. Android asks which one.', 'PICK A FOLDER']
+   OK   START without a place asks for one
+['BACK', 'Archive location', 'Where PocketCore Archive keeps the full history', 'ARCHIVE', 'BUSY', 'Kept in', 'not chosen yet', 'Archive files there', '0, 0 B', 'Free there', 'unknown', 'Whole history needs', 'about 334 GB (estimate)', 'Testing the place...', 'Choose a place first. START on the NODE tab then begins at the first block.', 'LOOK AGAIN', 'TEST', 'TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.', 'CHOOSE A PLACE', 'Google Drive', "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.", 'USE GOOGLE DRIVE', 'Folder or USB disk', 'A folder on this phone, a card, or a disk at the USB port. Android asks which one.']
+['PocketCore Archive', 'Mainnet full node', 'SYNCING', 'BLOCK HEIGHT', 'IBD', '0', 'of 0 headers · 3 peers', '0.00%', 'verifying blocks', '293 B', '25.0 °C', 'ELECTRUM :50001', 'ESPLORA :3000', 'GUARD', 'Normal', 'ENABLED', 'START', 'STOP', 'LIVE NODE PULSE', 'P2P THROUGHPUT', 'IN', '1.1 MB/s', '  ·  ', 'OUT', '0.9 KB/s', 'TX RATE', '0.0 TX/s', '->', 'PING 5.253.234.241', '<>', 'PONG 100.6.20.76 · 127ms', '<-', 'PING 100.6.20.76', '->', 'PING 100.6.20.76', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+[   139s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   150s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   160s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   171s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   182s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   192s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   203s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   213s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   224s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   234s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   245s] first blocks tip 0 archived 0 app 2626 core 2993 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   255s] first blocks tip 6831 archived 0 app 2626 core 2993 use 22M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 24K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   256s] tip 7555 archived 64 packs 0 network on pauses 0 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 564K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   269s] tip 21386 archived 3136 packs 0 network on pauses 0 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 13M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   283s] tip 38761 archived 4928 packs 0 network on pauses 0 18M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 20M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   297s] tip 55475 archived 8448 packs 0 network on pauses 0 19M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 34M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   312s] tip 71962 archived 11328 packs 0 network on pauses 0 37M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 45M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   324s] tip 17350 archived 14528 packs 0 network on pauses 0 55M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 57M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   337s] tip 96307 archived 17280 packs 0 network on pauses 0 73M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 67M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   350s] tip 105357 archived 21632 packs 0 network on pauses 0 91M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 83M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   364s] tip 113644 archived 25856 packs 0 network on pauses 0 111M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 99M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   377s] tip 119746 archived 29568 packs 0 network on pauses 0 147M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 112M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   391s] tip 124236 archived 34560 packs 0 network on pauses 0 199M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 130M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   405s] tip 128698 archived 39424 packs 0 network on pauses 0 253M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 146M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   419s] tip 131842 archived 42752 packs 0 network on pauses 0 326M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 157M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   433s] tip 134754 archived 47360 packs 0 network on pauses 0 397M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 173M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   448s] tip 137375 archived 50112 packs 0 network on pauses 0 452M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 182M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   461s] first pause
+['PocketCore Archive', 'Mainnet full node', 'SYNCING', 'BLOCK HEIGHT', 'IBD', '140,054', 'of 982,659 headers · 0 peers', '0.08%', 'verifying blocks', '512 MB', '140,051', '140,052', '140,053', '140,054', '25.0 °C', 'ELECTRUM :50001']
+['Sync', 'Initial block download and the archive', 'CHAIN STATES', '1 STATE', 'Validated chainstate', '0.08%', '140,054 blocks', '0.08%', '  ·  140,054 / 982,659 blocks', 'ARCHIVE', 'WORKING', "Each block that Bitcoin Core has validated here is compressed, rebuilt from the compressed form and compared, then brought to the archive's place. It leaves the phone after it was read back from there. Signatures are kept. Pictures and texts that were put into blocks are cut out.", 'ARCHIVED', '58,560', 'blocks', 'IN PLACE', '0 B', 'read back', 'PHONE', '1.4 GB', 'of 10.0 GB', '0 of 982,659 blocks are in their place', 'New blocks are paused until the ones on the phone have reached the archive. They go on by themselves.', 'Place', 'Phone storage / Bitcoin', 'Validated here', '140,054', 'Waiting to be sent', '8.7 MB', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+[   493s] tip 140054 archived 52416 packs 0 network OFF pauses 1 523M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 263M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   506s] tip 140054 archived 70144 packs 1 network OFF pauses 1 523M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 297M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   520s] tip 140054 archived 73216 packs 1 network OFF pauses 1 523M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 309M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   534s] tip 140054 archived 75200 packs 1 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 319M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   547s] tip 140054 archived 78656 packs 1 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 336M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   561s] tip 140054 archived 83136 packs 1 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 363M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   575s] tip 140054 archived 88384 packs 2 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 386M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   589s] tip 140054 archived 92032 packs 2 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 400M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   603s] tip 140054 archived 92864 packs 2 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 415M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   617s] tip 140054 archived 93632 packs 2 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 422M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   630s] tip 140054 archived 98304 packs 3 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 451M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   644s] tip 140054 archived 101568 packs 3 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 476M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   658s] tip 140054 archived 103872 packs 3 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 492M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   672s] tip 140054 archived 105344 packs 3 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 508M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   686s] tip 140054 archived 107520 packs 3 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 534M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   700s] tip 140054 archived 109248 packs 4 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 559M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   714s] tip 140054 archived 110784 packs 4 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 571M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   728s] tip 140054 archived 112000 packs 4 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 591M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   741s] tip 140054 archived 113408 packs 4 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 611M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   755s] tip 140054 archived 114112 packs 5 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 622M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   769s] tip 140054 archived 114816 packs 5 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 629M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   783s] tip 140054 archived 115712 packs 5 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 644M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   797s] tip 140054 archived 117056 packs 5 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 658M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   811s] tip 140054 archived 117952 packs 5 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 665M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   825s] tip 140054 archived 118784 packs 6 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 675M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   838s] tip 140054 archived 119424 packs 6 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 676M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   852s] tip 140054 archived 120256 packs 6 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 684M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   866s] tip 140054 archived 120832 packs 6 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 692M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   879s] tip 140054 archived 121536 packs 7 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 701M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   893s] tip 140054 archived 122176 packs 8 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 700M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   907s] tip 140054 archived 123136 packs 8 network OFF pauses 1 641M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 706M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   921s] tip 140696 archived 123264 packs 8 network on pauses 1 634M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 708M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   936s] tip 143365 archived 123648 packs 8 network on pauses 1 705M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 712M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   950s] tip 144924 archived 123968 packs 8 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 715M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   964s] tip 144924 archived 124544 packs 8 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 722M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   978s] tip 144924 archived 125312 packs 8 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 730M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[   992s] tip 144924 archived 125888 packs 9 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 728M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1006s] tip 144924 archived 126464 packs 9 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 733M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1020s] tip 144924 archived 127104 packs 9 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 739M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1033s] tip 144924 archived 127616 packs 9 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 745M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1048s] tip 144924 archived 127872 packs 11 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 741M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1061s] tip 144924 archived 128256 packs 11 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 745M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1076s] tip 144924 archived 128576 packs 11 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 749M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1089s] tip 144924 archived 128896 packs 11 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 753M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1104s] tip 144924 archived 129152 packs 11 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 757M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1117s] tip 144924 archived 129408 packs 12 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 750M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1131s] tip 144924 archived 129600 packs 12 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 753M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1145s] tip 144924 archived 129920 packs 12 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 757M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1159s] tip 144924 archived 130240 packs 12 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 761M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1173s] tip 144924 archived 130496 packs 13 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 765M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1187s] tip 144924 archived 130752 packs 13 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 768M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1201s] tip 144924 archived 131008 packs 13 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 762M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1215s] tip 144924 archived 131200 packs 13 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 765M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1229s] tip 144924 archived 131392 packs 13 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 768M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1243s] tip 144924 archived 131648 packs 15 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 762M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1257s] tip 144924 archived 131968 packs 15 network OFF pauses 2 627M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 763M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1271s] tip 145570 archived 132224 packs 15 network on pauses 2 502M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 765M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1286s] tip 148070 archived 132416 packs 15 network on pauses 2 555M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 767M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1300s] tip 150678 archived 132672 packs 15 network on pauses 2 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 769M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1315s] tip 150893 archived 132928 packs 15 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 771M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1329s] tip 150893 archived 133120 packs 16 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 773M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1344s] tip 150893 archived 133376 packs 16 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 775M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1358s] tip 150893 archived 133504 packs 16 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 770M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1372s] tip 150893 archived 133696 packs 16 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 771M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1386s] tip 150893 archived 134016 packs 16 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 775M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1400s] tip 150893 archived 134208 packs 17 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 768M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1414s] tip 150893 archived 134400 packs 17 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 771M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1428s] tip 150893 archived 134720 packs 17 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 773M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1442s] tip 150893 archived 134912 packs 17 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 775M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1456s] tip 150893 archived 135040 packs 18 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 777M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1470s] tip 150893 archived 135360 packs 18 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 771M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1484s] tip 150893 archived 135616 packs 18 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 774M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1499s] tip 150893 archived 135808 packs 18 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 776M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1513s] tip 150893 archived 136064 packs 19 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 778M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1527s] tip 150893 archived 136320 packs 19 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 772M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1542s] tip 150893 archived 136512 packs 19 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 774M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1556s] tip 150893 archived 136832 packs 19 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 776M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1570s] tip 150893 archived 136960 packs 20 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 778M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1584s] tip 150893 archived 137152 packs 20 network OFF pauses 3 610M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 771M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1598s] tip 150893 archived 137344 packs 20 network OFF pauses 3 611M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 773M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1612s] tip 150893 archived 137600 packs 20 network OFF pauses 3 611M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 776M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1626s] tip 150893 archived 137920 packs 21 network OFF pauses 3 611M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 778M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1640s] tip 150893 archived 138112 packs 21 network OFF pauses 3 611M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 780M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1654s] tip 150893 archived 138432 packs 21 network on pauses 3 469M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 775M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1668s] tip 152489 archived 138496 packs 21 network on pauses 3 488M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 775M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1683s] tip 154668 archived 138752 packs 21 network on pauses 3 541M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 777M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1698s] tip 157812 archived 138816 packs 22 network on pauses 3 596M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 769M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1713s] tip 161079 archived 139008 packs 22 network on pauses 3 651M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 771M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1728s] tip 162630 archived 139200 packs 22 network OFF pauses 4 703M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 772M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1742s] tip 162630 archived 139328 packs 22 network OFF pauses 4 703M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 773M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+[  1756s] tip 162630 archived 139648 packs 22 network OFF pauses 4 703M	/data/data/com.corejbh.pocketcorelite.test/files/node/data/blocks 776M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive still 0
+RESULT stuck 0 pauses 4 at (162630, 139840)
+TEXTS NODE
+    PocketCore Archive
+    Mainnet full node
+    SYNCING
+    BLOCK HEIGHT
+    IBD
+    162,630
+    of 982,663 headers · 0 peers
+    0.15%
+    verifying blocks
+    562 MB
+    162,627
+    162,628
+    162,629
+    162,630
+    25.0 °C
+    ELECTRUM :50001
+    ESPLORA :3000
+    GUARD
+    Normal
+    ENABLED
+    START
+    STOP
+    New blocks are paused, and the peers with them, until the blocks on the phone have reached the archive. They go on by themselves. Now at block 139,776 of 162,630.
+    LIVE NODE PULSE
+    P2P THROUGHPUT
+    IN
+    0.0 KB/s
+      ·  
+    OUT
+    0.0 KB/s
+    TX RATE
+    0.0 TX/s
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+!! not found SYNC []
+TEXTS SYNC
+!! not found EXPLORE []
+TEXTS EXPLORE
+!! not found SETTINGS []
+TEXTS SETTINGS
+[  2077s] WORDS with prune or sample: []
+!! not found NODE []
+!! not found STOP []
+[  2446s] STOP while running took 240.2
+!! not found START []
+[  2521s] no STOP button after 0
+!! not found START []
+[  2619s] no STOP button after 0.3
+!! not found START []
+[  2717s] no STOP button after 0.7
+!! not found START []
+[  2815s] no STOP button after 1.2
+!! not found START []
+[  2915s] no STOP button after 2
+!! not found START []
+[  3016s] no STOP button after 4
+Traceback (most recent call last):
+  File "/home/runner/work/pocketcore-lite/pocketcore-lite/device/stall.py", line 144, in <module>
+    print(sh('logcat','-d','-s','PocketCoreArchive')[-3000:])
+          ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pocketcore-lite/pocketcore-lite/device/stall.py", line 4, in sh
+    r=subprocess.run(['adb',*a],capture_output=True,text=True,timeout=t); return (r.stdout+r.stderr).strip()
+  File "/usr/lib/python3.14/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 2154, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1268, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['adb', 'logcat', '-d', '-s', 'PocketCoreArchive']' timed out after 120 seconds
