@@ -335,7 +335,7 @@ class ArchiveVaultTest {
 
     @Test
     fun theFullTestUsesRealBlocksAndLeavesNothingBehind() {
-        val sample = File("src/main/assets/blocks/mainnet-first-1000.bin.gz")
+        val sample = File("src/main/assets/blocks/mainnet-first-1000.packed")
         val root = folder.newFolder("checked")
         val store = FolderStore(root)
         val result = sample.inputStream().use { PlaceCheck.run(it, File(folder.root, "work"), store) }
