@@ -85,7 +85,6 @@ for _ in range(20):
     if not find('BUSY'): sh('shell','input','keyevent','4')
     time.sleep(3)
 if not pid('libbitcoind.so'): tab('NODE'); top(); tab('START'); time.sleep(15); shot('started2')
-if not until(lambda h,a:h>2000,300,'first blocks'): print(texts()); shot('nothing'); print(sh('logcat','-d','-s','PocketCoreArchive')[-3000:]); sys.exit(1)
 
 def stop_time(label):
     e=time.time()
@@ -123,12 +122,14 @@ def scrolls(label,times=12):
         if i<4: shot(f'{label}-down{i}')
     for i in range(times): sh('shell','input','swipe','500','700','500','1600','300')
     ok=alive() and app()==a0; say(label,'scrolled down and up','emulator',alive(),'app same',app()==a0); return ok
-until(lambda h,a:a>1500,500,'some blocks')
-for n_ in range(1,5):
-    try:
-        if not scrolls(f'running{n_}'): break
-    except Exception as e: say('adb failed:',type(e).__name__,'emulator alive',alive()); break
-if alive():
-    tab('NODE'); top(); tab('STOP'); time.sleep(8); scrolls('stopped')
-    print('tombstones',sh('shell','ls -la /data/tombstones')); print('crash buffer',sh('logcat','-d','-b','crash')[-3000:])
+
+def rounds(name,n_):
+    for r in range(n_):
+        try:
+            if not scrolls(f'{name}{r+1}'): return False
+        except Exception as e: say('adb failed:',type(e).__name__,'emulator alive',alive()); return False
+    return True
+if rounds('just-started',2) and (until(lambda h,a:h>20000,600,'some blocks') or True) and rounds('blocks',3):
+    tab('NODE'); top(); tab('STOP'); time.sleep(8); rounds('stopped',1)
+if alive(): print('tombstones',sh('shell','ls -la /data/tombstones')); print('crash buffer',sh('logcat','-d','-b','crash')[-3000:])
 live.terminate()

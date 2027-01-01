@@ -59,4 +59,4 @@ jobs:
         run: |
           mkdir -p /tmp/o; cp -r dmesg.txt host.log shots device.log logcat.txt debug.log archive emu.log /tmp/o/ 2>/dev/null || true
           git config user.name t; git config user.email noreply@anthropic.com
-          git checkout -q --orphan scratch/scroll-out-${{ matrix.variant }}-${{ matrix.gpu }}; git rm -rfq --cached . ; cp -r /tmp/o out-files; git add -f out-files; git commit -qm out; git push -qf origin HEAD:refs/heads/scratch/scroll-out-${{ matrix.variant }}-${{ matrix.gpu }}
+          git checkout -q --orphan scratch/scroll2-out-${{ matrix.variant }}-${{ matrix.gpu }}; git rm -rfq --cached . ; cp -r /tmp/o out-files; git add -f out-files; git commit -qm out; git push -qf origin HEAD:refs/heads/scratch/scroll2-out-${{ matrix.variant }}-${{ matrix.gpu }}
