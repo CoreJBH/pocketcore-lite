@@ -11,7 +11,7 @@ survives a restart.
 | Inside the app | The app's private folder | Works. Android deletes it together with the app. |
 
 There is no node in the app yet, so there is no archive of the whole chain to put
-there. What the app does today is **Test**: it sends the first 1,000 mainnet blocks
+there. What the app does today is **Test**: it sends the first 960 mainnet blocks
 through the same code to the chosen place, rebuilds them from what comes back and
 compares each one.
 

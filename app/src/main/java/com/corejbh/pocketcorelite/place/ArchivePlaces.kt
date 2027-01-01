@@ -82,6 +82,10 @@ object ArchivePlaces {
     @Volatile
     private var stopMoving = false
 
+    /** Just picked and not looked at yet, so that the work before it does not give the permission back. */
+    @Volatile
+    private var picked: String? = null
+
     @Synchronized
     fun attach(anyContext: Context) {
         if (::context.isInitialized) return
@@ -163,6 +167,7 @@ object ArchivePlaces {
 
     /** Takes a folder that the owner picked in Android's folder picker. */
     fun chooseFolder(tree: Uri) {
+        picked = tree.toString()
         try {
             val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             context.contentResolver.takePersistableUriPermission(tree, both)
@@ -170,7 +175,13 @@ object ArchivePlaces {
             _state.update { it.copy(error = "This folder cannot be used after the app is closed. Pick another one.") }
             return
         }
-        choose(Place(PlaceKind.FOLDER, tree.toString(), label(tree)))
+        run("Testing the place") {
+            try {
+                use(Place(PlaceKind.FOLDER, tree.toString(), label(tree)))
+            } finally {
+                if (picked == tree.toString()) picked = null
+            }
+        }
     }
 
     private fun label(tree: Uri): String {
@@ -213,7 +224,7 @@ object ArchivePlaces {
         "Freed ${formatSize(vault.clearPrevious(place, archive()))}"
     }
 
-    /** Sends 1,000 real blocks to the chosen place and rebuilds them from there. */
+    /** Sends 960 real blocks to the chosen place and rebuilds them from there. */
     fun check() = run("Testing with real blocks") {
         _state.update { it.copy(check = null) }
         val place = vault.current ?: throw IOException("No place has been chosen yet")
@@ -227,8 +238,10 @@ object ArchivePlaces {
     }
 
     private fun releaseUnusedFolders() {
-        val used = (listOfNotNull(vault.current, vault.target) + vault.previous).map { it.address }.toSet()
-        for (grant in context.contentResolver.persistedUriPermissions) {
+        // In this order, so that a folder picked meanwhile is either not in the list or known to be in use.
+        val grants = context.contentResolver.persistedUriPermissions
+        val used = (listOfNotNull(vault.current, vault.target) + vault.previous).map { it.address }.toSet() + setOfNotNull(picked)
+        for (grant in grants) {
             if (grant.uri.toString() in used) continue
             val flags = (if (grant.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
                 (if (grant.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
