@@ -336,6 +336,7 @@ private fun problemWord(problem: PlaceProblem) = when (problem) {
     PlaceProblem.INCOMPLETE -> "FILES MISSING"
     PlaceProblem.UNSUITABLE -> "NOT SUITABLE"
     PlaceProblem.DAMAGED -> "DAMAGED"
+    PlaceProblem.OTHER_PHONE -> "OTHER PHONE"
 }
 
 @Composable

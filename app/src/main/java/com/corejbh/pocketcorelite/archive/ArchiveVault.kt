@@ -9,6 +9,9 @@ import java.util.Properties
 /** A kind of place the archive can be kept in. */
 enum class PlaceKind { PHONE, FOLDER, DRIVE }
 
+/** How the name of every archive's folder begins. */
+const val ARCHIVE_PREFIX = "pocketcore-archive-"
+
 /** A place the owner chose. [address] is what opens it again: a path, a folder's URI, an account. */
 data class Place(val kind: PlaceKind, val address: String, val label: String)
 
@@ -80,7 +83,7 @@ class ArchiveVault(
         require(directory.isDirectory || directory.mkdirs()) { "cannot create $directory" }
         val saved = Properties()
         if (file.isFile) file.inputStream().use(saved::load)
-        folder = saved.getProperty("folder") ?: ("pocketcore-archive-" + randomHex(4))
+        folder = saved.getProperty("folder") ?: (ARCHIVE_PREFIX + randomHex(4))
         current = place(saved, "current")
         target = place(saved, "target")
         previous = generateSequence(0) { it + 1 }.map { place(saved, "previous.$it") }.takeWhile { it != null }.filterNotNull().toList()

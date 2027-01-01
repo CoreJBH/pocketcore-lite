@@ -330,5 +330,6 @@ internal fun adviceFor(problem: PlaceProblem): String = when (problem) {
     PlaceProblem.OFFLINE -> "Try again when there is a connection. Nothing was lost."
     PlaceProblem.SIGN_IN -> "Nothing was lost."
     PlaceProblem.UNSUITABLE -> "Pick another place."
+    PlaceProblem.OTHER_PHONE -> "This phone adds nothing to it any more. Nothing was lost."
     else -> ""
 }

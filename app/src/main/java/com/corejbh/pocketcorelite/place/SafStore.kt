@@ -10,6 +10,7 @@ import android.provider.DocumentsContract.Document
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
+import com.corejbh.pocketcorelite.archive.ARCHIVE_PREFIX
 import com.corejbh.pocketcorelite.archive.ManagedStore
 import com.corejbh.pocketcorelite.archive.PlaceException
 import com.corejbh.pocketcorelite.archive.PlaceProblem
@@ -50,6 +51,9 @@ internal class SafStore(
             found
         }
     }
+
+    /** Names of all archives in the picked folder, also from another phone. */
+    fun archives(): List<String> = guarded { children(root).keys.filter { it.startsWith(ARCHIVE_PREFIX) } }
 
     private fun directory(create: Boolean): Uri? {
         directory?.let { return it }

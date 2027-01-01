@@ -390,6 +390,11 @@ class DriveStore(
         index = null
     }
 
+    /** Names of all archives this app made in the account, also from another phone. */
+    fun archives(): List<String> =
+        list("name contains '$ARCHIVE_PREFIX' and mimeType = '$FOLDER_TYPE' and trashed = false")
+            .mapNotNull { it["name"] as? String }.filter { it.startsWith(ARCHIVE_PREFIX) }.distinct()
+
     companion object {
         const val CONNECT_AGAIN = "Google Drive has to be connected again"
         private const val FOLDER_TYPE = "application/vnd.google-apps.folder"

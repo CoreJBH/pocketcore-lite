@@ -53,7 +53,9 @@ enum class PlaceProblem {
     /** The place cannot do what the archive needs, such as continuing a file. */
     UNSUITABLE,
     /** What came back is not what was stored. */
-    DAMAGED
+    DAMAGED,
+    /** Another phone took over adding to this archive. */
+    OTHER_PHONE
 }
 
 class PlaceException(val problem: PlaceProblem, message: String, cause: Throwable? = null) : IOException(message, cause)
