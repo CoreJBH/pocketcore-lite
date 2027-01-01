@@ -39,6 +39,9 @@ data class FrameParts(
     val longItems: Int get() = long / 32
 }
 
+/** Where the structure of a frame ends and where its new 20-byte items begin; its new 32-byte items follow those. */
+data class FrameMarks(val structureEnd: Int, val shortStart: Int)
+
 /**
  * The lean frame: a few consecutive blocks with everything that can be derived left out.
  *
@@ -69,7 +72,9 @@ class LeanFrame private constructor(
     private val loose: Section,
     private val short: Section,
     private val long: Section,
-    private val signatures: Section
+    private val signatures: Section,
+    /** The bytes that are read are not the real ones, so nothing may be computed from them. */
+    private val rehearsing: Boolean = false
 ) {
     /** Collects bytes while encoding; while decoding, reads them only when they are asked for. */
     private class Section(private val source: FrameSource?, private val start: Int = 0, private val length: Int = 0) {
@@ -556,7 +561,7 @@ class LeanFrame private constructor(
                 S_WIDE_KEY -> {
                     val odd = coder.flag(C_ODD + 1, encoding && data[64].toInt() and 1 == 1)
                     val x = item(24 + role, if (encoding) data.copyOfRange(1, 33) else NOTHING, 32)
-                    val y = if (!reading) x else KeyRecovery.decompress(x, odd) ?: throw ArchiveFormatException("a stored key is not on the curve")
+                    val y = if (!reading || rehearsing) x else KeyRecovery.decompress(x, odd) ?: throw ArchiveFormatException("a stored key is not on the curve")
                     push(out, byteArrayOf(4) + x + y)
                 }
                 S_SHORT -> push(out, item(32 + role, data, 20))
@@ -718,6 +723,8 @@ class LeanFrame private constructor(
 
         fun parts(frame: ByteArray): FrameParts = Head(FrameSource.of(frame)).parts
 
+        fun marks(source: FrameSource): FrameMarks = Head(source).let { FrameMarks(it.start(1), it.start(2)) }
+
         /**
          * Reads a frame. With [wanted], only the chosen transactions are complete;
          * the others are walked over without fetching their hashes and signatures,
@@ -727,6 +734,39 @@ class LeanFrame private constructor(
             source: FrameSource,
             wanted: ((Long, Int) -> Boolean)? = null,
             items: (Long, Int) -> ByteArray
+        ): List<StoredBlock> = decode(source, wanted, items, false)
+
+        /**
+         * Finds out what [decode] with the same [wanted] will read, from the structure
+         * alone, so that all of it can be fetched together. [range] is told an offset
+         * and a length in the frame, [item] the number and size of an item of an earlier frame.
+         */
+        fun needs(
+            source: FrameSource,
+            wanted: ((Long, Int) -> Boolean)?,
+            range: (Int, Int) -> Unit,
+            item: (Long, Int) -> Unit
+        ) {
+            val end = marks(source).structureEnd
+            val rehearsal = object : FrameSource {
+                override val size = source.size
+                override fun read(offset: Int, length: Int): ByteArray {
+                    if (offset < end) return source.read(offset, length)
+                    range(offset, length)
+                    return ByteArray(length)
+                }
+            }
+            decode(rehearsal, wanted, { number, size ->
+                item(number, size)
+                ByteArray(size)
+            }, true)
+        }
+
+        private fun decode(
+            source: FrameSource,
+            wanted: ((Long, Int) -> Boolean)?,
+            items: (Long, Int) -> ByteArray,
+            rehearsing: Boolean
         ): List<StoredBlock> {
             val head = Head(source)
             val parts = head.parts
@@ -736,7 +776,8 @@ class LeanFrame private constructor(
                 Section(source, head.start(1), parts.loose),
                 Section(source, head.start(2), parts.short),
                 Section(source, head.start(3), parts.long),
-                Section(source, head.start(4), parts.signatures)
+                Section(source, head.start(4), parts.signatures),
+                rehearsing
             )
             return (0 until head.count).map { reader.block(it, null, wanted) }
         }
@@ -750,15 +791,6 @@ class LeanFrame private constructor(
             val at = head.start(if (size == 20) 2 else 3)
             val count = if (size == 20) head.parts.shortItems else head.parts.longItems
             return List(count) { frame.copyOfRange(at + it * size, at + (it + 1) * size) }
-        }
-
-        /** The item with this chain-wide number, which has to be one this frame introduced. */
-        fun item(source: FrameSource, number: Long, size: Int): ByteArray {
-            val head = Head(source)
-            val index = number - (if (size == 20) head.shortBase else head.longBase)
-            val count = if (size == 20) head.parts.shortItems else head.parts.longItems
-            if (index !in 0 until count.toLong()) throw ArchiveFormatException("item $number is not in this frame")
-            return source.read(head.start(if (size == 20) 2 else 3) + index.toInt() * size, size)
         }
 
         private const val HEAD_BYTES = 5 + 9 * 8

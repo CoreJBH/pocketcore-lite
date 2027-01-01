@@ -2,6 +2,7 @@ package com.corejbh.pocketcorelite.archive
 
 import com.corejbh.pocketcorelite.core.Transaction
 import com.corejbh.pocketcorelite.core.TxOutput
+import com.corejbh.pocketcorelite.core.TxRef
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -39,6 +40,10 @@ internal fun send(store: ObjectStore, name: String, total: Long, piece: (Long) -
  * Old data is read in checked pieces. The hash in the catalog covers a list of
  * hashes of [LEAF]-sized pieces, which stands behind the frame in the pack, so
  * one transaction can be fetched and verified without fetching its whole frame.
+ *
+ * A store far away costs a trip for every request, whatever its size. So a read
+ * first finds out everything it needs and then asks for it together: the
+ * structure of the frame, then the rest of it and what older frames contribute.
  */
 class CloudArchive(
     private val directory: File,
@@ -60,6 +65,7 @@ class CloudArchive(
     )
 
     private val catalogFile = File(directory, "frames.catalog")
+    private val layout = FrameLayout(File(directory, "frames.layout"))
     private val entries = ArrayList<Entry>()
     private val uploadedFile = File(directory, "packs.uploaded")
     @Volatile
@@ -88,7 +94,7 @@ class CloudArchive(
 
     /** What the archive occupies on the phone: the catalog, the packs not yet uploaded and the copies kept of others. */
     val localBytes: Long
-        @Synchronized get() = catalogFile.length() + packs().sumOf { it.length() + nearFile(number(it)).length() }
+        @Synchronized get() = catalogFile.length() + layout.bytes + packs().sumOf { it.length() + nearFile(number(it)).length() }
 
     init {
         require(directory.isDirectory || directory.mkdirs()) { "cannot create $directory" }
@@ -152,6 +158,7 @@ class CloudArchive(
         val record = ByteBuffer.allocate(RECORD)
             .putInt(firstHeight.toInt()).putInt(blocks).putInt(pack).putInt(offset.toInt()).putInt(frame.size)
             .putLong(shortItems).putLong(longItems).putInt(entry.newShort).putInt(entry.newLong).putLong(rawBytes).put(entry.hash)
+        layout.put(entries.size, LeanFrame.marks(FrameSource.of(frame)), entry.hash, durable = true)
         FileOutputStream(catalogFile, true).use {
             it.write(record.array())
             it.fd.sync()
@@ -296,14 +303,60 @@ class CloudArchive(
 
     // ----------------------------------------------------------------- reading
 
-    private inner class Frame(index: Int) : FrameSource {
-        private val entry = entries[index]
+    private inner class Frame(private val index: Int) : FrameSource {
+        val entry = entries[index]
         override val size = entry.size
         private val pieces = HashMap<Int, ByteArray>()
-        private val hashes: ByteArray by lazy {
-            val list = fetch(entry.size.toLong(), leaves(entry.size) * HASH)
-            if (!sha256(list).contentEquals(entry.hash)) throw ArchiveFormatException(DAMAGED)
-            list
+        private var hashes: ByteArray? = null
+
+        val isHere: Boolean get() = packFile(entry.pack).isFile
+        val allPieces: IntRange get() = 0 until leaves(size)
+        fun piecesOf(offset: Int, length: Int): IntRange = if (length == 0) IntRange.EMPTY else offset / LEAF..(offset + length - 1) / LEAF
+
+        private val saved: FrameMarks?
+            get() = layout.get(index, entry.hash)?.takeIf {
+                it.structureEnd in 1..it.shortStart && it.shortStart + entry.newShort * 20L + entry.newLong * 32L <= size
+            }
+        val isMarked: Boolean get() = saved != null
+
+        /** From the phone, or from the start of the frame when the phone does not know. */
+        val marks: FrameMarks
+            get() = saved ?: LeanFrame.marks(this).also {
+                try {
+                    layout.put(index, it, entry.hash, durable = false)
+                } catch (_: IOException) {
+                    // The next reader learns it again.
+                }
+            }
+
+        fun placeOf(number: Long, size: Int): Int {
+            val at = number - (if (size == 20) entry.shortBase else entry.longBase)
+            if (at !in 0 until (if (size == 20) entry.newShort else entry.newLong).toLong()) {
+                throw ArchiveFormatException("item $number is not in this frame")
+            }
+            return marks.shortStart + at.toInt() * size + (if (size == 20) 0 else entry.newShort * 20)
+        }
+
+        /** What is not here yet of [wanted], and of the hashes it is checked against. */
+        fun gaps(wanted: Iterable<Int>): List<Gap> {
+            val gaps = wanted.filter { it !in pieces }.mapTo(ArrayList()) { piece ->
+                Gap(this, piece, entry.offset + piece * LEAF.toLong(), minOf(LEAF, size - piece * LEAF))
+            }
+            if (hashes == null) gaps.add(Gap(this, HASHES, entry.offset + size, leaves(size) * HASH))
+            return gaps
+        }
+
+        /** Keeps what has arrived once it is known to be right. */
+        fun take(arrived: Map<Int, ByteArray>) {
+            val list = hashes ?: arrived.getValue(HASHES).also {
+                if (!sha256(it).contentEquals(entry.hash)) throw ArchiveFormatException(DAMAGED)
+                hashes = it
+            }
+            for ((piece, bytes) in arrived) {
+                if (piece == HASHES) continue
+                if (!sha256(bytes).contentEquals(list.copyOfRange(piece * HASH, (piece + 1) * HASH))) throw ArchiveFormatException(DAMAGED)
+                pieces[piece] = bytes
+            }
         }
 
         /** The newest record for this frame, or null when there is none. */
@@ -324,46 +377,12 @@ class CloudArchive(
             }
         }
 
-        private fun fetch(offset: Long, length: Int): ByteArray {
-            val local = packFile(entry.pack)
-            if (local.isFile) return RandomAccessFile(local, "r").use {
-                it.seek(entry.offset + offset)
-                ByteArray(length).also(it::readFully)
-            }
-            fetches++
-            fetchedBytes += length
-            return store.read(packName(entry.pack), entry.offset + offset, length).also {
-                if (it.size != length) throw ArchiveFormatException(DAMAGED)
-            }
-        }
-
         override fun read(offset: Int, length: Int): ByteArray {
             require(offset >= 0 && length >= 0 && offset + length <= size) { "read outside the frame" }
-            if (length == 0) return ByteArray(0)
-            val first = offset / LEAF
-            val last = (offset + length - 1) / LEAF
-            var from = first
-            while (from <= last) {
-                if (pieces.containsKey(from)) {
-                    from++
-                    continue
-                }
-                // Neighbouring pieces come in one request.
-                var to = from
-                while (to < last && !pieces.containsKey(to + 1)) to++
-                val start = from * LEAF
-                val bytes = fetch(start.toLong(), minOf((to + 1) * LEAF, size) - start)
-                for (piece in from..to) {
-                    val part = bytes.copyOfRange((piece - from) * LEAF, minOf((piece - from + 1) * LEAF, bytes.size))
-                    if (!sha256(part).contentEquals(hashes.copyOfRange(piece * HASH, (piece + 1) * HASH))) {
-                        throw ArchiveFormatException(DAMAGED)
-                    }
-                    pieces[piece] = part
-                }
-                from = to + 1
-            }
+            val needed = piecesOf(offset, length)
+            if (needed.any { it !in pieces }) bring(mapOf(this to needed))
             val out = ByteArray(length)
-            for (piece in first..last) {
+            for (piece in needed) {
                 val start = piece * LEAF
                 val a = maxOf(offset, start)
                 val b = minOf(offset + length, start + LEAF)
@@ -371,6 +390,46 @@ class CloudArchive(
             }
             return out
         }
+    }
+
+    /** A piece of a frame, or its list of hashes, and where that is in the pack. */
+    private class Gap(val frame: Frame, val piece: Int, val at: Long, val length: Int)
+
+    /** Neighbouring gaps that come in one request. */
+    private class Span(val pack: Int, val start: Long, var end: Long, val gaps: ArrayList<Gap>)
+
+    /** Makes sure that these pieces are here, with as few requests as is sensible and all of them at once. */
+    private fun bring(wanted: Map<Frame, Iterable<Int>>) {
+        val gaps = wanted.flatMap { (frame, pieces) -> frame.gaps(pieces) }.sortedWith(compareBy({ it.frame.entry.pack }, { it.at }))
+        val spans = ArrayList<Span>()
+        for (gap in gaps) {
+            val last = spans.lastOrNull()
+            val end = gap.at + gap.length
+            if (last != null && last.pack == gap.frame.entry.pack && gap.at - last.end <= BRIDGE && end - last.start <= LONGEST) {
+                last.end = end
+                last.gaps.add(gap)
+            } else spans.add(Span(gap.frame.entry.pack, gap.at, end, arrayListOf(gap)))
+        }
+        val (here, away) = spans.partition { packFile(it.pack).isFile }
+        val read = here.map { span ->
+            RandomAccessFile(packFile(span.pack), "r").use {
+                it.seek(span.start)
+                ByteArray((span.end - span.start).toInt()).also(it::readFully)
+            }
+        } + if (away.isEmpty()) emptyList() else {
+            fetches += away.size
+            fetchedBytes += away.sumOf { it.end - it.start }
+            store.readAll(away.map { ObjectStore.Part(packName(it.pack), it.start, (it.end - it.start).toInt()) })
+        }
+        val arrived = LinkedHashMap<Frame, HashMap<Int, ByteArray>>()
+        (here + away).forEachIndexed { index, span ->
+            if (read[index].size.toLong() != span.end - span.start) throw ArchiveFormatException(DAMAGED)
+            for (gap in span.gaps) {
+                val from = (gap.at - span.start).toInt()
+                arrived.getOrPut(gap.frame) { HashMap() }[gap.piece] = read[index].copyOfRange(from, from + gap.length)
+            }
+        }
+        arrived.forEach { (frame, pieces) -> frame.take(pieces) }
     }
 
     private fun frame(index: Int): Frame = cache.getOrPut(index) { Frame(index) }
@@ -390,16 +449,69 @@ class CloudArchive(
         return low
     }
 
+    private fun ownerOf(number: Long, size: Int): Int = last { (if (size == 20) it.shortBase else it.longBase) <= number }
+
     /** The item with a chain-wide number; reads one piece of the frame that introduced it. */
     @Synchronized
-    fun item(number: Long, size: Int): ByteArray {
-        val index = last { (if (size == 20) it.shortBase else it.longBase) <= number }
-        return LeanFrame.item(frame(index), number, size)
+    fun item(number: Long, size: Int): ByteArray = frame(ownerOf(number, size)).let { it.read(it.placeOf(number, size), size) }
+
+    /**
+     * Many items of older frames, a few dozen frames at a time. Only the items are
+     * kept, because one block can need something from thousands of frames. [along]
+     * are pieces of the frames in [open] that come with the first of them.
+     */
+    private fun items(numbers: Set<Pair<Long, Int>>, open: Map<Int, Frame>, along: Map<Frame, Set<Int>>): Map<Pair<Long, Int>, ByteArray> {
+        val found = HashMap<Pair<Long, Int>, ByteArray>()
+        val owners = numbers.groupBy { (number, size) -> ownerOf(number, size) }
+            .map { (index, list) -> Pair(open[index] ?: cache[index] ?: Frame(index), list) }
+        if (owners.isEmpty()) bring(along)
+        owners.chunked(OWNERS_AT_ONCE).forEachIndexed { round, group ->
+            learn(group.map { it.first })
+            val wanted = HashMap<Frame, MutableSet<Int>>()
+            if (round == 0) along.forEach { (frame, pieces) -> wanted.getOrPut(frame) { HashSet() }.addAll(pieces) }
+            for ((frame, list) in group) {
+                val pieces = wanted.getOrPut(frame) { HashSet() }
+                for ((number, size) in list) pieces.addAll(frame.piecesOf(frame.placeOf(number, size), size))
+            }
+            bring(wanted)
+            for ((frame, list) in group) for (item in list) found[item] = frame.read(frame.placeOf(item.first, item.second), item.second)
+        }
+        return found
     }
 
-    /** Items for decoding a frame: from beside it when they are there, or from wherever they were stored first. */
-    private fun items(index: Int): (Long, Int) -> ByteArray =
-        { number, size -> frame(index).near?.knownItem(number, size) ?: item(number, size) }
+    /** Fetches the starts of those frames whose layout this phone does not know. */
+    private fun learn(frames: List<Frame>) = bring(frames.filter { !it.isMarked }.associateWith { listOf(0) })
+
+    private class Want(val frame: Int, val chosen: ((Long, Int) -> Boolean)?)
+
+    /** Decodes frames; of each only what is wanted is complete, see [LeanFrame.decode]. No frame may be given twice. */
+    private fun load(wants: List<Want>): List<List<StoredBlock>> {
+        val frames = wants.map { frame(it.frame) }
+        val open = wants.indices.associate { Pair(wants[it].frame, frames[it]) }
+        learn(frames.filterIndexed { index, _ -> wants[index].chosen != null })
+        bring(frames.indices.associate { index ->
+            val frame = frames[index]
+            Pair(frame, if (wants[index].chosen == null) frame.allPieces else frame.piecesOf(0, frame.marks.structureEnd))
+        })
+        val pieces = HashMap<Frame, MutableSet<Int>>()
+        val numbers = LinkedHashSet<Pair<Long, Int>>()
+        frames.forEachIndexed { index, frame ->
+            // A copy with its record beside it has everything here already.
+            if (frame.isHere && frame.near != null) return@forEachIndexed
+            val own = pieces.getOrPut(frame) { HashSet() }
+            LeanFrame.needs(
+                frame, wants[index].chosen,
+                { offset, length -> own.addAll(frame.piecesOf(offset, length)) },
+                { number, size -> if (frame.near?.knownItem(number, size) == null) numbers.add(Pair(number, size)) }
+            )
+        }
+        val found = items(numbers, open, pieces)
+        return frames.mapIndexed { index, frame ->
+            LeanFrame.decode(frame, wants[index].chosen) { number, size ->
+                frame.near?.knownItem(number, size) ?: found[Pair(number, size)] ?: item(number, size)
+            }
+        }
+    }
 
     /**
      * A transaction of the recent history as it was sent, except for embedded
@@ -420,28 +532,63 @@ class CloudArchive(
         return transaction(height, txIndex).inputs.map { input -> input.parent?.let { near.output(it, input.vout) } }
     }
 
+    /**
+     * A whole old block. Most of its addresses are stored in the frames they first
+     * appeared in, so this can take thousands of requests; for a screen there is [transactions].
+     */
     @Synchronized
     fun block(height: Long): StoredBlock {
         val index = frameOf(height)
-        return LeanFrame.decode(frame(index), { h, _ -> h == height }, items(index))[(height - entries[index].firstHeight).toInt()]
+        return load(listOf(Want(index) { h, _ -> h == height }))[0][(height - entries[index].firstHeight).toInt()]
     }
 
-    /** All blocks of one frame, for reading the archive from end to end. */
+    /** All blocks of one frame, for reading the archive from end to end. The frames behind it come along. */
     @Synchronized
-    fun frameBlocks(index: Int): List<StoredBlock> = LeanFrame.decode(frame(index), null, items(index))
+    fun frameBlocks(index: Int): List<StoredBlock> {
+        if (!frame(index).isHere && frame(index).gaps(frame(index).allPieces).isNotEmpty()) {
+            val ahead = ArrayList<Frame>()
+            var bytes = 0L
+            for (next in index until minOf(index + FRAMES_AHEAD, entries.size)) {
+                bytes += entries[next].size
+                if (next > index && bytes > LONGEST) break
+                ahead.add(frame(next))
+            }
+            bring(ahead.filter { !it.isHere }.associateWith { it.allPieces })
+        }
+        return load(listOf(Want(index, null)))[0]
+    }
 
     /** One old transaction, without reading the hashes and signatures of its neighbours. */
     @Synchronized
-    fun transaction(height: Long, txIndex: Int): StoredTransaction {
+    fun transaction(height: Long, txIndex: Int): StoredTransaction = transactions(height, txIndex..txIndex).firstOrNull()
+        ?: throw IllegalArgumentException("block $height has no transaction $txIndex")
+
+    /** Those transactions of an old block that a screen shows; [range] may reach past the last one. */
+    @Synchronized
+    fun transactions(height: Long, range: IntRange): List<StoredTransaction> {
         val index = frameOf(height)
-        val blocks = LeanFrame.decode(frame(index), { h, i -> h == height && i == txIndex }, items(index))
-        return blocks[(height - entries[index].firstHeight).toInt()].transactions.getOrNull(txIndex)
-            ?: throw IllegalArgumentException("block $height has no transaction $txIndex")
+        val all = load(listOf(Want(index) { h, i -> h == height && i in range }))[0][(height - entries[index].firstHeight).toInt()].transactions
+        return all.filterIndexed { i, _ -> i in range }
     }
 
     /** The coins a stored transaction spent: the amounts and addresses it was funded from. */
-    fun spentCoins(transaction: StoredTransaction): List<TxOutput?> = transaction.inputs.map { input ->
-        input.parent?.let { transaction(it.height, it.txIndex).outputs[input.vout] }
+    @Synchronized
+    fun spentCoins(transaction: StoredTransaction): List<TxOutput?> {
+        val outputs = HashMap<TxRef, List<TxOutput>>()
+        val frames = transaction.inputs.mapNotNull { it.parent }.distinct().groupBy { frameOf(it.height) }.toList()
+        for (group in frames.chunked(PARENTS_AT_ONCE)) {
+            val blocks = load(group.map { (index, refs) ->
+                val wanted = refs.toHashSet()
+                Want(index) { h, i -> TxRef(h, i) in wanted }
+            })
+            group.forEachIndexed { at, (index, refs) ->
+                for (ref in refs) {
+                    val parent = blocks[at][(ref.height - entries[index].firstHeight).toInt()].transactions.getOrNull(ref.txIndex)
+                    outputs[ref] = parent?.outputs ?: throw IllegalArgumentException("block ${ref.height} has no transaction ${ref.txIndex}")
+                }
+            }
+        }
+        return transaction.inputs.map { input -> input.parent?.let { outputs.getValue(it)[input.vout] } }
     }
 
     companion object {
@@ -450,6 +597,14 @@ class CloudArchive(
         private const val HASH = 32
         private const val RECORD = 7 * 4 + 3 * 8 + HASH
         private const val CACHED_FRAMES = 16
+        private const val HASHES = -1
+
+        /** Bytes that are fetched for nothing when that saves a request. */
+        private const val BRIDGE = 128 shl 10
+        private const val LONGEST = 8 shl 20
+        private const val FRAMES_AHEAD = 8
+        private const val OWNERS_AT_ONCE = 64
+        private const val PARENTS_AT_ONCE = 8
         private const val DAMAGED = "the stored data does not match the hash this phone kept"
 
         private fun leaves(size: Int) = (size + LEAF - 1) / LEAF

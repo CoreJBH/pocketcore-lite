@@ -106,7 +106,7 @@ once encoded. Long ones are too rare to matter.
 | The last 1,008 blocks as they came, with undo data | 1.8 GB | blocks measured (1.63 GB), undo estimated |
 | Memory of known addresses and keys | 0.8 GB | fixed size |
 | Block headers | 79 MB | 80 bytes each |
-| Catalog of frames, with their hashes | 10 MB | 84 bytes each |
+| Catalog of frames, with their hashes and the places of their parts | 11 MB | 96 bytes each |
 | Packs waiting for upload | 0.06 to 0.13 GB | fixed size |
 | **Together** | **about 8.6 GB** | |
 
@@ -133,6 +133,33 @@ encoded blocks it had validated itself. Data is checked in 32 KB pieces, so look
 at one transaction fetches its frame's structure, about 0.2 MB for recent blocks,
 and a few pieces, instead of the whole frame. The amounts and addresses it was
 funded from take about as much again for each parent.
+
+To a cloud drive every request is a trip, about 0.9 s from a phone to Google Drive
+(measured once: 13 requests in 13.1 s, 30 in 27.2 s), whatever its size. So a read
+first works out what it needs and then asks for it together:
+
+1. The structure of the frame, and the hashes of its pieces.
+2. The rest of what was asked for, and the addresses that older frames hold. Their
+   places come from `frames.layout`, 12 bytes for each frame on the phone. Without
+   that file they are learned from the frames and written down again.
+
+Pieces less than 128 KB apart come in one request, and up to eight requests are on
+their way to Drive at once. When Drive answers that it is too much, the number is
+halved, the request waits and is sent again; the number grows back with success.
+
+Requests counted on 16 real frames from blocks 287,328 to 784,211, where the piece
+an older frame is asked for is estimated:
+
+| | Requests, median | One after another, before |
+|---|---|---|
+| One transaction | 5, in two rounds | 7 |
+| Ten transactions of a block | 20, in two rounds | |
+| A whole block | 2,661, at most 13,555 | 5,094, at most 16,948 (38 frames) |
+
+A whole old block stays slow, because most of its addresses are stored once, in
+the frames where they first appeared. A screen should ask for the transactions it
+shows, with `CloudArchive.transactions`. The blocks of the last week have their
+addresses beside them on the phone and need no request.
 
 The provider sees which pieces are read and when, and could guess from that which
 old transaction interests you. The contents are public anyway.
