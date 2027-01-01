@@ -39,6 +39,9 @@ compares the archive with the chain byte for byte.
 
 * **The place is out of reach or full.** Packs wait on the phone. At 640 MB, or at the
   limit, the node stops taking new blocks. Nothing is deleted. It goes on by itself.
+* **Packs leave more slowly than blocks arrive.** With 4 GB of blocks as they came, the
+  node stops taking new ones and has no peers for a while. That lasts only as long as
+  something can still leave the phone. The NODE tab and the notification say so.
 * **The limit is reached by what Core itself needs.** The same, and the screen says that
   a higher limit is needed.
 * **Android ends the daemon.** It is started again, up to three times in a row.
