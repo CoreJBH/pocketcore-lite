@@ -103,7 +103,7 @@ fun ArchiveCard(state: LiteUiState, onBuild: () -> Unit, onPrune: () -> Unit, on
         InfoRow("Service flag in this mode", state.serviceFlag)
         SpacerH(6)
         Muted(
-            "A node would advertise that flag to its peers. This build has none, so nothing is advertised.",
+            "The sample is not offered to anyone. The node on the NODE tab advertises what it really keeps.",
             color = PocketColors.Faint
         )
     }

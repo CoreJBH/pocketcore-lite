@@ -13,6 +13,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.security.SecureRandom
+import java.util.zip.CRC32
 
 /** How the phone's share is kept. The defaults are meant for a budget of about 10 GB. */
 data class PhonePlan(
@@ -413,6 +414,9 @@ class PhoneStorage(private val directory: File, store: ObjectStore, plan: PhoneP
  * It is a cache: forgetting an item means the archive stores it a second time.
  * When a bucket is full the item that was used longest ago makes room. Entries
  * hold a 64-bit keyed hash, so a wrong answer is about as likely as guessing the key.
+ *
+ * A wrong number would put a wrong address into the archive, so every bucket has a
+ * checksum. One that was only half written when the power went counts as empty.
  */
 internal class KnownItems(file: File, bytes: Long) : Closeable {
     private val source = RandomAccessFile(file, "rw")
@@ -423,7 +427,7 @@ internal class KnownItems(file: File, bytes: Long) : Closeable {
 
     init {
         val wanted = maxOf(1, bytes / BUCKET)
-        if (source.length() < HEADER) {
+        if (source.length() < HEADER + BUCKET) {
             val random = SecureRandom()
             source.setLength(HEADER + wanted * BUCKET)
             source.seek(0)
@@ -451,29 +455,42 @@ internal class KnownItems(file: File, bytes: Long) : Closeable {
     }
 
     fun get(item: ByteArray): Long = bucket(item) { map, at, hash ->
-        for (slot in 0 until SLOTS) if (map.getLong(at + slot * ENTRY) == hash) return@bucket number(map, at + slot * ENTRY)
+        for (slot in 0 until SLOTS) if (map.getLong(at + slot * ENTRY) == hash) {
+            return@bucket if (isGood(map, at)) number(map, at + slot * ENTRY) else -1L
+        }
         -1L
     }
 
     /** Remembers the item as the most recently used one. */
     fun put(item: ByteArray, number: Long) = bucket(item) { map, at, hash ->
+        // Worked out here and then written at once, so that the file never shows a step in between.
+        val row = ByteArray(SUM)
+        if (isGood(map, at)) for (i in row.indices) row[i] = map.get(at + i)
+        val bucket = ByteBuffer.wrap(row)
         var end = SLOTS - 1
         for (slot in 0 until SLOTS) {
-            val found = map.getLong(at + slot * ENTRY)
+            val found = bucket.getLong(slot * ENTRY)
             if (found == hash || found == 0L) {
                 end = slot
                 break
             }
         }
-        for (slot in end downTo 1) {
-            map.putLong(at + slot * ENTRY, map.getLong(at + (slot - 1) * ENTRY))
-            map.putInt(at + slot * ENTRY + 8, map.getInt(at + (slot - 1) * ENTRY + 8))
-            map.put(at + slot * ENTRY + 12, map.get(at + (slot - 1) * ENTRY + 12))
-        }
-        map.putLong(at, hash)
-        map.putInt(at + 8, number.toInt())
-        map.put(at + 12, (number ushr 32).toByte())
+        System.arraycopy(row, 0, row, ENTRY, end * ENTRY)
+        bucket.putLong(0, hash)
+        bucket.putInt(8, number.toInt())
+        bucket.put(12, (number ushr 32).toByte())
+        for (i in row.indices) map.put(at + i, row[i])
+        map.putInt(at + SUM, sum(row))
         Unit
+    }
+
+    private fun sum(row: ByteArray) = CRC32().also { it.update(row) }.value.toInt()
+
+    private fun isGood(map: ByteBuffer, at: Int): Boolean {
+        if (map.getLong(at) == 0L) return false
+        val row = ByteArray(SUM)
+        for (i in row.indices) row[i] = map.get(at + i)
+        return sum(row) == map.getInt(at + SUM)
     }
 
     private fun number(map: ByteBuffer, at: Int): Long =
@@ -482,10 +499,13 @@ internal class KnownItems(file: File, bytes: Long) : Closeable {
     override fun close() = source.close()
 
     private companion object {
-        const val SLOTS = 8
+        const val SLOTS = 9
         const val ENTRY = 13
-        const val BUCKET = (SLOTS * ENTRY).toLong()
-        const val HEADER = 24L
+        /** Where the checksum stands. */
+        const val SUM = SLOTS * ENTRY
+        /** A power of two, so that a bucket is always inside one page of the disk. */
+        const val BUCKET = 128L
+        const val HEADER = 4096L
         const val PER_MAP = 1L shl 23
     }
 }

@@ -214,12 +214,13 @@ class PhoneLimitTest {
 
     @Test
     fun theOfferedLimitsFitToday() {
-        assertTrue(PhoneBudget.least < PhoneBudget.LIMITS.first())
-        assertTrue(PhoneBudget.usual(PhoneHistory.WEEK) < 9_000_000_000)
-        assertTrue(PhoneBudget.usual(PhoneHistory.MONTH) > PhoneBudget.LIMITS.first())
-        assertTrue(PhoneBudget.most(PhoneHistory.MONTH) < PhoneBudget.LIMITS[1])
-        assertEquals(30..30, PhoneBudget.days(PhoneBudget.LIMITS[1]))
-        assertTrue(PhoneBudget.days(PhoneBudget.LIMITS[0]).let { it.first in 7..14 && it.last in 14..25 })
+        // The first limit holds for most of the way, not for the end.
+        assertTrue(PhoneBudget.least > PhoneBudget.LIMITS.first() && PhoneBudget.least < PhoneBudget.LIMITS[1])
+        assertTrue(PhoneBudget.most(PhoneHistory.WEEK) < PhoneBudget.LIMITS[1])
+        assertTrue(PhoneBudget.usual(PhoneHistory.MONTH) < PhoneBudget.LIMITS[1])
+        assertTrue(PhoneBudget.most(PhoneHistory.MONTH) < PhoneBudget.LIMITS[2])
+        assertEquals(30..30, PhoneBudget.days(PhoneBudget.LIMITS[2]))
+        assertTrue(PhoneBudget.days(PhoneBudget.LIMITS[1]).let { it.first in 7..30 && it.last in 20..30 })
         assertEquals(1008, PhoneBudget.plan(PhoneHistory.WEEK, 10_000_000_000).recentBlocks)
         assertEquals(4320, PhoneBudget.plan(PhoneHistory.MONTH, 12_000_000_000).copiedBlocks)
     }

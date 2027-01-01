@@ -210,22 +210,22 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The tag a card carries in this build when everything on it waits for a node. */
-const val NEEDS_NODE = "NEEDS NODE"
+/** The tag of a card whose controls do nothing yet. */
+private const val LATER = "NOT YET"
 
-/** How far a control that waits for a node is dimmed. */
+/** How far a control that does nothing yet is dimmed. */
 private const val INERT_ALPHA = 0.45f
 
 /**
- * A card's title line. [needsNode] adds the small tag at its right edge, in the
- * slot PocketCore's cards already use for "NO KEYS" and "HEIGHT OR HASH", so
- * saying that a card is inert does not move anything on it.
+ * A card's title line. [later] adds the small tag at its right edge, in the slot
+ * PocketCore's cards already use for "NO KEYS" and "HEIGHT OR HASH", so saying
+ * that a card does nothing yet does not move anything on it.
  */
 @Composable
-fun CardHeader(title: String, needsNode: Boolean = false, tag: String? = null) {
+fun CardHeader(title: String, later: Boolean = false, tag: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         SectionLabel(title, Modifier.weight(1f))
-        val text = if (needsNode) NEEDS_NODE else tag
+        val text = if (later) LATER else tag
         if (text != null) {
             Text(
                 text = text,
@@ -257,7 +257,6 @@ fun StatusPill(status: NodeStatus, detail: String?, syncing: Boolean) {
         NodeStatus.WAITING -> "WAITING" to PocketColors.Warning
         NodeStatus.ERROR -> "ERROR" to PocketColors.Error
         NodeStatus.STOPPED -> "STOPPED" to PocketColors.Muted
-        NodeStatus.NOT_INCLUDED -> "NO NODE" to PocketColors.Muted
     }
     Row(
         modifier = Modifier

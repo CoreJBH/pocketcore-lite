@@ -1,17 +1,20 @@
 package com.corejbh.pocketcorelite.node
 
-import kotlinx.coroutines.flow.MutableStateFlow
+import android.content.Context
+import com.corejbh.pocketcorelite.bitcoind.DescriptorScanController
+import com.corejbh.pocketcorelite.bitcoind.ExplorerController
+import com.corejbh.pocketcorelite.bitcoind.NodeController
+import com.corejbh.pocketcorelite.place.ArchivePlaces
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
-/**
- * Everything the four tabs can ask a node to do.
- *
- * The screens call these through [LiteNode.actions], which is null while the
- * build has no node. Every control that would reach one is drawn inert then, so
- * nothing on screen can be pressed without an effect.
- */
+/** Everything the four tabs can ask the node to do. */
 interface NodeActions {
     fun start(force: Boolean)
     fun stop()
@@ -19,11 +22,7 @@ interface NodeActions {
     fun disconnectPeer(address: String)
     fun banPeer(address: String, host: String)
 
-    fun importSnapshot(uri: android.net.Uri, name: String?)
-    fun loadSnapshot()
-    fun clearSnapshot()
-    fun exportSnapshot(uri: android.net.Uri, name: String?)
-    fun clearExportResult()
+    fun consumeMessage()
 
     /** Looks up [query], or the tip when it is null. */
     fun lookupBlock(query: String?)
@@ -36,14 +35,6 @@ interface NodeActions {
     fun abortScan()
     fun clearScan()
 
-    fun setElectrumEnabled(enabled: Boolean)
-    fun rescanElectrum()
-    /** True when the wallet was read and added. */
-    fun addElectrumWallet(input: String): Boolean
-    fun removeElectrumWallet(id: String)
-    fun setEsploraEnabled(enabled: Boolean)
-    fun retryEsplora()
-
     fun changeSettings(change: (NodeSettingsState) -> NodeSettingsState)
     /** True when Orbot answers on its SOCKS port. */
     suspend fun torProxyReachable(): Boolean
@@ -52,40 +43,35 @@ interface NodeActions {
     suspend fun debugLog(lines: Int): String
 }
 
-/**
- * The seam between PocketCore's screens and the node Lite does not have yet.
- *
- * The flows start at "no node" and nothing in this build moves them, apart from
- * the text a user types into the EXPLORE fields and the descriptor field.
- */
+/** What the screens read about the node, and what they can ask it to do. */
 object LiteNode {
 
-    val actions: NodeActions? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** Printed where PocketCore explains why its node is not running. */
-    const val NOT_INCLUDED_DETAIL =
-        "No node in this build yet. The archive on SYNC works."
+    val actions: NodeActions = NodeBridge
 
-    private val _state = MutableStateFlow(NodeUiState(detail = NOT_INCLUDED_DETAIL))
-    val state: StateFlow<NodeUiState> = _state.asStateFlow()
+    val state: StateFlow<NodeUiState> = combine(NodeController.state, NodeController.archive) { node, archive -> node.toScreen(archive) }
+        .stateIn(scope, SharingStarted.Eagerly, NodeUiState())
 
-    private val _explorer = MutableStateFlow(ExplorerState())
-    val explorer: StateFlow<ExplorerState> = _explorer.asStateFlow()
+    val explorer: StateFlow<ExplorerState> = ExplorerController.state.map { it.toScreen() }
+        .stateIn(scope, SharingStarted.Eagerly, ExplorerState())
 
-    private val _descriptor = MutableStateFlow(DescriptorState())
-    val descriptor: StateFlow<DescriptorState> = _descriptor.asStateFlow()
+    val descriptor: StateFlow<DescriptorState> = DescriptorScanController.state
+        .map { it.toScreen(NodeController.state.value.config.network) }
+        .stateIn(scope, SharingStarted.Eagerly, DescriptorState())
 
-    private val _electrum = MutableStateFlow(ElectrumState())
-    val electrum: StateFlow<ElectrumState> = _electrum.asStateFlow()
+    fun attach(context: Context) {
+        ArchivePlaces.attach(context)
+        NodeController.init(context)
+    }
 
-    private val _esplora = MutableStateFlow(EsploraState())
-    val esplora: StateFlow<EsploraState> = _esplora.asStateFlow()
+    fun debugLogPath(): String = NodeController.debugLogPath()
 
-    fun setBlockQuery(text: String) = _explorer.update { it.copy(blockQuery = text) }
+    fun setBlockQuery(text: String) = ExplorerController.setBlockQuery(text)
 
-    fun setTxQuery(text: String) = _explorer.update { it.copy(txQuery = text) }
+    fun setTxQuery(text: String) = ExplorerController.setTxQuery(text)
 
-    fun setBroadcastInput(text: String) = _explorer.update { it.copy(broadcastInput = text) }
+    fun setBroadcastInput(text: String) = ExplorerController.setBroadcastInput(text)
 
-    fun setDescriptorInput(text: String) = _descriptor.update { it.copy(input = text) }
+    fun setDescriptorInput(text: String) = DescriptorScanController.setInput(text)
 }

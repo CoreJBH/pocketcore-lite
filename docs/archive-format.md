@@ -144,7 +144,7 @@ assumes a tighter script table and no 5-byte prefix.
 
 ## What this prototype does not do
 
-* No node. There is no daemon, no P2P, no RPC; the screens run on the sample.
+* No connection to the node. The app's node uses the archive of lean-archive.md; this engine runs on the sample.
 * The store appends and prunes; it cannot prepend a frame below an existing
   first frame. A live pruned-to-archive backfill needs that prepend (or a
   backfill that writes down from the prune boundary); the state machine and the

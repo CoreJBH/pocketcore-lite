@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,6 +10,17 @@ plugins {
 // for. The key's owner signs that file outside this repository. An unsigned APK
 // does not install, and the debug key is never used for a release.
 
+// The Bitcoin Core daemon this app runs, unmodified: PocketCore's build of 32.1.
+// Its hash is pinned here. A build with another file fails, and the app compares
+// the file it is about to run with the same value.
+val bitcoind = file("src/main/jniLibs/arm64-v8a/libbitcoind.so")
+val pinnedBitcoindSha256 = "6becfe26657d216dc84161f9f9c0e4beb6f76634ed6f74d1a8330719a8c74f02"
+val bitcoindSha256 = MessageDigest.getInstance("SHA-256").digest(bitcoind.readBytes())
+    .joinToString("") { "%02x".format(it) }
+require(bitcoindSha256 == pinnedBitcoindSha256) {
+    "$bitcoind has SHA-256 $bitcoindSha256, not the pinned $pinnedBitcoindSha256"
+}
+
 android {
     namespace = "com.corejbh.pocketcorelite"
     compileSdk = 36
@@ -16,8 +29,16 @@ android {
         applicationId = "com.corejbh.pocketcorelite"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.1-prototype"
+        versionCode = 5
+        buildConfigField("String", "BITCOIND_SHA256", "\"$bitcoindSha256\"")
+        ndk {
+            // The daemon is one aarch64 program.
+            abiFilters += "arm64-v8a"
+        }
+        externalNativeBuild {
+            cmake { targets += "archivekeys" }
+        }
+        versionName = "0.3.0-prototype"
     }
 
     buildTypes {
@@ -30,6 +51,14 @@ android {
             // tests ran on.
             isMinifyEnabled = false
             signingConfig = null
+        }
+    }
+
+    // libsecp256k1 as it is in Bitcoin Core, for the archive's public keys.
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
 
@@ -50,9 +79,17 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = false
+        // android.util.Log does nothing in a unit test.
+        unitTests.isReturnDefaultValues = true
     }
 
     packaging {
+        jniLibs {
+            // Android runs a program only from the folder where it unpacked the app's libraries.
+            useLegacyPackaging = true
+            // Shipped byte for byte, or its hash would be another one.
+            keepDebugSymbols += "**/libbitcoind.so"
+        }
         resources {
             excludes += setOf(
                 "META-INF/AL2.0",
@@ -87,4 +124,5 @@ dependencies {
     implementation("com.google.android.gms:play-services-auth:22.0.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

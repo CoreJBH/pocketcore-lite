@@ -32,6 +32,14 @@ class DriveTest {
         send(store, name, data.size.toLong()) { data.copyOfRange(it.toInt(), minOf(data.size, it.toInt() + piece)) }
 
     @Test
+    fun archivesOfOtherPhonesAreFound() {
+        store().upload("blocks-000000.pack", 0, bytes(10), 10)
+        DriveStore(drive, drive, "pocketcore-archive-other", File(folder.root, "sessions2"), {}, "https://api.test").upload("blocks-000000.pack", 0, bytes(10), 10)
+        DriveStore(drive, drive, "something-else", File(folder.root, "sessions3"), {}, "https://api.test").upload("blocks-000000.pack", 0, bytes(10), 10)
+        assertEquals(setOf("pocketcore-archive-test", "pocketcore-archive-other"), store().archives().toSet())
+    }
+
+    @Test
     fun aPermissionThatRanOutCostsNothing() {
         val data = bytes(900_000)
         put(store(), "a.pack", data)

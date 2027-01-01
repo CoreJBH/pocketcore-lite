@@ -9,6 +9,9 @@ import java.util.Properties
 /** A kind of place the archive can be kept in. */
 enum class PlaceKind { PHONE, FOLDER, DRIVE }
 
+/** How the name of every archive's folder begins. */
+const val ARCHIVE_PREFIX = "pocketcore-archive-"
+
 /** A place the owner chose. [address] is what opens it again: a path, a folder's URI, an account. */
 data class Place(val kind: PlaceKind, val address: String, val label: String)
 
@@ -64,7 +67,8 @@ class ArchiveVault(
     private var openStore: ManagedStore? = null
 
     /** Name of the archive's own folder inside any place. */
-    val folder: String
+    var folder: String
+        private set
     var current: Place? = null
         private set
 
@@ -80,7 +84,7 @@ class ArchiveVault(
         require(directory.isDirectory || directory.mkdirs()) { "cannot create $directory" }
         val saved = Properties()
         if (file.isFile) file.inputStream().use(saved::load)
-        folder = saved.getProperty("folder") ?: ("pocketcore-archive-" + randomHex(4))
+        folder = saved.getProperty("folder") ?: (ARCHIVE_PREFIX + randomHex(4))
         current = place(saved, "current")
         target = place(saved, "target")
         previous = generateSequence(0) { it + 1 }.map { place(saved, "previous.$it") }.takeWhile { it != null }.filterNotNull().toList()
@@ -124,6 +128,19 @@ class ArchiveVault(
             openStore = it
         }
     }
+
+    /** This phone has the lists of the archive in [folder] now and leaves its own, which nobody needs any more. */
+    fun adopt(folder: String) {
+        require(folder.startsWith(ARCHIVE_PREFIX) && target == null) { "cannot take over $folder" }
+        // An empty folder is of no use to anyone. One with files stays: they may be an archive the owner wants.
+        if (folder != this.folder && current != null) runCatching { store().removeIfEmpty() }
+        this.folder = folder
+        save(previous = emptyList())
+        reopen()
+    }
+
+    /** The chosen place as what it is, for questions that are not about one file. */
+    fun <T> inPlace(block: (ManagedStore) -> T): T = block(store())
 
     /** Forgets open connections, for instance after a disk was plugged in again or an account connected. */
     fun reopen() = synchronized(lock) {
@@ -228,7 +245,7 @@ class ArchiveVault(
     fun choose(place: Place, archive: CloudArchive): Choice {
         val store = open(place)
         test(store)
-        return synchronized(archive) {
+        return archive.still {
             val packs = archive.uploadedPacks()
             val there = if (packs.isEmpty()) emptyMap() else store.objects()
             // The same folder picked again, or a disk that came back under a new address.
@@ -243,7 +260,7 @@ class ArchiveVault(
                 complete && !reachable(packs) -> {
                     archive.verifyPack(packs.first().number, store)
                     archive.verifyPack(packs.last().number, store)
-                    use(place)
+                    use(place).also { archive.listAgain() }
                 }
                 !reachable(packs) -> throw PlaceException(
                     PlaceProblem.INCOMPLETE,
@@ -287,7 +304,7 @@ class ArchiveVault(
         val to = open(place)
         if (same(to, from)) {
             // Copying would do nothing, and clearing the old place later would delete the only copy.
-            synchronized(archive) { use(place) }
+            archive.still { use(place).also { archive.listAgain() } }
             return true
         }
         val first = archive.uploadedPacks()
@@ -300,8 +317,12 @@ class ArchiveVault(
             val total = packs.sumOf { it.bytes }
             if (done == packs.size) {
                 // New blocks may have been uploaded to the old place meanwhile.
-                val finished = synchronized(archive) {
-                    (archive.uploadedPackCount == done).also { if (it) leave(place) }
+                val finished = archive.still {
+                    (archive.uploadedPackCount == done).also {
+                        if (!it) return@also
+                        leave(place)
+                        archive.listAgain()
+                    }
                 }
                 if (finished) return true
                 continue
@@ -368,6 +389,7 @@ class ArchiveVault(
             old.delete(name)
             freed += size
         }
+        old.objects().keys.filter { name -> OWN.any(name::startsWith) }.forEach(old::delete)
         old.removeIfEmpty()
         save(previous = previous - place)
         return freed
@@ -376,6 +398,8 @@ class ArchiveVault(
     private companion object {
         /** Room that is never used, so that a disk does not run completely full. */
         const val SPARE = 32L shl 20
+        /** What lies beside the packs. */
+        val OWN = listOf("list-", "state-", "writer-")
         const val TEST_PIECE = 1 shl 20
         const val PIECE = 8 shl 20
         val PACK_NAME = Regex("blocks-[0-9]{6}\\.pack")

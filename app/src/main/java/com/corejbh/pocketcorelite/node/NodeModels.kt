@@ -1,21 +1,15 @@
 package com.corejbh.pocketcorelite.node
 
+import com.corejbh.pocketcorelite.bitcoind.ArchiveProgress
+
 /*
  * What the four tabs draw, as plain values.
  *
- * These are PocketCore's own screen models, field for field, without the daemon
- * behind them: no RPC parsing, no process, no Android type. The screens are
- * PocketCore's too, so the day a node is put into Lite it only has to publish a
- * [NodeUiState] and implement [NodeActions]; no screen has to be redrawn.
+ * These are PocketCore's own screen models, field for field: no RPC parsing, no
+ * process, no Android type. NodeBridge fills them from the node.
  */
 
-/**
- * Where the node stands.
- *
- * [NOT_INCLUDED] is the one state PocketCore does not have. STOPPED means "press
- * START", which would be untrue here: this build ships no node to start.
- */
-enum class NodeStatus { NOT_INCLUDED, STOPPED, WAITING, STARTING, RUNNING, STOPPING, ERROR }
+enum class NodeStatus { STOPPED, WAITING, STARTING, RUNNING, STOPPING, ERROR }
 
 enum class BitcoinNetwork(val label: String, val chainArg: String) {
     MAINNET("Mainnet", "main"),
@@ -37,12 +31,17 @@ enum class AppTheme(val label: String) {
 data class NodeSettingsState(
     val network: BitcoinNetwork = BitcoinNetwork.MAINNET,
     val pruneMb: Int = 550,
-    val wifiOnly: Boolean = false,
-    val chargingOnly: Boolean = false,
+    val wifiOnly: Boolean = true,
+    val chargingOnly: Boolean = true,
     val torProxy: Boolean = false,
     val syncProfile: SyncProfile = SyncProfile.BALANCED,
-    val thermalGuard: Boolean = true
-)
+    val thermalGuard: Boolean = true,
+    /** Another phone adds to the archive, and this one keeps only its newest blocks. */
+    val follows: Boolean = false
+) {
+    /** Mainnet goes into the archive. The test networks keep their newest blocks and nothing else. */
+    val archives: Boolean get() = network == BitcoinNetwork.MAINNET && !follows
+}
 
 data class BlockchainInfo(
     val chain: String,
@@ -112,51 +111,9 @@ data class ChainStateInfo(
     val baseHash: String
 )
 
-data class SnapshotModel(
-    val path: String? = null,
-    val label: String? = null,
-    val sizeBytes: Long = 0L,
-    val busy: Boolean = false,
-    val result: String? = null,
-    val error: String? = null
-)
-
-/** What a finished `dumptxoutset` reports. */
-data class TxOutSetDump(
-    val baseHeight: Long,
-    val baseHash: String,
-    val txoutsetHash: String,
-    val coinsWritten: Long,
-    val chainTx: Long
-)
-
-data class SnapshotExportModel(
-    val busy: Boolean = false,
-    val stage: String? = null,
-    val fileName: String? = null,
-    val bytesWritten: Long? = null,
-    val dump: TxOutSetDump? = null,
-    /** Height of the official checkpoint the dump was taken at. */
-    val checkpointHeight: Long? = null,
-    val checkpointVerified: Boolean? = null,
-    val error: String? = null
-)
-
-/**
- * Heights of the newest AssumeUTXO checkpoints in Bitcoin Core 32.1, the ones
- * PocketCore names on its SYNC tab.
- */
-object Checkpoints {
-    fun latest(network: BitcoinNetwork): Long = when (network) {
-        BitcoinNetwork.MAINNET -> 965_000L
-        BitcoinNetwork.SIGNET -> 320_000L
-        BitcoinNetwork.TESTNET4 -> 150_000L
-    }
-}
-
 /** Everything the NODE, SYNC and EXPLORE tabs read about the node. */
 data class NodeUiState(
-    val status: NodeStatus = NodeStatus.NOT_INCLUDED,
+    val status: NodeStatus = NodeStatus.STOPPED,
     val detail: String? = null,
     val config: NodeSettingsState = NodeSettingsState(),
     val blockchain: BlockchainInfo? = null,
@@ -165,16 +122,13 @@ data class NodeUiState(
     val chainStates: List<ChainStateInfo> = emptyList(),
     val binaryVersion: String = "",
     val pid: Int? = null,
-    val snapshot: SnapshotModel = SnapshotModel(),
-    val snapshotExport: SnapshotExportModel = SnapshotExportModel(),
     val message: String? = null,
     val portNote: String? = null,
     val serviceError: String? = null,
     val pulse: LivePulse = LivePulse(),
-    val thermal: ThermalStatus = ThermalStatus()
+    val thermal: ThermalStatus = ThermalStatus(),
+    val archive: ArchiveProgress = ArchiveProgress()
 ) {
-    /** False in this build: every control that needs a node is drawn inert. */
-    val included: Boolean get() = status != NodeStatus.NOT_INCLUDED
     val blocks: Long get() = blockchain?.blocks ?: 0L
     val headers: Long get() = blockchain?.headers ?: 0L
     val progress: Double get() = blockchain?.verificationProgress ?: 0.0

@@ -30,7 +30,24 @@ object KeyRecovery {
      * The serialized key among the candidates that [matches] accepts, or null.
      * Compressed and uncompressed forms are both offered.
      */
-    fun recover(r: ByteArray, s: ByteArray, message: ByteArray, matches: (ByteArray) -> Boolean): ByteArray? {
+    fun recover(r: ByteArray, s: ByteArray, message: ByteArray, matches: (ByteArray) -> Boolean): ByteArray? =
+        if (NativeKeys.isLoaded) recoverFast(r, s, message, matches) else recoverHere(r, s, message, matches)
+
+    private fun recoverFast(r: ByteArray, s: ByteArray, message: ByteArray, matches: (ByteArray) -> Boolean): ByteArray? {
+        val signature = r + s
+        val full = ByteArray(65)
+        // 2 and 3 stand for the rare case that the real coordinate is r + n.
+        for (id in 0..3) {
+            if (!NativeKeys.recover(signature, id, message, full)) continue
+            val compressed = full.copyOf(33)
+            compressed[0] = if (full[64].toInt() and 1 == 1) 3 else 2
+            if (matches(compressed)) return compressed
+            if (matches(full)) return full
+        }
+        return null
+    }
+
+    internal fun recoverHere(r: ByteArray, s: ByteArray, message: ByteArray, matches: (ByteArray) -> Boolean): ByteArray? {
         val rn = BigInteger(1, r)
         val sn = BigInteger(1, s)
         if (rn.signum() == 0 || rn >= N || sn.signum() == 0 || sn >= N) return null
@@ -66,6 +83,14 @@ object KeyRecovery {
 
     /** The y coordinate that goes with [x] and has the given parity, or null when x is not on the curve. */
     fun decompress(x: ByteArray, odd: Boolean): ByteArray? {
+        if (NativeKeys.isLoaded) {
+            val y = ByteArray(32)
+            return if (NativeKeys.decompress(byteArrayOf(if (odd) 3 else 2) + x, y)) y else null
+        }
+        return decompressHere(x, odd)
+    }
+
+    internal fun decompressHere(x: ByteArray, odd: Boolean): ByteArray? {
         val value = BigInteger(1, x)
         if (value >= P) return null
         val y = liftX(Fe.of(value))?.y ?: return null

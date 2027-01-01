@@ -5,7 +5,6 @@ import java.util.Locale
 /** What PocketCore's thermal guard is doing with the node's network. */
 enum class ThermalPhase { NORMAL, THROTTLED, PAUSED }
 
-/** Off here: with no node there is nothing for a guard to slow down. */
 data class ThermalStatus(
     val enabled: Boolean = false,
     val batteryCelsius: Double? = null,

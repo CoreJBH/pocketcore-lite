@@ -4,8 +4,8 @@ import java.util.Locale
 
 /*
  * The P2P view of the NODE tab's pulse card, as PocketCore draws it. Every value
- * is meant to be measured from a daemon; with no node in the build they stay
- * empty, and the card shows still water and an empty log.
+ * is measured from the daemon. While it does not run they stay empty, and the card
+ * shows still water and an empty log.
  */
 
 enum class PulseDirection { IN, OUT, ROUND_TRIP, ACCEPTED }
