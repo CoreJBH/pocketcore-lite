@@ -55,7 +55,7 @@ class ArchiveLinkTest {
         }
     }
 
-    private val link = ArchiveLink(RpcClient(server.localPort, "user", "password"), folder.root) { }
+    private val link by lazy { ArchiveLink(RpcClient(server.localPort, "user", "password"), folder.root) { } }
 
     @After
     fun stop() = server.close()

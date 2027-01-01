@@ -10,6 +10,8 @@ import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.util.TreeMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /** A block's id as a map key. */
 class BlockId(val bytes: ByteArray) {
@@ -38,18 +40,21 @@ class SpentCoin(val height: Long, val coinbase: Boolean, val output: TxOutput)
  */
 class CoreBlockFiles(private val directory: File, private val magic: ByteArray = MAINNET) {
     private class Place(val file: Int, val offset: Long, val size: Int)
-    private class Undo(val offset: Long, val size: Int)
+    private class Undo(val offset: Long, val size: Int, val transactions: Int)
     private class Scan {
         var blockEnd = 0L
         var undoEnd = 0L
         val undo = ArrayList<Undo>()
-        /** Undo data is in height order, and that is how it is asked for. */
-        var nextUndo = 0
+        /** Heights and which record they turned out to be, for those that do not follow from the one before. */
+        val found = TreeMap<Long, Int>()
     }
 
     private val places = HashMap<BlockId, Place>()
     private val scans = sortedMapOf<Int, Scan>()
     private var key: ByteArray? = null
+
+    /** Records that were read for a block and turned out to be another's. */
+    internal val wrongGuesses = AtomicInteger()
 
     private fun blocks(number: Int) = File(directory, "blk%05d.dat".format(number))
     private fun undo(number: Int) = File(directory, "rev%05d.dat".format(number))
@@ -79,17 +84,17 @@ class CoreBlockFiles(private val directory: File, private val magic: ByteArray =
         if (scans.keys.retainAll(present)) places.values.removeAll { it.file !in present }
         for (number in present.sorted()) {
             val scan = scans.getOrPut(number) { Scan() }
-            scan.blockEnd = scan(blocks(number), scan.blockEnd, 0, 80) { offset, size, head ->
+            scan.blockEnd = scan(blocks(number), scan.blockEnd, 0, 80, 80) { offset, size, head ->
                 places[BlockId(Hashes.doubleSha256(head))] = Place(number, offset, size)
             }
-            if (undo(number).isFile) scan.undoEnd = scan(undo(number), scan.undoEnd, 32, 0) { offset, size, _ ->
-                scan.undo.add(Undo(offset, size))
+            if (undo(number).isFile) scan.undoEnd = scan(undo(number), scan.undoEnd, 32, COUNT, 1) { offset, size, head ->
+                scan.undo.add(Undo(offset, size, ByteCursor(head).readCount()))
             }
         }
     }
 
     /** Walks over the records of a file. Core makes its files longer than their content, so the end is where no record starts. */
-    private inline fun scan(file: File, from: Long, trailer: Int, head: Int, found: (Long, Int, ByteArray) -> Unit): Long {
+    private inline fun scan(file: File, from: Long, trailer: Int, head: Int, least: Int, found: (Long, Int, ByteArray) -> Unit): Long {
         var at = from
         RandomAccessFile(file, "r").use { source ->
             val length = source.length()
@@ -108,7 +113,7 @@ class CoreBlockFiles(private val directory: File, private val magic: ByteArray =
                 val here = (at - start).toInt()
                 for (i in 0 until 4) if (window[here + i] != magic[i]) return at
                 val size = intAt(window, here + 4)
-                if (size < maxOf(1, head) || size > MAX_RECORD || at + 8 + size + trailer > length) return at
+                if (size < least || size > MAX_RECORD || at + 8 + size + trailer > length) return at
                 found(at + 8, size, window.copyOfRange(here + 8, here + 8 + head))
                 at += 8L + size + trailer
             }
@@ -143,35 +148,54 @@ class CoreBlockFiles(private val directory: File, private val magic: ByteArray =
     }
 
     /**
-     * What the block spent, by transaction and input, without the coinbase. Null
-     * when Core has not connected the block (yet).
+     * What the block at [height] spent, by transaction and input, without the coinbase.
+     * It has [transactions] apart from that one. Null when Core has not connected the
+     * block (yet).
+     *
+     * Nothing in the file says which block a record belongs to; only its checksum can
+     * confirm a guess. The records are in the order of height, so the guess is as good as
+     * right, also when several threads read different parts of the chain.
      */
-    fun spent(id: ByteArray, previous: ByteArray): List<List<SpentCoin>>? {
-        val (place, candidates) = synchronized(this) {
+    fun spent(id: ByteArray, previous: ByteArray, height: Long, transactions: Int): List<List<SpentCoin>>? {
+        val (place, scan, guess) = synchronized(this) {
             val place = places[BlockId(id)] ?: return null
             val scan = scans[place.file] ?: return null
-            Pair(place, List(scan.undo.size) { scan.undo[(scan.nextUndo + it) % scan.undo.size] })
+            val known = scan.found.floorEntry(height) ?: scan.found.ceilingEntry(height)
+            val guess = if (known == null) 0 else known.value + height - known.key
+            Triple(place, scan, guess.coerceIn(0, maxOf(0, scan.undo.size - 1).toLong()).toInt())
         }
         val file = undo(place.file)
         if (!file.isFile) return null
         RandomAccessFile(file, "r").use { source ->
-            candidates.forEachIndexed { step, undo ->
+            var step = 0
+            while (true) {
+                var at = -1
+                val undo = synchronized(this) {
+                    while (step <= 2 * scan.undo.size) {
+                        // The guess, then one after it, one before it, two after it and so on.
+                        at = guess + if (step % 2 == 1) step / 2 + 1 else -(step / 2)
+                        step++
+                        if (at in scan.undo.indices && scan.undo[at].transactions == transactions) return@synchronized scan.undo[at]
+                    }
+                    null
+                } ?: return null
                 val bytes = read(source, undo.offset, undo.size + 32)
                 val content = bytes.copyOf(undo.size)
                 if (Hashes.doubleSha256(previous + content).contentEquals(bytes.copyOfRange(undo.size, bytes.size))) {
-                    synchronized(this) { scans[place.file]?.let { if (it.undo.size > 0) it.nextUndo = (it.undo.indexOf(undo) + 1) % it.undo.size } }
+                    if (at != guess || scan.found.isEmpty()) synchronized(this) { scan.found[height] = at }
                     return CoreUndo.parse(content)
                 }
-                check(step < candidates.size)
+                wrongGuesses.incrementAndGet()
             }
         }
-        return null
     }
 
     companion object {
         val MAINNET = byteArrayOf(0xf9.toByte(), 0xbe.toByte(), 0xb4.toByte(), 0xd9.toByte())
         val REGTEST = byteArrayOf(0xfa.toByte(), 0xbf.toByte(), 0xb5.toByte(), 0xda.toByte())
         private const val WINDOW = 1 shl 18
+        /** Bytes of the longest number of transactions. A shorter record is followed by its checksum, so they can always be read. */
+        private const val COUNT = 5
         private const val MAX_RECORD = 64 shl 20
     }
 }

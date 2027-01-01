@@ -306,7 +306,7 @@ class ChainArchiver(
             val hash = core.hashAt(height)
             val bytes = blocks.block(hash) ?: return null
             val block = Block.parse(bytes)
-            val undo = if (height == 0L) emptyList() else blocks.spent(hash, block.header.prevHash) ?: return null
+            val undo = if (height == 0L) emptyList() else blocks.spent(hash, block.header.prevHash, height, block.transactions.size - 1) ?: return null
             val ids = block.transactions.map { it.txid() }
             if (!merkleRoot(ids).contentEquals(block.header.merkleRoot)) throw IOException("block $height in Core's files does not match its header")
             if (undo.size != block.transactions.size - 1 || undo.indices.any { undo[it].size != block.transactions[it + 1].inputs.size }) {
