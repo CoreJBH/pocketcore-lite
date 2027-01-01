@@ -1,9 +1,13 @@
 package com.corejbh.pocketcorelite.archive
 
-import com.sun.net.httpserver.HttpServer
 import java.io.File
-import java.net.InetSocketAddress
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.Random
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -183,25 +187,42 @@ class DriveTest {
 
     @Test
     fun aConnectionIsUsedAgain() {
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        val ports = HashSet<Int>()
-        server.createContext("/") { exchange ->
-            ports.add(exchange.remoteAddress.port)
-            exchange.requestBody.readBytes()
-            val code = if (exchange.requestMethod == "PUT") 404 else 206
-            exchange.sendResponseHeaders(code, 5)
-            exchange.responseBody.use { it.write("hello".toByteArray()) }
-        }
-        server.start()
-        try {
-            val address = "http://127.0.0.1:${server.address.port}/x"
+        val connections = AtomicInteger()
+        ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).use { server ->
+            thread(isDaemon = true) {
+                while (!server.isClosed) {
+                    val socket = try {
+                        server.accept()
+                    } catch (_: java.io.IOException) {
+                        break
+                    }
+                    connections.incrementAndGet()
+                    thread(isDaemon = true) { socket.use { serve(it.getInputStream(), it.getOutputStream()) } }
+                }
+            }
+            val address = "http://127.0.0.1:${server.localPort}/x"
             repeat(5) {
                 assertEquals("hello", String(UrlHttp().send("GET", address, emptyMap(), null).body))
                 assertEquals(404, UrlHttp().send("PUT", address, emptyMap(), ByteArray(9)).code)
             }
-            assertEquals(1, ports.size)
-        } finally {
-            server.stop(0)
+            assertEquals(1, connections.get())
+        }
+    }
+
+    /** Answers one request after another: 404 to a PUT, "hello" to the rest. */
+    private fun serve(input: InputStream, output: OutputStream) {
+        val head = StringBuilder()
+        while (true) {
+            val next = input.read()
+            if (next < 0) return
+            head.append(next.toChar())
+            if (!head.endsWith("\r\n\r\n")) continue
+            val length = Regex("(?i)content-length: *(\\d+)").find(head)?.groupValues?.get(1)?.toInt() ?: 0
+            repeat(length) { input.read() }
+            val status = if (head.startsWith("PUT")) "404 Not Found" else "206 Partial Content"
+            output.write("HTTP/1.1 $status\r\nContent-Length: 5\r\n\r\nhello".toByteArray())
+            output.flush()
+            head.clear()
         }
     }
 
