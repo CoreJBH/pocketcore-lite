@@ -1,0 +1,280 @@
+package com.corejbh.pocketcorelite.place
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.storage.StorageManager
+import android.provider.DocumentsContract
+import com.corejbh.pocketcorelite.archive.ArchiveVault
+import com.corejbh.pocketcorelite.archive.Choice
+import com.corejbh.pocketcorelite.archive.CloudArchive
+import com.corejbh.pocketcorelite.archive.DriveAccount
+import com.corejbh.pocketcorelite.archive.DriveCode
+import com.corejbh.pocketcorelite.archive.DriveHosts
+import com.corejbh.pocketcorelite.archive.DriveKeys
+import com.corejbh.pocketcorelite.archive.DriveStore
+import com.corejbh.pocketcorelite.archive.FolderStore
+import com.corejbh.pocketcorelite.archive.ManagedStore
+import com.corejbh.pocketcorelite.archive.MoveProgress
+import com.corejbh.pocketcorelite.archive.Place
+import com.corejbh.pocketcorelite.archive.PlaceCheck
+import com.corejbh.pocketcorelite.archive.PlaceCheckResult
+import com.corejbh.pocketcorelite.archive.PlaceException
+import com.corejbh.pocketcorelite.archive.PlaceKind
+import com.corejbh.pocketcorelite.archive.PlaceProblem
+import com.corejbh.pocketcorelite.archive.PlaceStatus
+import com.corejbh.pocketcorelite.archive.UrlHttp
+import com.corejbh.pocketcorelite.core.formatBytes
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class PlacesState(
+    val status: PlaceStatus? = null,
+    val target: Place? = null,
+    val previous: List<Place> = emptyList(),
+    val move: MoveProgress? = null,
+    val moving: Boolean = false,
+    /** What is being done right now, or null when nothing is. */
+    val busy: String? = null,
+    val message: String? = null,
+    val error: String? = null,
+    val check: PlaceCheckResult? = null,
+    val phoneFreeBytes: Long? = null,
+    val driveConnected: Boolean = false,
+    val driveCode: DriveCode? = null
+)
+
+/**
+ * The chosen place of this app's archive, for the screen and for the node.
+ *
+ * A node gives [vault] to its [com.corejbh.pocketcorelite.archive.PhoneStorage]
+ * as the store, with [directory] as the folder, and hands its archive to [use].
+ * Until there is one, this object opens the archive itself.
+ */
+object ArchivePlaces {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val serial = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + serial)
+    private val _state = MutableStateFlow(PlacesState())
+    val state: StateFlow<PlacesState> = _state.asStateFlow()
+
+    private lateinit var context: Context
+    private lateinit var account: DriveAccount
+    lateinit var directory: File
+        private set
+    lateinit var vault: ArchiveVault
+        private set
+    private var archive: CloudArchive? = null
+    private var signIn: Job? = null
+
+    @Volatile
+    private var stopMoving = false
+
+    @Synchronized
+    fun attach(anyContext: Context) {
+        if (::context.isInitialized) return
+        context = anyContext.applicationContext
+        directory = File(context.filesDir, "node")
+        val secrets = SecretFile(File(context.filesDir, "drive.keys"))
+        account = DriveAccount(UrlHttp(), DriveHosts(), secrets::load, secrets::save)
+        vault = ArchiveVault(directory, ::open)
+    }
+
+    fun use(archive: CloudArchive) {
+        this.archive = archive
+    }
+
+    private fun archive(): CloudArchive = archive ?: CloudArchive(File(directory, "archive"), vault).also { archive = it }
+
+    private fun open(place: Place, folder: String): ManagedStore = when (place.kind) {
+        PlaceKind.PHONE -> FolderStore(File(context.filesDir, "places/$folder"))
+        PlaceKind.FOLDER -> SafStore(context.contentResolver, Uri.parse(place.address), folder)
+        PlaceKind.DRIVE -> DriveStore(UrlHttp(), DriveHosts(), account, folder, File(context.filesDir, "drive.uploads"))
+    }
+
+    // ---------------------------------------------------------------- actions
+
+    /**
+     * Runs things one after another and turns a failure into a sentence. With
+     * [quiet] the sentence on the screen stays unless there is a new one.
+     */
+    private fun run(what: String, quiet: Boolean = false, block: suspend () -> String?) {
+        _state.update { if (quiet) it.copy(busy = what) else it.copy(busy = what, message = null, error = null) }
+        scope.launch {
+            _state.update { it.copy(busy = what) }
+            var message: String? = null
+            var error: String? = null
+            try {
+                message = block()
+            } catch (stopped: CancellationException) {
+                throw stopped
+            } catch (failure: Exception) {
+                error = explain(failure)
+            }
+            val status = runCatching { vault.status(archive()) }.getOrNull()
+            releaseUnusedFolders()
+            _state.update {
+                it.copy(
+                    busy = null, message = message ?: it.message, error = error ?: it.error, status = status,
+                    target = vault.target, previous = vault.previous, moving = false,
+                    phoneFreeBytes = context.filesDir.usableSpace, driveConnected = account.connected
+                )
+            }
+        }
+    }
+
+    private fun explain(failure: Exception): String {
+        val text = failure.message ?: "Something went wrong"
+        val advice = when ((failure as? PlaceException)?.problem) {
+            PlaceProblem.MISSING -> "Plug the disk in again. Nothing was lost."
+            PlaceProblem.NO_ACCESS -> "Pick the folder once more to allow access. Nothing was lost."
+            PlaceProblem.FULL -> "Make room there or pick another place. What is not stored yet stays on the phone."
+            PlaceProblem.OFFLINE -> "Try again when there is a connection. Nothing was lost."
+            PlaceProblem.UNSUITABLE -> "Pick another place."
+            else -> null
+        }
+        return if (advice == null) text else "$text. $advice"
+    }
+
+    fun refresh() = run("Looking", quiet = true) {
+        vault.reopen()
+        null
+    }
+
+    fun choosePhone() = choose(Place(PlaceKind.PHONE, "app", "This phone, inside the app"))
+
+    fun chooseDrive() = choose(Place(PlaceKind.DRIVE, "drive", "Google Drive"))
+
+    /** Takes a folder that the owner picked in Android's folder picker. */
+    fun chooseFolder(tree: Uri) {
+        try {
+            val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            context.contentResolver.takePersistableUriPermission(tree, both)
+        } catch (error: SecurityException) {
+            _state.update { it.copy(error = "This folder cannot be used after the app is closed. Pick another one.") }
+            return
+        }
+        choose(Place(PlaceKind.FOLDER, tree.toString(), label(tree)))
+    }
+
+    private fun label(tree: Uri): String {
+        val path = DocumentsContract.getTreeDocumentId(tree)
+        val volume = SafStore.volume(tree) ?: return path.substringAfterLast('/').substringAfterLast(':').ifEmpty { "Picked folder" }
+        val name = if (volume == "primary") "Phone storage" else {
+            val manager = context.getSystemService(StorageManager::class.java)
+            manager.storageVolumes.firstOrNull { it.uuid.equals(volume, ignoreCase = true) }?.getDescription(context) ?: "Disk $volume"
+        }
+        return path.substringAfter(':').let { if (it.isEmpty()) name else "$name / $it" }
+    }
+
+    private fun choose(place: Place) = run("Testing the place") {
+        when (val choice = vault.choose(place, archive())) {
+            Choice.InUse -> "The archive is kept here from now on: ${place.label}"
+            is Choice.NeedsMove -> "${place.label} works. Copy ${formatBytes(choice.bytes)} there to use it."
+        }
+    }
+
+    fun move() {
+        stopMoving = false
+        run("Copying the archive") {
+            _state.update { it.copy(moving = true) }
+            val finished = vault.move(archive(), { !stopMoving }) { progress -> _state.update { it.copy(move = progress) } }
+            if (finished) "The archive was copied and checked. The old copy is still there." else "Stopped. It continues where it was."
+        }
+    }
+
+    /** Takes effect after the file that is being copied. */
+    fun stopMoving() {
+        stopMoving = true
+    }
+
+    fun cancelMove() = run("Cancelling") {
+        vault.cancelMove()
+        "The archive stays where it is. Files that were already copied were not deleted."
+    }
+
+    fun clearPrevious(place: Place) = run("Deleting the old copy") {
+        "Freed ${formatBytes(vault.clearPrevious(place, archive()))}"
+    }
+
+    /** Sends 1,000 real blocks to the chosen place and rebuilds them from there. */
+    fun check() = run("Testing with real blocks") {
+        _state.update { it.copy(check = null) }
+        val place = vault.current ?: throw IOException("No place has been chosen yet")
+        val result = context.assets.open(SAMPLE).use { sample ->
+            PlaceCheck.run(sample, File(context.cacheDir, "place-check"), open(place, vault.folder)) { step ->
+                _state.update { it.copy(busy = step) }
+            }
+        }
+        _state.update { it.copy(check = result) }
+        null
+    }
+
+    private fun releaseUnusedFolders() {
+        val used = (listOfNotNull(vault.current, vault.target) + vault.previous).map { it.address }.toSet()
+        for (grant in context.contentResolver.persistedUriPermissions) {
+            if (grant.uri.toString() in used) continue
+            val flags = (if (grant.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
+                (if (grant.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+            runCatching { context.contentResolver.releasePersistableUriPermission(grant.uri, flags) }
+        }
+    }
+
+    // ----------------------------------------------------------- Google Drive
+
+    /** Asks Google for a code and then waits, in the background, until the owner has entered it. */
+    fun connectDrive(clientId: String, clientSecret: String) = run("Asking Google for a code") {
+        val code = account.start(DriveKeys(clientId.trim(), clientSecret.trim()))
+        signIn?.cancel()
+        _state.update { it.copy(driveCode = code) }
+        signIn = scope.launch { waitForOwner(code) }
+        null
+    }
+
+    private suspend fun waitForOwner(code: DriveCode) {
+        val end = System.nanoTime() + code.expiresInSeconds * 1_000_000_000L
+        var error: String? = "The code has expired. Ask for a new one."
+        while (System.nanoTime() < end) {
+            delay((code.intervalSeconds + 1) * 1000L)
+            try {
+                if (!account.poll(code)) continue
+                vault.reopen()
+                error = null
+                break
+            } catch (failure: PlaceException) {
+                // While the owner is in the browser the connection may come and go.
+                if (failure.problem == PlaceProblem.OFFLINE) continue
+                error = failure.message
+                break
+            } catch (failure: IOException) {
+                error = failure.message
+                break
+            }
+        }
+        _state.update {
+            it.copy(
+                driveCode = null, driveConnected = account.connected, error = error,
+                message = if (error == null) "Google Drive is connected. Choose it above to keep the archive there." else null
+            )
+        }
+    }
+
+    fun cancelDrive() {
+        signIn?.cancel()
+        _state.update { it.copy(driveCode = null) }
+    }
+
+    private const val SAMPLE = "blocks/mainnet-first-1000.bin.gz"
+}

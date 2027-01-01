@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- A prototype of the storage engine: this build has no node and no
-         network code, so it asks for no permissions at all. -->
+    <!-- There is no node in this build. The network is used for one thing only:
+         an archive in Google Drive, after the owner has connected it. Folders and
+         disks are reached through Android's folder picker and need no permission. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -21,7 +24,18 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <activity
+            android:name=".place.ArchivePlaceActivity"
+            android:exported="false"
+            android:label="@string/archive_place"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.PocketCoreLite" />
     </application>
 
 </manifest>

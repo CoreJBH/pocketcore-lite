@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="archive_place"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/archive_place">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.corejbh.pocketcorelite"
+            android:targetClass="com.corejbh.pocketcorelite.place.ArchivePlaceActivity" />
+    </shortcut>
+</shortcuts>

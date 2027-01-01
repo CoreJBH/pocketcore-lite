@@ -3,9 +3,29 @@ package com.corejbh.pocketcorelite.archive
 import com.corejbh.pocketcorelite.core.TxOutput
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+
+/** A sealed pack: its place in the sequence, its name in a store and its finished size. */
+data class PackInfo(val number: Int, val name: String, val bytes: Long)
+
+/** Sends an object from where it stopped last time. [piece] gives the bytes that start at an offset. */
+internal fun send(store: ObjectStore, name: String, total: Long, piece: (Long) -> ByteArray) {
+    var offset = store.uploaded(name)
+    if (offset > total) {
+        store.discard(name)
+        offset = store.uploaded(name)
+    }
+    while (offset < total) {
+        store.upload(name, offset, piece(offset), total)
+        val next = store.uploaded(name)
+        if (next <= offset) throw IOException("the store took no data for $name")
+        offset = next
+    }
+    if (offset != total) throw PlaceException(PlaceProblem.DAMAGED, "$name has the wrong size in the store")
+}
 
 /**
  * The full history, most of it somewhere else.
@@ -105,7 +125,8 @@ class CloudArchive(
         require(entries.isEmpty() || firstHeight == nextHeight) { "expected height $nextHeight, got $firstHeight" }
         val last = entries.lastOrNull()
         var pack = last?.pack ?: 0
-        if (last != null && last.offset + last.size >= packBytes) pack++
+        // A pack that was uploaded is finished, even if it was sealed before it was full.
+        if (last != null && (last.offset + last.size >= packBytes || pack < uploadedPacks)) pack++
         val file = packFile(pack)
         val offset = if (last != null && last.pack == pack) file.length() else 0
         val list = leafHashes(frame)
@@ -131,10 +152,41 @@ class CloudArchive(
         longItems += parts.longItems
     }
 
+    /** How many packs, counted from the first, exist only in the store. */
+    val uploadedPackCount: Int @Synchronized get() = uploadedPacks
+
+    /** Name and size of a sealed pack. */
+    @Synchronized
+    fun pack(number: Int): PackInfo {
+        val last = entries.last { it.pack == number }
+        return PackInfo(number, packName(number), last.offset + last.size + leaves(last.size) * HASH)
+    }
+
+    /** Names and sizes of the packs that exist only in the store. */
+    @Synchronized
+    fun uploadedPacks(): List<PackInfo> {
+        val sizes = LongArray(uploadedPacks)
+        for (entry in entries) if (entry.pack < uploadedPacks) sizes[entry.pack] = entry.offset + entry.size + leaves(entry.size) * HASH
+        return sizes.mapIndexed { number, size -> PackInfo(number, packName(number), size) }
+    }
+
+    /** Reads a whole pack from [source] and compares it with the hashes kept here. */
+    fun verifyPack(number: Int, source: ObjectStore) {
+        val frames = synchronized(this) { entries.filter { it.pack == number } }
+        val name = packName(number)
+        for (entry in frames) {
+            val bytes = source.read(name, entry.offset, entry.size + leaves(entry.size) * HASH)
+            val list = bytes.copyOfRange(minOf(entry.size, bytes.size), bytes.size)
+            val good = sha256(list).contentEquals(entry.hash) && leafHashes(bytes.copyOf(entry.size)).contentEquals(list)
+            if (!good) throw PlaceException(PlaceProblem.DAMAGED, "$name does not match the hashes on this phone")
+        }
+    }
+
     /**
      * Uploads sealed packs, continuing where an earlier attempt stopped, and
      * removes each from the phone once the store has given it back unchanged.
      * With [all], the pack still being filled is sealed and uploaded as well.
+     * Whatever goes wrong, a pack that is not safely in the store stays here.
      */
     @Synchronized
     fun upload(all: Boolean = false, chunk: Int = 8 shl 20): Int {
@@ -146,29 +198,28 @@ class CloudArchive(
             val name = packName(uploadedPacks)
             val total = file.length()
             RandomAccessFile(file, "r").use { source ->
-                var offset = store.uploaded(name)
-                while (offset < total) {
-                    val bytes = ByteArray(minOf(chunk.toLong(), total - offset).toInt())
+                fun piece(offset: Long): ByteArray {
                     source.seek(offset)
-                    source.readFully(bytes)
-                    store.upload(name, offset, bytes, total)
-                    offset = store.uploaded(name)
+                    return ByteArray(minOf(chunk.toLong(), total - offset).toInt()).also(source::readFully)
                 }
+                send(store, name, total, ::piece)
                 var checked = 0L
                 while (checked < total) {
-                    val size = minOf(chunk.toLong(), total - checked).toInt()
-                    val here = ByteArray(size)
-                    source.seek(checked)
-                    source.readFully(here)
-                    if (!store.read(name, checked, size).contentEquals(here)) {
-                        throw ArchiveFormatException("$name came back different from the store; it stays on the phone")
+                    val here = piece(checked)
+                    if (!store.read(name, checked, here.size).contentEquals(here)) {
+                        // Without this the next attempt would find a finished file and fail the same way again.
+                        store.discard(name)
+                        throw PlaceException(PlaceProblem.DAMAGED, "$name came back different from the store; it stays on the phone")
                     }
-                    checked += size
+                    checked += here.size
                 }
             }
             uploadedPacks++
             val temporary = File(directory, "packs.uploaded.tmp")
-            temporary.writeText(uploadedPacks.toString())
+            FileOutputStream(temporary).use {
+                it.write(uploadedPacks.toString().toByteArray())
+                it.fd.sync()
+            }
             check(temporary.renameTo(uploadedFile)) { "cannot record the upload" }
             file.delete()
             done++
