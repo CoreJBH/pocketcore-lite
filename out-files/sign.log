@@ -1,0 +1,22 @@
+sha1 BD:74:9D:F3:69:26:F4:3B:DA:10:62:00:EF:9D:8E:9F:CE:5E:C1:08 bytes 11472690
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=t
+V2 Signer: certificate SHA-256 digest: d6a9d32220f9becb34bc0de94eea91a0673c96f258c177be3c30d4944a663d57
+V2 Signer: certificate SHA-1 digest: bd749df36926f43bda106200ef9d8e9fce5ec108
+V2 Signer: certificate MD5 digest: 782628d36b8acd59b9035b2656d759d1
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 3072
+V2 Signer: public key SHA-256 digest: dbff0216c268257b22cbedb6eabe87909d894ebdf3722cf20913129ba363a2ff
+V2 Signer: public key SHA-1 digest: d2b5fd0cb4aaaa57b851c80fdf012ba97dab53bb
+V2 Signer: public key MD5 digest: 0ff53233be8ea8838e7bd4a2995e3b70
+Performing Streamed Install
+Success
+Success

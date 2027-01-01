@@ -1,0 +1,265 @@
+
+14
+Performing Streamed Install
+Success
+== first start
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    ARCHIVE
+    NOT CHOSEN
+    Kept in
+    not chosen yet
+    Archive files there
+    0, 0 B
+    Free there
+    unknown
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build, so nothing is archived yet. The place can be chosen and tested now.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+    Folder or USB disk
+    A folder on this phone, a card, or a disk at the USB port. Android asks which one.
+    PICK A FOLDER
+   OK   nothing chosen
+== phone folder
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    The archive is kept here from now on: Phone storage / Bitcoin
+    ARCHIVE
+    READY
+    Kept in
+    Phone storage / Bitcoin
+    Archive files there
+    0, 0 B
+    Free there
+    5.8 GB
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build yet. Until there is one, only the test writes here.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+    Folder or USB disk
+    IN USE
+    A folder on this phone, a card, or a disk at the USB port. Android asks which one.
+   OK   phone folder in use
+   OK   named
+== phone folder test
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    ARCHIVE
+    READY
+    Kept in
+    Phone storage / Bitcoin
+    Archive files there
+    0, 0 B
+    Free there
+    5.8 GB
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build yet. Until there is one, only the test writes here.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    960 blocks came back equal.
+    Size
+    213 KB as 119 KB
+    Time to write and check
+    153 ms
+    Time to read and rebuild
+    566 ms
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+   OK   blocks came back
+/sdcard/Bitcoin:
+total 8
+drwxrws--- 2 u0_a121 media_rw 4096 2027-01-01 02:26 pocketcore-archive-84a8c6dd
+
+/sdcard/Bitcoin/pocketcore-archive-84a8c6dd:
+total 0
+== after restart
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    ARCHIVE
+    READY
+    Kept in
+    Phone storage / Bitcoin
+    Archive files there
+    0, 0 B
+    Free there
+    5.8 GB
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build yet. Until there is one, only the test writes here.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+    Folder or USB disk
+    IN USE
+    A folder on this phone, a card, or a disk at the USB port. Android asks which one.
+    PICK ANOTHER
+   OK   remembered
+   OK   ready after restart
+!! not found Race0 ['Android SDK built for x86_64', 'Bitcoin', 'Files in Bitcoin', 'List view', 'Bitcoin', 'New folder', 'Sort by...', 'More options', 'pocketcore-archive-84a8c6dd', 'USE THIS FOLDER']
+== picked 0
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    The archive is kept here from now on: Phone storage / Bitcoin
+    ARCHIVE
+    READY
+    Kept in
+    Phone storage / Bitcoin
+    Archive files there
+    0, 0 B
+    Free there
+    5.8 GB
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build yet. Until there is one, only the test writes here.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+    Folder or USB disk
+    IN USE
+    A folder on this phone, a card, or a disk at the USB port. Android asks which one.
+   FAIL picked again 0
+!! not found Race1 ['Android SDK built for x86_64', 'Bitcoin', 'Files in Bitcoin', 'List view', 'Bitcoin', 'New folder', 'Sort by...', 'More options', 'pocketcore-archive-84a8c6dd', 'USE THIS FOLDER']
+== picked 1
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    The archive is kept here from now on: Phone storage / Bitcoin
+    ARCHIVE
+    READY
+    Kept in
+    Phone storage / Bitcoin
+    Archive files there
+    0, 0 B
+    Free there
+    5.8 GB
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build yet. Until there is one, only the test writes here.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+    Folder or USB disk
+    IN USE
+    A folder on this phone, a card, or a disk at the USB port. Android asks which one.
+   FAIL picked again 1
+!! not found Race2 ['Android SDK built for x86_64', 'Bitcoin', 'Files in Bitcoin', 'List view', 'Bitcoin', 'New folder', 'Sort by...', 'More options', 'pocketcore-archive-84a8c6dd', 'USE THIS FOLDER']
+== picked 2
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    The archive is kept here from now on: Phone storage / Bitcoin
+    ARCHIVE
+    READY
+    Kept in
+    Phone storage / Bitcoin
+    Archive files there
+    0, 0 B
+    Free there
+    5.8 GB
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build yet. Until there is one, only the test writes here.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+    Folder or USB disk
+    IN USE
+    A folder on this phone, a card, or a disk at the USB port. Android asks which one.
+   FAIL picked again 2
+!! not found Race3 ['Android SDK built for x86_64', 'Bitcoin', 'Files in Bitcoin', 'List view', 'Bitcoin', 'New folder', 'Sort by...', 'More options', 'pocketcore-archive-84a8c6dd', 'USE THIS FOLDER']
+== picked 3
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    The archive is kept here from now on: Phone storage / Bitcoin
+    ARCHIVE
+    READY
+    Kept in
+    Phone storage / Bitcoin
+    Archive files there
+    0, 0 B
+    Free there
+    5.8 GB
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build yet. Until there is one, only the test writes here.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+    Folder or USB disk
+    IN USE
+    A folder on this phone, a card, or a disk at the USB port. Android asks which one.
+   FAIL picked again 3
+!! not found Race4 ['Android SDK built for x86_64', 'Bitcoin', 'Files in Bitcoin', 'List view', 'Bitcoin', 'New folder', 'Sort by...', 'More options', 'pocketcore-archive-84a8c6dd', 'USE THIS FOLDER']
+== picked 4
+    BACK
+    Archive location
+    Where PocketCore Archive keeps the full history
+    The archive is kept here from now on: Phone storage / Bitcoin
+    ARCHIVE
+    READY
+    Kept in
+    Phone storage / Bitcoin
+    Archive files there
+    0, 0 B
+    Free there
+    5.8 GB
+    Whole history needs
+    about 334 GB (estimate)
+    There is no node in this build yet. Until there is one, only the test writes here.
+    LOOK AGAIN
+    TEST
+    TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.
+    CHOOSE A PLACE
+    Google Drive
+    Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.
+    USE GOOGLE DRIVE
+    Folder or USB disk
+    IN USE
+    A folder on this phone, a card, or a disk at the USB port. Android asks which one.
+   FAIL picked again 4
+
+disk:7,288
+
