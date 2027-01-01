@@ -7,6 +7,7 @@ import com.corejbh.pocketcorelite.archive.EmbeddedData
 import com.corejbh.pocketcorelite.archive.KnownItems
 import com.corejbh.pocketcorelite.archive.LeanBlock
 import com.corejbh.pocketcorelite.archive.LeanFrame
+import com.corejbh.pocketcorelite.archive.NearData
 import com.corejbh.pocketcorelite.archive.PlaceException
 import com.corejbh.pocketcorelite.archive.PlaceProblem
 import com.corejbh.pocketcorelite.core.Block
@@ -44,6 +45,8 @@ data class ArchiverPlan(
     val recentBlocks: Int = 1008,
     /** Never fewer than this stay as they came. Core needs them for a reorganization, and deletes no later ones itself. */
     val leastRecentBlocks: Int = 288,
+    /** This many of the newest blocks can be read without the place: the older ones of them as copies of its packs. */
+    val copiedBlocks: Int = 0,
     val limitBytes: Long = 10_000_000_000,
     /** Room for what Core writes before it deletes, and for blocks that are already on their way. */
     val spareBytes: Long = 500_000_000,
@@ -126,6 +129,10 @@ class ChainArchiver(
     /** Archived bytes since Core last deleted something. */
     private var sincePruned = 0L
 
+    /** First height whose pack stays here as a copy. None while Core is catching up. */
+    @Volatile
+    private var copyFrom = Long.MAX_VALUE
+
     @Volatile
     private var sendProblem: IOException? = null
     private var networkHeld = false
@@ -145,7 +152,7 @@ class ChainArchiver(
 
     /** Takes effect with the next round of [work]. */
     fun change(next: ArchiverPlan) {
-        require(next.copy(limitBytes = plan.limitBytes, recentBlocks = plan.recentBlocks) == plan) { "only the limit and the number of recent blocks can change" }
+        require(next.copy(limitBytes = plan.limitBytes, recentBlocks = plan.recentBlocks, copiedBlocks = plan.copiedBlocks) == plan) { "only the limit and what is kept here can change" }
         plan = next
     }
 
@@ -183,6 +190,10 @@ class ChainArchiver(
         val tight = use.first + use.second + plan.spareBytes > plan.limitBytes || directory.usableSpace < plan.spareBytes
         // While catching up there is no recent history to keep, only blocks that Core may still need.
         val keep = if (catchingUp || tight) plan.leastRecentBlocks else plan.recentBlocks
+        copyFrom = if (catchingUp || plan.copiedBlocks == 0) Long.MAX_VALUE else tip - plan.copiedBlocks + 1
+        archive.dropCopiesBelow(copyFrom)
+        // Copies are the first thing that goes when there is no room.
+        while (tight && use().let { it.first + it.second } + plan.spareBytes > plan.limitBytes && archive.dropOldestCopy()) continue
         val waiting = archive.waitingBytes
         var moved = 0
         if (waiting < plan.mostWaitingBytes) moved = archiveUpTo(tip - keep, keepGoing)
@@ -308,7 +319,8 @@ class ChainArchiver(
         val short = archive.shortItems
         val long = archive.longItems
         val bytes = loaded.sizes.sumOf { it.toLong() }
-        archive.append(encoded.frame, first, loaded.blocks.size, bytes)
+        val near = if (copyFrom == Long.MAX_VALUE) null else NearData.encode(loaded.blocks, encoded.view, encoded.view.used.map { Pair(it.key.bytes, it.value) })
+        archive.append(encoded.frame, first, loaded.blocks.size, bytes, near)
         LeanFrame.newItems(encoded.frame, 20).forEachIndexed { i, item -> remember(item, short + i) }
         LeanFrame.newItems(encoded.frame, 32).forEachIndexed { i, item -> remember(item, long + i) }
         encoded.view.used.forEach { (item, number) -> known.put(item.bytes, number) }
@@ -478,7 +490,7 @@ class ChainArchiver(
 
     /** Brings full packs to the place. Returns false when the place did not take them; the packs wait here then. */
     fun send(all: Boolean = false): Boolean = try {
-        archive.upload(all = all, chunk = CHUNK)
+        archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
         sendProblem = null
         publish()
         true

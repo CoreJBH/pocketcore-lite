@@ -153,6 +153,26 @@ class ChainArchiverTest {
         }
     }
 
+    /** "A month": the newest blocks can be read with the place out of reach, until the room is needed. */
+    @Test
+    fun copiesOfTheNewestPacksStayHere() {
+        archiver(plan.copy(recentBlocks = 16, copiedBlocks = 200)).use { archiver ->
+            core.catchingUp = false
+            for (height in 40L until chain.size step 20) {
+                core.connect(height)
+                drive(archiver)
+            }
+            val tip = core.tip()
+            place.reachable = false
+            assertTrue(archiver.archive.copyBytes > 0)
+            val height = tip - 150
+            assertArrayEquals(chain[height.toInt()].transactions[1].serialize(), archiver.archive.nearTransaction(height, 1)!!.serialize())
+            archiver.change(archiver.plan.copy(limitBytes = 1_500_000))
+            archiver.work()
+            assertEquals(0L, archiver.archive.copyBytes)
+        }
+    }
+
     /** After a restart Core's coins were just behind its oldest file, and from then on nothing was deleted. */
     @Test
     fun deletingGoesOnWhenTheCoinsAreBehindTheOldestFile() {

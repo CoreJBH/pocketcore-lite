@@ -85,7 +85,7 @@ class ArchiveRunner(
         }
         try {
             while (keepGoing()) {
-                archiver.change(archiver.plan.copy(limitBytes = plan().limitBytes, recentBlocks = plan().recentBlocks))
+                plan().let { archiver.change(archiver.plan.copy(limitBytes = it.limitBytes, recentBlocks = it.recentBlocks, copiedBlocks = it.copiedBlocks)) }
                 val more = archiver.work(::keepGoing)
                 failed(null)
                 publish(archiver.state)

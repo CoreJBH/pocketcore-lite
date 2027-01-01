@@ -211,7 +211,6 @@ object NodeController {
 
     private const val TAG = "PocketCoreArchive"
 
-    private const val WEEK_OF_BLOCKS = 1008
     private const val ARCHIVER_END_SECONDS = 60L
     private const val EXIT_WAIT_SECONDS = 180L
     private const val RAN_WELL_MS = 10 * 60_000L
@@ -399,7 +398,7 @@ object NodeController {
         val data = NodePaths.networkDataDir(appContext, BitcoinNetwork.MAINNET)
         val plan = {
             val chosen = ArchivePlaces.plan()
-            ArchiverPlan(recentBlocks = maxOf(chosen.recentBlocks, WEEK_OF_BLOCKS), limitBytes = chosen.limitBytes)
+            ArchiverPlan(recentBlocks = chosen.recentBlocks, copiedBlocks = chosen.copiedBlocks, limitBytes = chosen.limitBytes)
         }
         runner = ArchiveRunner(
             after = ended,

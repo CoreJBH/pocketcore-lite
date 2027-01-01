@@ -152,8 +152,8 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
             }
             SpacerH(8)
             Muted(
-                if (current == null) "There is no node in this build, so nothing is archived yet. The place can be chosen and tested now."
-                else "There is no node in this build yet. Until there is one, only the test writes here.",
+                if (current == null) "Choose a place first. START on the NODE tab then begins at the first block."
+                else "The node brings every block here that it has validated, and reads it back before it deletes it on the phone.",
                 color = PocketColors.Faint
             )
             SpacerH(12)
@@ -286,7 +286,7 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
     }
 }
 
-/** How much of the chain stays on the phone. Used by a node; the sizes are estimates for today's chain. */
+/** How much of the chain stays on the phone. The sizes are estimates for today's chain. */
 @Composable
 private fun PhoneCard(state: PlacesState) {
     CardBox {
@@ -305,9 +305,16 @@ private fun PhoneCard(state: PlacesState) {
             }
         }
         SpacerH(10)
-        InfoRow("Usually needed", "about ${formatSize(PhoneBudget.usual(state.history))} (estimate)", mono = false)
+        InfoRow("Needed at the end", "about ${formatSize(PhoneBudget.usual(state.history))} (estimate)", mono = false)
         InfoRow("At most needed", "about ${formatSize(PhoneBudget.most(state.history))} (estimate)", mono = false)
-        if (state.history == PhoneHistory.MONTH && PhoneBudget.most(PhoneHistory.MONTH) > state.limitBytes) {
+        if (state.limitBytes < PhoneBudget.least) {
+            SpacerH(6)
+            NoteBanner(
+                "This is enough for most of the way. Near the end Bitcoin Core's list of unspent coins alone is about 12 GB. " +
+                    "The node then stops taking blocks and says so, and continues when the limit is raised. Nothing is lost.",
+                PocketColors.Accent
+            )
+        } else if (state.history == PhoneHistory.MONTH && PhoneBudget.most(PhoneHistory.MONTH) > state.limitBytes) {
             val days = PhoneBudget.days(state.limitBytes)
             SpacerH(6)
             NoteBanner("A month does not fit into this limit. About ${days.first} to ${days.last} days do.", PocketColors.Warning)
@@ -317,8 +324,6 @@ private fun PhoneCard(state: PlacesState) {
             "Older blocks go to the chosen place. Near the limit, copies of what is already there are deleted first, then blocks go there early. " +
                 "The newest two days always stay. If files cannot be moved off the phone, the node stops taking blocks; it deletes nothing to make room."
         )
-        SpacerH(6)
-        Muted("A node will use these two settings. This build has none, so nothing is stored by them yet.", color = PocketColors.Faint)
     }
 }
 
