@@ -72,10 +72,12 @@ data class NodeSettingsState(
     val rpcPassword: String = "",
     val shouldRun: Boolean = false,
     val descriptorInput: String = "",
-    val descriptorNormalized: String? = null
+    val descriptorNormalized: String? = null,
+    /** Another phone writes the archive, and this one only reads it. */
+    val follows: Boolean = false
 ) {
     /** The archive holds mainnet. The test networks keep their newest blocks and nothing else. */
-    val archives: Boolean get() = network == BitcoinNetwork.MAINNET
+    val archives: Boolean get() = network == BitcoinNetwork.MAINNET && !follows
 }
 
 /**
@@ -160,7 +162,8 @@ class NodeSettings(context: Context) {
             rpcPassword = readPassword(),
             shouldRun = prefs.getBoolean(KEY_SHOULD_RUN, false),
             descriptorInput = secrets.read(KEY_DESCRIPTOR_INPUT) ?: "",
-            descriptorNormalized = secrets.read(KEY_DESCRIPTOR_NORMALIZED)
+            descriptorNormalized = secrets.read(KEY_DESCRIPTOR_NORMALIZED),
+            follows = prefs.getBoolean(KEY_FOLLOWS, false)
         )
     }
 
@@ -210,6 +213,8 @@ class NodeSettings(context: Context) {
     }
 
     suspend fun setNetwork(network: BitcoinNetwork) = edit { putString(KEY_NETWORK, network.name) }
+
+    suspend fun setFollows(value: Boolean) = edit { putBoolean(KEY_FOLLOWS, value) }
 
     suspend fun setPruneMb(value: Int) = edit { putInt(KEY_PRUNE, value) }
 
@@ -279,6 +284,7 @@ class NodeSettings(context: Context) {
     companion object {
         const val PREFS = "pocketcore_settings"
         private const val KEY_NETWORK = "network"
+        private const val KEY_FOLLOWS = "follows"
         private const val KEY_PRUNE = "prune_mb"
         private const val KEY_WIFI_ONLY = "wifi_only"
         private const val KEY_CHARGING_ONLY = "charging_only"

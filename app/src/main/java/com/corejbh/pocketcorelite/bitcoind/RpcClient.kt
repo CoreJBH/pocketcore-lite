@@ -268,6 +268,10 @@ class RpcClient(
         search.await()
     }
 
+    /** Hashes all coins the way Core does for its snapshots. */
+    suspend fun coinsHash(): JSONObject =
+        call("gettxoutsetinfo", listOf("hash_serialized_3"), timeoutMs = LONG_TIMEOUT_MS).asObject()
+
     // --- Peer actions ------------------------------------------------------
 
     /** Core 32.1 takes the address first: disconnectnode "host:port". */

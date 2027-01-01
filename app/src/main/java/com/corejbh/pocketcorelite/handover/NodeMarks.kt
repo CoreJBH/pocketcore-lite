@@ -1,0 +1,37 @@
+package com.corejbh.pocketcorelite.handover
+
+import java.io.File
+import java.io.FileOutputStream
+import java.util.Properties
+
+/**
+ * What this phone is doing with a state, beside the files it is about. It is on
+ * the disk before the work begins, so a phone that was switched off in between
+ * goes on with it and never uses a state that was not checked.
+ */
+class NodeMarks(directory: File) {
+    private val file = File(directory, "handover.properties")
+    private val saved = Properties().also { if (file.isFile) file.inputStream().use(it::load) }
+
+    /** The node stands at this height and waits until its state is in the place. */
+    var saving: Long? by Mark("saving", "", String::toLongOrNull)
+    /** Newest height whose state this phone has saved or given up saving. */
+    var savedTo: Long by Mark("saved-to", "0", String::toLong)
+    /** A state for this height is being fetched. */
+    var fetching: Long? by Mark("fetching", "", String::toLongOrNull)
+    /** The node's files came from elsewhere and have not been checked. No network and no use until they are. */
+    var checking: Long? by Mark("checking", "", String::toLongOrNull)
+
+    private inner class Mark<T>(private val name: String, private val empty: String, private val read: (String) -> T) {
+        operator fun getValue(owner: Any?, property: Any?): T = synchronized(saved) { read(saved.getProperty(name, empty)) }
+        operator fun setValue(owner: Any?, property: Any?, value: T) = synchronized(saved) {
+            saved.setProperty(name, value?.toString().orEmpty())
+            val temporary = File(file.path + ".tmp")
+            FileOutputStream(temporary).use {
+                saved.store(it, null)
+                it.fd.sync()
+            }
+            check(temporary.renameTo(file)) { "cannot write $file" }
+        }
+    }
+}

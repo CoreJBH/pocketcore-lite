@@ -2,6 +2,9 @@ package com.corejbh.pocketcorelite.bitcoind
 
 import android.content.Context
 
+/** What is special about one start of the daemon. */
+data class NodeRun(val offline: Boolean = false, val stopAt: Long? = null)
+
 /**
  * Writes the bitcoin.conf used by the bundled daemon.
  *
@@ -32,8 +35,8 @@ object NodeConfig {
     /** Core's value for "only when asked". */
     const val MANUAL_PRUNE = 1
 
-    fun write(context: Context, settings: NodeSettingsState, rpcPort: Int, p2pPort: Int) {
-        NodePaths.confFile(context).writeText(content(settings, rpcPort, p2pPort))
+    fun write(context: Context, settings: NodeSettingsState, rpcPort: Int, p2pPort: Int, run: NodeRun = NodeRun()) {
+        NodePaths.confFile(context).writeText(content(settings, rpcPort, p2pPort, run))
     }
 
     /**
@@ -46,7 +49,7 @@ object NodeConfig {
      * a server that answers 401. A start that reaches here without a pair fails
      * in the caller instead (versionCode 29).
      */
-    fun content(settings: NodeSettingsState, rpcPort: Int, p2pPort: Int): String {
+    fun content(settings: NodeSettingsState, rpcPort: Int, p2pPort: Int, run: NodeRun = NodeRun()): String {
         require(settings.rpcUser.isNotBlank() && settings.rpcPassword.isNotBlank()) {
             "The RPC user and password are empty, so no rpcauth line can be written."
         }
@@ -62,7 +65,7 @@ object NodeConfig {
             // prune=1 deletes a block only when this app asks for it, and the app
             // asks after the block was read back from the archive. Any other
             // value is a size in MB at which Core deletes by itself.
-            appendLine("prune=${if (settings.archives) MANUAL_PRUNE else settings.pruneMb}")
+            appendLine("prune=${if (settings.archives || run.offline) MANUAL_PRUNE else settings.pruneMb}")
             // The sync profile: how much CPU, cache, peer set and mempool the
             // daemon may use on a phone (versionCode 26). `par` is written
             // even for Balanced - Core's own default is one thread per core, up
@@ -101,6 +104,10 @@ object NodeConfig {
             if (settings.torProxy) {
                 appendLine("proxy=${TOR_PROXY}")
             }
+            // A state from another phone is looked at before the node talks to anyone.
+            if (run.offline) appendLine("networkactive=0")
+            // Core ends by itself at this height, so that its state there can be saved.
+            run.stopAt?.let { appendLine("stopatheight=$it") }
             appendLine("uacomment=POCKETCOREARCHIVE")
             appendLine("disablewallet=1")
             appendLine("txindex=0")
