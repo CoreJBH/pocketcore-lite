@@ -19,7 +19,7 @@ data class LiteSettingsState(
 )
 
 /**
- * The two SETTINGS choices that work without a node, kept across restarts.
+ * The two SETTINGS choices that are not about the node, kept across restarts.
  *
  * Reads and writes touch the preference file off the main thread; until the read
  * lands the defaults are in force, which are the private ones.

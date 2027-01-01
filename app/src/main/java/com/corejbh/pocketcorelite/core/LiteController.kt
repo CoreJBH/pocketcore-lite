@@ -44,7 +44,7 @@ data class LiteUiState(
 /**
  * The screen's view of the engine.
  *
- * There is no node in this build, so the engine runs on a sample: four real
+ * This engine is not connected to the node. It runs on a sample: four real
  * blocks (mainnet 0, 170, 100000 and one witness transaction) loaded from
  * assets, stored at sample positions 0..3. Every figure the screens show comes
  * from that archive - its bytes, its frame, its compression ratio - not from a
