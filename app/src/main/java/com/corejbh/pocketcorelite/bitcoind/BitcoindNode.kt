@@ -145,6 +145,7 @@ class BitcoindNode(private val context: Context) {
         // file's start (see [NodePaths.readFromWindow]), and the preserved lines of
         // the run before have to be told apart from this run's by their timestamp.
         bindEvidenceStartedAt = System.currentTimeMillis()
+        boundPort = 0
 
         val args = listOf(
             binary.absolutePath,
@@ -329,7 +330,7 @@ class BitcoindNode(private val context: Context) {
      * [SocketOwner.UNKNOWN] means the question could not be answered - no pid, a
      * /proc entry that cannot be read, a socket table that is missing. Callers
      * that transmit the password treat it as "not proven to be ours" and refuse
-     * (see `NodeController.maySendCredentials`): an unreadable /proc must not
+     * (see `NodeController.listenerProvedOurs`): an unreadable /proc must not
      * become a channel for the credentials.
      *
      * [probe] is the loopback connect used only when the daemon's namespace shows
@@ -365,6 +366,15 @@ class BitcoindNode(private val context: Context) {
     @Volatile private var bindEvidenceStartedAt: Long = 0L
 
     /**
+     * The port this start's daemon was seen to hold. It keeps it for as long as it
+     * lives, while the line that shows it can leave the part of debug.log that is
+     * read: Core shortens the file when it starts, and a sync makes it long again.
+     * Without this a healthy daemon was taken for a stranger when it was to stop, and
+     * was killed before it had written its coins.
+     */
+    @Volatile private var boundPort = 0
+
+    /**
      * The verdict when /proc could not answer ([SocketOwner.UNKNOWN]).
      *
      * On Android 10 and above SELinux refuses `/proc/<pid>/net/tcp` to every
@@ -381,7 +391,9 @@ class BitcoindNode(private val context: Context) {
      */
     private fun fallbackOwner(rpcPort: Int, probe: (Int) -> Boolean): SocketOwner {
         val log = bindEvidenceLog
-        val confirmed = if (log == null) {
+        val confirmed = if (boundPort == rpcPort) {
+            true
+        } else if (log == null) {
             false
         } else {
             val window = NodePaths.readFromWindow(log, bindEvidenceOffset)
@@ -396,6 +408,7 @@ class BitcoindNode(private val context: Context) {
                 sinceMillis = if (window.fromStartAfterShrink) bindEvidenceStartedAt else null
             )
         }
+        if (confirmed) boundPort = rpcPort
         return ListenerFallback.owner(
             alive = isAlive(),
             portOpen = probe(rpcPort),

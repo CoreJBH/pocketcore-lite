@@ -1182,35 +1182,13 @@ object NodeController {
     }
 
     /**
-     * True when the RPC credentials may be sent to [port] on behalf of [pid].
-     *
-     * Fail-closed: only a listening socket the daemon of this app itself holds
-     * ([SocketOwner.OURS]) receives the credentials. Everything else is refused,
-     * including [SocketOwner.UNKNOWN] - a port whose owner the /proc check and
-     * the debug.log fallback ([ListenerFallback]) together could not establish.
-     * An earlier build treated UNKNOWN as "probably ours"; that turned an
-     * unreadable /proc into a channel for the password.
-     *
-     * A refusal is followed by killing this app's stray daemons, so the node is
-     * not left retrying against a socket it cannot account for: the next start
-     * finds the endpoint free and generates a fresh credential pair.
-     */
-    private fun maySendCredentials(port: Int, pid: Int?): Boolean {
-        if (listenerProvedOurs(port, pid)) return true
-        Log.w(TAG, "Not sending RPC credentials to port $port: its listener is not proven to be this node.")
-        node.killStrayProcesses()
-        return false
-    }
-
-    /**
      * True when the listening socket on [port] is proved to belong to the
      * daemon [pid] - by the /proc socket table where it can be read, by the
      * daemon's own debug.log where it cannot ([BitcoindNode.listenerOwner]).
      *
-     * This is the proof the stop path above starts from; unlike
-     * [maySendCredentials] a refusal here has no side effect, because the
-     * Android 10+ caller still has the orphan's own files to try
-     * ([stopOrphanDaemon]).
+     * Fail-closed: a port whose owner cannot be established is refused the
+     * credentials. A refusal has no side effect here. Whoever wanted to stop the
+     * daemon sends it a signal instead, which needs no password.
      */
     private fun listenerProvedOurs(port: Int, pid: Int?): Boolean =
         credentialsAllowed(node.listenerOwner(port, pid))
@@ -1665,7 +1643,7 @@ object NodeController {
                     // The owner of the port could not be established, even with
                     // the fallback (no PID, or no bind evidence in this start's
                     // log), so the credentials are withheld here too (the same
-                    // fail-closed rule as [maySendCredentials]). A daemon that
+                    // fail-closed rule as [listenerProvedOurs]). A daemon that
                     // just started can take a moment to show its /proc entry, so
                     // the poll loop simply asks again; past the startup grace a
                     // port that stays unaccounted for is reported instead of used.
@@ -1886,7 +1864,8 @@ object NodeController {
                 // from the coins it wrote last.
                 val ranWell = System.currentTimeMillis() - startedAt > RAN_WELL_MS
                 if (ranWell) restarts = 0
-                val restart = !portProblem && (ranWell || restarts > 0) && restarts < MOST_RESTARTS
+                val worked = ranWell || _state.value.status == NodeStatus.RUNNING
+                val restart = !portProblem && (worked || restarts > 0) && restarts < MOST_RESTARTS
                 val retry = (!autoRetried && portProblem && settings.state.value.shouldRun) || restart
                 if (retry) {
                     if (restart) restarts++ else autoRetried = true
@@ -1954,17 +1933,18 @@ object NodeController {
         // A stop request is Basic Auth: it goes out only when the daemon is the
         // one listening on the port. If the endpoint changed hands, the process
         // is terminated without handing anyone the password.
-        val maySend = client != null && maySendCredentials(client.port, node.pid())
+        val maySend = client != null && listenerProvedOurs(client.port, node.pid())
         if (graceful && maySend) {
             runCatching { client.stop() }
             // It writes its coins before it exits, and a phone's flash needs its time
             // for that. Ending it earlier loses no block, but repeats work.
             if (!node.awaitExit(EXIT_WAIT_SECONDS)) node.destroy()
         } else {
-            // Either a hard stop was asked for, or the endpoint is not proven to
-            // be this node's. Nothing is told the password: the process is ended
-            // here, and [maySendCredentials] has already cleared any stray daemon
-            // of this app so the next start finds a clean port.
+            // The endpoint is not proven to be this node's, so nothing is told the
+            // password. A signal needs none, and Core ends in good order on it too:
+            // it writes its coins, so nothing has to be validated twice.
+            if (graceful) node.terminateGracefully(node.ownDaemonPids(), EXIT_WAIT_SECONDS)
+            node.killStrayProcesses()
             node.destroy()
         }
         rpc = null

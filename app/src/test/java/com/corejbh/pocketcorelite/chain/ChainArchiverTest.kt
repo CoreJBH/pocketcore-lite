@@ -45,7 +45,8 @@ class ChainArchiverTest {
         }
     }
 
-    private val core by lazy { FakeCore(File(folder.root, "core"), chain) }
+    private var fileBytes = 60_000
+    private val core by lazy { FakeCore(File(folder.root, "core"), chain, fileBytes) }
     private val place by lazy { Place(FolderStore(File(folder.root, "place"))) }
 
     private fun archiver(plan: ArchiverPlan = this.plan) = File(folder.root, "phone").let { phone ->
@@ -233,6 +234,36 @@ class ChainArchiverTest {
             assertTrue(archiver.archive.nextHeight > archived)
             check(archiver.archive.nextHeight)
         }
+    }
+
+    /** Killed before it had written its list of blocks, Core writes over its own files. The old ones behind must not hide the new ones. */
+    @Test
+    fun filesThatAreWrittenOverAreReadAgain() {
+        fileBytes = 10_000_000
+        core.connect(150)
+        var archiver = archiver()
+        drive(archiver)
+        archiver.close()
+        core.startOverInPlace()
+        core.connect(40)
+        core.startOverInPlace()
+        archiver = archiver()
+        archiver.work()
+        core.connect(chain.size - 1L)
+        repeat(40) {
+            try {
+                archiver.work()
+                archiver.send()
+            } catch (_: IOException) {
+                // As the runner does after a failure.
+                archiver.close()
+                archiver = archiver()
+            }
+        }
+        assertTrue("stopped at ${archiver.archive.nextHeight}", archiver.archive.nextHeight > chain.size - 16 - 64)
+        archiver.send(all = true)
+        check(archiver.archive.nextHeight)
+        archiver.close()
     }
 
     private companion object {

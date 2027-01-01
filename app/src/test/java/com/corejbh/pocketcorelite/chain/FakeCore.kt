@@ -58,7 +58,9 @@ class FakeCore(private val directory: File, private val chain: List<Block>, priv
     private fun store(height: Long) {
         val block = chain[height.toInt()]
         val bytes = block.serialize()
-        if (blocks(file).length() + bytes.size > fileBytes) file++
+        if (end(blocks(file)) + bytes.size > fileBytes) file++
+        if (late) append(blocks(file), record(ByteArray(300 + 33 * ++starts) { 1 }))
+        late = false
         append(blocks(file), record(bytes))
         if (height > 0) {
             val undo = undoOf(block)
@@ -74,10 +76,32 @@ class FakeCore(private val directory: File, private val chain: List<Block>, priv
     private fun record(bytes: ByteArray) = CoreBlockFiles.MAINNET + ByteArray(4) { (bytes.size ushr (8 * it)).toByte() } + bytes
 
     private fun append(file: File, bytes: ByteArray) = RandomAccessFile(file, "rw").use {
-        val at = it.length()
+        val at = end(file)
+        ends[file.name] = at + bytes.size
         it.seek(at)
         it.write(ByteArray(bytes.size) { i -> (bytes[i].toInt() xor key[((at + i) and 7).toInt()].toInt()).toByte() })
     }
+
+    private val ends = HashMap<String, Long>()
+    private fun end(file: File) = ends[file.name] ?: 0L
+
+    /**
+     * It was killed before it had written anything but the blocks: it begins at the
+     * first one and writes over its files. The blocks arrive in another order now.
+     */
+    fun startOverInPlace() {
+        ends.clear()
+        heights.clear()
+        highest.clear()
+        file = 0
+        tip = -1
+        coins = -1
+        connect(0)
+        late = true
+    }
+
+    private var late = false
+    private var starts = 0
 
     private fun undoOf(block: Block): ByteArray {
         val out = ByteArrayOutputStream()
@@ -166,6 +190,7 @@ class FakeCore(private val directory: File, private val chain: List<Block>, priv
     /** Somebody deletes Core's data. */
     fun startOver() {
         directory.listFiles()!!.filter { it.name != "xor.dat" }.forEach { it.delete() }
+        ends.clear()
         highest.clear()
         heights.clear()
         file = 0

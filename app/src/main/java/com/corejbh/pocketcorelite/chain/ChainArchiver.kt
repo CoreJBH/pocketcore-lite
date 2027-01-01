@@ -196,11 +196,41 @@ class ChainArchiver(
         while (tight && use().let { it.first + it.second } + plan.spareBytes > plan.limitBytes && archive.dropOldestCopy()) continue
         val waiting = archive.waitingBytes
         var moved = 0
-        if (waiting < plan.mostWaitingBytes) moved = archiveUpTo(tip - keep, keepGoing)
+        if (waiting < plan.mostWaitingBytes) {
+            moved = archiveUpTo(tip - keep, keepGoing)
+            lookAgain(moved, tip - keep)
+        }
+        // Core writes its coins once an hour at most. Android can end it at any moment, and it would
+        // then validate everything since a second time.
+        if (tip > coinsWritten && System.nanoTime() - coinsWrittenAt > COINS_NANOS && core.writeCoins()) {
+            mark(tip)
+            coinsWrittenAt = System.nanoTime()
+        }
         prune(tip, keep, tight)
         regulate(tip, tight)
         return moved > 0
     }
+
+    /**
+     * A Core that was killed early starts again at the first block and writes over its
+     * files. What was learned from them before is wrong then, and the search can have
+     * gone past the place where new blocks arrive. Blocks that Core has validated and
+     * that are still not found are the sign of it.
+     */
+    private fun lookAgain(moved: Int, oldest: Long) {
+        if (moved > 0) {
+            missed = 0
+            patience = 3
+        } else if (oldest - archive.nextHeight + 1 >= LeanFrame.MAX_BLOCKS && ++missed >= patience) {
+            blocks.forget()
+            missed = 0
+            patience = minOf(patience * 2, 100)
+        }
+    }
+
+    private var missed = 0
+    private var patience = 3
+    private var coinsWrittenAt = System.nanoTime()
 
     private fun archiveUpTo(oldest: Long, keepGoing: () -> Boolean): Int {
         var moved = 0
@@ -509,6 +539,7 @@ class ChainArchiver(
 
     private companion object {
         /** After this long a round ends, so that the limit is looked at in between. */
+        const val COINS_NANOS = 10 * 60_000_000_000L
         const val ROUND_NANOS = 20_000_000_000L
         /** Blocks as they came, at most, before no more are asked for. */
         const val MOST_RAW = 2_500_000_000L
