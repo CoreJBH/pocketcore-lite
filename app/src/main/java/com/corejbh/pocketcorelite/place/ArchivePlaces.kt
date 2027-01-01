@@ -293,7 +293,7 @@ object ArchivePlaces {
         _state.update { it.copy(history = history, limitBytes = limit) }
     }
 
-    private const val SAMPLE = "blocks/mainnet-first-1000.bin.gz"
+    private const val SAMPLE = "blocks/mainnet-first-1000.packed"
 }
 
 /** Sizes as Android's own settings show them, in steps of 1,000, so that a limit of 10 GB reads as 10 GB. */
