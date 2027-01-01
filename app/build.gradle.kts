@@ -29,7 +29,7 @@ android {
         applicationId = "com.corejbh.pocketcorelite"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         buildConfigField("String", "BITCOIND_SHA256", "\"$bitcoindSha256\"")
         ndk {
             // The daemon is one aarch64 program.
@@ -38,7 +38,7 @@ android {
         externalNativeBuild {
             cmake { targets += "archivekeys" }
         }
-        versionName = "0.2.1-prototype"
+        versionName = "0.3.0-prototype"
     }
 
     buildTypes {
