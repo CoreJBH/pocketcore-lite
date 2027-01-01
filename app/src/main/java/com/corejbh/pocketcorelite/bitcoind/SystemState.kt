@@ -17,15 +17,22 @@ object SystemState {
         return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
     }
 
+    /**
+     * Whether the phone is at a charger.
+     *
+     * Not whether the battery is being filled: a phone that protects its battery
+     * stops filling it at 80 percent, and the node may go on then.
+     */
     fun isCharging(context: Context): Boolean {
         val intent: Intent? = context.registerReceiver(
             null,
             IntentFilter(Intent.ACTION_BATTERY_CHANGED)
         )
-        val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        return status == BatteryManager.BATTERY_STATUS_CHARGING ||
-            status == BatteryManager.BATTERY_STATUS_FULL
+        return intent != null && plugged(intent)
     }
+
+    /** Reads Android's battery report. */
+    fun plugged(report: Intent): Boolean = report.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
 
     fun networkLabel(context: Context): String {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return "Offline"

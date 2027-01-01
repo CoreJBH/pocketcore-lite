@@ -39,7 +39,14 @@ class NodeService : Service() {
     private var foregroundStarted = false
 
     private val powerReceiver = object : BroadcastReceiver() {
+        private var plugged: Boolean? = null
+
+        // The report itself and not Android's "power disconnected": that one comes
+        // first, while the last report still says that the phone is at a charger.
         override fun onReceive(context: Context?, intent: Intent?) {
+            val now = intent?.let(SystemState::plugged) ?: return
+            if (now == plugged) return
+            plugged = now
             NodeController.onEnvironmentChanged()
         }
     }
@@ -262,8 +269,7 @@ class NodeService : Service() {
 
     private fun registerReceivers() {
         val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_POWER_CONNECTED)
-            addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
         }
         androidx.core.content.ContextCompat.registerReceiver(
             this,
