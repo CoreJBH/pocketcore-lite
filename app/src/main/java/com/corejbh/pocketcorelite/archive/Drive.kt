@@ -7,6 +7,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Properties
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+import kotlin.random.Random
 
 /** Header names are in lower case. */
 class HttpReply(val code: Int, val headers: Map<String, String>, val body: ByteArray)
@@ -53,6 +61,43 @@ interface DriveAccess {
     fun renew(refused: String): String
 }
 
+/** Lets a limited number of requests through at a time: half as many after a complaint, and one more after every twenty good ones. */
+private class Lanes(private val most: Int) {
+    private val lock = ReentrantLock()
+    private val free = lock.newCondition()
+    private var limit = most
+    private var busy = 0
+    private var good = 0
+
+    fun <T> use(block: () -> T): T {
+        lock.withLock {
+            while (busy >= limit) free.await()
+            busy++
+        }
+        try {
+            return block()
+        } finally {
+            lock.withLock {
+                busy--
+                free.signalAll()
+            }
+        }
+    }
+
+    fun fewer() = lock.withLock {
+        limit = maxOf(1, limit / 2)
+        good = 0
+    }
+
+    fun worked() = lock.withLock {
+        if (limit < most && ++good >= 20) {
+            limit++
+            good = 0
+            free.signalAll()
+        }
+    }
+}
+
 private inline fun <T> online(block: () -> T): T = try {
     block()
 } catch (error: PlaceException) {
@@ -66,13 +111,16 @@ private inline fun <T> online(block: () -> T): T = try {
  *
  * Uploads use Drive's resumable protocol. The address of an unfinished upload is
  * kept in [sessions], so an upload goes on after the app was closed.
+ *
+ * Reads do not hold the lock while they wait for Drive, and [readAll] sends up to
+ * [LANES] of them at once. When Drive asks for patience, fewer are sent for a while.
  */
 class DriveStore(
     private val http: Http,
     private val access: DriveAccess,
     private val folder: String,
     private val sessions: File,
-    private val pause: (Long) -> Unit = Thread::sleep,
+    private val pause: (Long) -> Unit = { Thread.sleep(it + Random.nextLong(it / 4 + 1)) },
     private val api: String = "https://www.googleapis.com"
 ) : ManagedStore {
     private class Remote(val ids: List<String>, val size: Long)
@@ -84,30 +132,61 @@ class DriveStore(
     private var room: Long? = null
     private var roomAt = 0L
 
+    private val lanes = Lanes(LANES)
+    private val readers = ThreadPoolExecutor(LANES, LANES, 10, TimeUnit.SECONDS, LinkedBlockingQueue()) { task ->
+        Thread(task, "drive-read").apply { isDaemon = true }
+    }.apply { allowCoreThreadTimeOut(true) }
+    private val tokenLock = Any()
+    private var token: String? = null
+    private var tokenAt = 0L
+
     private fun encode(text: String) = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 
     /** One request with a valid permission, tried again when Google asks for patience. */
     private fun call(method: String, url: String, headers: Map<String, String> = emptyMap(), body: ByteArray? = null): HttpReply {
-        var token = access.token()
+        var token = token()
         var renewed = false
         var waits = 0
         while (true) {
-            val reply = online { http.send(method, url, headers + ("Authorization" to "Bearer $token"), body) }
+            val reply = lanes.use { online { http.send(method, url, headers + ("Authorization" to "Bearer $token"), body) } }
             val reason = if (reply.code == 403) reason(reply) else null
             when {
                 reply.code == 401 && !renewed -> {
                     renewed = true
-                    token = access.renew(token)
+                    token = renew(token)
                 }
                 reply.code == 401 -> throw PlaceException(PlaceProblem.SIGN_IN, CONNECT_AGAIN)
                 reason == "storageQuotaExceeded" -> throw PlaceException(PlaceProblem.FULL, "Google Drive is full")
                 reply.code == 429 || reply.code >= 500 || reason in BUSY -> {
                     if (waits == 4) throw PlaceException(PlaceProblem.OFFLINE, "Google Drive is busy, try again later")
-                    pause(1000L shl waits++)
+                    lanes.fewer()
+                    val asked = reply.headers["retry-after"]?.toLongOrNull()?.coerceIn(0, 60) ?: 0
+                    pause(maxOf(1000L shl waits++, asked * 1000))
                 }
-                else -> return reply
+                else -> {
+                    lanes.worked()
+                    return reply
+                }
             }
         }
+    }
+
+    /** Asking Google's services for the permission takes time as well, so the answer is used for a few minutes. */
+    private fun token(): String = synchronized(tokenLock) {
+        token?.takeIf { System.nanoTime() - tokenAt < 300_000_000_000 } ?: access.token().also(::keep)
+    }
+
+    /** Several requests can be refused for the same permission; only the first of them has to get a new one. */
+    private fun renew(refused: String): String = synchronized(tokenLock) {
+        token?.takeIf { it != refused } ?: run {
+            token = null
+            access.renew(refused).also(::keep)
+        }
+    }
+
+    private fun keep(value: String) {
+        token = value
+        tokenAt = System.nanoTime()
     }
 
     private fun reason(reply: HttpReply): String? {
@@ -115,6 +194,7 @@ class DriveStore(
         return ((error["errors"] as? List<*>)?.firstOrNull() as? Map<*, *>)?.get("reason") as? String
     }
 
+    @Synchronized
     private fun refused(reply: HttpReply, what: String): IOException {
         index = null
         folderId = null
@@ -228,12 +308,34 @@ class DriveStore(
     }
 
     @Synchronized
-    override fun read(name: String, offset: Long, length: Int): ByteArray {
+    private fun idOf(name: String): String {
         requireObjectName(name)
-        if (length == 0) return ByteArray(0)
         val remote = index()[name] ?: throw PlaceException(PlaceProblem.INCOMPLETE, "$name is not in Google Drive").also { index = null }
+        return remote.ids[0]
+    }
+
+    override fun read(name: String, offset: Long, length: Int): ByteArray =
+        if (length == 0) ByteArray(0) else download(idOf(name), name, offset, length)
+
+    override fun readAll(parts: List<ObjectStore.Part>): List<ByteArray> {
+        if (parts.size < 2) return parts.map { read(it.name, it.offset, it.length) }
+        val ids = parts.map { idOf(it.name) }
+        val running = parts.mapIndexed { index, part ->
+            readers.submit(Callable { if (part.length == 0) ByteArray(0) else download(ids[index], part.name, part.offset, part.length) })
+        }
+        try {
+            return running.map { it.get() }
+        } catch (error: ExecutionException) {
+            throw error.cause ?: error
+        } finally {
+            // After a failure nobody waits for the rest.
+            running.forEach { it.cancel(true) }
+        }
+    }
+
+    private fun download(id: String, name: String, offset: Long, length: Int): ByteArray {
         val reply = call(
-            "GET", "$api/drive/v3/files/${encode(remote.ids[0])}?alt=media",
+            "GET", "$api/drive/v3/files/${encode(id)}?alt=media",
             // Without "identity" the platform may ask for a compressed answer, which a range does not fit.
             mapOf("Range" to "bytes=$offset-${offset + length - 1}", "Accept-Encoding" to "identity")
         )
@@ -286,6 +388,7 @@ class DriveStore(
         const val CONNECT_AGAIN = "Google Drive has to be connected again"
         private const val FOLDER_TYPE = "application/vnd.google-apps.folder"
         private const val UNIT = 256 shl 10
+        private const val LANES = 8
         private val JSON = mapOf("Content-Type" to "application/json; charset=UTF-8")
         private val BUSY = setOf("rateLimitExceeded", "userRateLimitExceeded", "backendError")
     }

@@ -15,6 +15,9 @@ import java.io.RandomAccessFile
  * drive maps [uploaded] and [upload] to the drive's resumable upload.
  */
 interface ObjectStore {
+    /** Part of a finished object. */
+    class Part(val name: String, val offset: Long, val length: Int)
+
     /** How many bytes of an unfinished or finished object have safely arrived; 0 when there is none. */
     fun uploaded(name: String): Long
 
@@ -23,6 +26,13 @@ interface ObjectStore {
 
     /** Reads part of a finished object. */
     fun read(name: String, offset: Long, length: Int): ByteArray
+
+    /**
+     * Reads several parts, in the order they are given. Where every request is a
+     * trip, a store asks for them at the same time. A store that passes calls on to
+     * another one has to pass this one on as well.
+     */
+    fun readAll(parts: List<Part>): List<ByteArray> = parts.map { read(it.name, it.offset, it.length) }
 
     /** Throws away an upload that went wrong, so that it starts again. Used only while the phone has the data. */
     fun discard(name: String) {}
