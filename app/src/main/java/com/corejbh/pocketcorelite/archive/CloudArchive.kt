@@ -252,7 +252,53 @@ class CloudArchive(
             if (!sent) break
             done++
         }
+        uploadList(all)
         return done
+    }
+
+    // ------------------------------------------------------------ the list of packs
+
+    private val listedFile = File(directory, "packs.listed")
+
+    /**
+     * Puts a copy of the catalog into the store, a part at a time. The packs alone
+     * do not say where a block is, so without this a lost phone would take the
+     * archive with it. Each part covers the packs since the last one and is, like
+     * them, written once and read back.
+     */
+    private fun uploadList(all: Boolean) {
+        val first = if (listedFile.isFile) listedFile.readText().trim().toInt() else 0
+        val end = uploadedPacks
+        if (end - first < (if (all) 1 else LISTED_PACKS)) return
+        val bytes = synchronized(this) { ArchiveList.encode(first, end, entries.indices.filter { entries[it].pack in first until end }.map(::record)) }
+        val name = ArchiveList.name(first)
+        for (attempt in 0..1) {
+            send(store, name, bytes.size.toLong()) { bytes.copyOfRange(it.toInt(), bytes.size) }
+            if (store.read(name, 0, bytes.size).contentEquals(bytes)) break
+            // For instance one of another phone, or of this archive before it was moved.
+            store.discard(name)
+            if (attempt == 1) throw PlaceException(PlaceProblem.DAMAGED, "$name came back different from the store")
+        }
+        keepListed(end)
+    }
+
+    private fun keepListed(packs: Int) {
+        val temporary = File(directory, "packs.listed.tmp")
+        FileOutputStream(temporary).use {
+            it.write(packs.toString().toByteArray())
+            it.fd.sync()
+        }
+        check(temporary.renameTo(listedFile)) { "cannot record the upload" }
+    }
+
+    /** The archive has another place now. The next upload puts the whole list there. */
+    fun listAgain() = keepListed(0)
+
+    private fun record(index: Int): ByteArray = ByteArray(RECORD).also { bytes ->
+        RandomAccessFile(catalogFile, "r").use {
+            it.seek(index * RECORD.toLong())
+            it.readFully(bytes)
+        }
     }
 
     /** Sends one pack and reads it back. New frames can be added meanwhile, because a sealed pack does not change any more. */
@@ -596,6 +642,8 @@ class CloudArchive(
         const val LEAF = 32 shl 10
         private const val HASH = 32
         private const val RECORD = 7 * 4 + 3 * 8 + HASH
+        /** A part of the list goes to the store after this many packs, about half a gigabyte. */
+        private const val LISTED_PACKS = 8
         private const val CACHED_FRAMES = 16
         private const val HASHES = -1
 

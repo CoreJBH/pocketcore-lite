@@ -1,5 +1,7 @@
 package com.corejbh.pocketcorelite.chain
 
+import com.corejbh.pocketcorelite.archive.ArchiveFormatException
+import com.corejbh.pocketcorelite.archive.ArchiveList
 import com.corejbh.pocketcorelite.archive.ArchiveReplay
 import com.corejbh.pocketcorelite.archive.CloudArchive
 import com.corejbh.pocketcorelite.archive.FolderStore
@@ -14,6 +16,7 @@ import java.util.Random
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -151,6 +154,26 @@ class ChainArchiverTest {
             }
             check(archiver.archive.nextHeight)
         }
+    }
+
+    /** A new phone finds in the place where every block is, so losing this one does not lose the archive. */
+    @Test
+    fun theListOfPacksIsInThePlaceToo() {
+        archiver().use { archiver ->
+            for (height in 50L until chain.size step 50) {
+                core.connect(height)
+                drive(archiver)
+            }
+            archiver.send(all = true)
+        }
+        val parts = File(folder.root, "place").listFiles()!!.filter { it.name.startsWith("list-") }.sortedBy { it.name }.map { ArchiveList.decode(it.readBytes()) }
+        assertTrue(parts.size > 1)
+        assertEquals(0, parts.first().first)
+        parts.zipWithNext { a, b -> assertEquals(a.end, b.first) }
+        val catalog = File(folder.root, "phone/archive/frames.catalog").readBytes()
+        assertArrayEquals(catalog, parts.flatMap { it.records }.fold(ByteArray(0)) { all, record -> all + record })
+        val damaged = File(folder.root, "place/" + ArchiveList.name(0)).readBytes().also { it[40]++ }
+        assertThrows(ArchiveFormatException::class.java) { ArchiveList.decode(damaged) }
     }
 
     /** "A month": the newest blocks can be read with the place out of reach, until the room is needed. */

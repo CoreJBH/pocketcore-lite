@@ -243,7 +243,7 @@ class ArchiveVault(
                 complete && !reachable(packs) -> {
                     archive.verifyPack(packs.first().number, store)
                     archive.verifyPack(packs.last().number, store)
-                    use(place)
+                    use(place).also { archive.listAgain() }
                 }
                 !reachable(packs) -> throw PlaceException(
                     PlaceProblem.INCOMPLETE,
@@ -287,7 +287,7 @@ class ArchiveVault(
         val to = open(place)
         if (same(to, from)) {
             // Copying would do nothing, and clearing the old place later would delete the only copy.
-            archive.still { use(place) }
+            archive.still { use(place).also { archive.listAgain() } }
             return true
         }
         val first = archive.uploadedPacks()
@@ -301,7 +301,11 @@ class ArchiveVault(
             if (done == packs.size) {
                 // New blocks may have been uploaded to the old place meanwhile.
                 val finished = archive.still {
-                    (archive.uploadedPackCount == done).also { if (it) leave(place) }
+                    (archive.uploadedPackCount == done).also {
+                        if (!it) return@also
+                        leave(place)
+                        archive.listAgain()
+                    }
                 }
                 if (finished) return true
                 continue
@@ -368,6 +372,7 @@ class ArchiveVault(
             old.delete(name)
             freed += size
         }
+        old.objects().keys.filter { it.startsWith("list-") }.forEach(old::delete)
         old.removeIfEmpty()
         save(previous = previous - place)
         return freed
