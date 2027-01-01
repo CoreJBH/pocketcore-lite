@@ -50,7 +50,7 @@ files alone are therefore not a backup.
 | | Usually | At most |
 |---|---|---|
 | A week, in Bitcoin's own format | 8.6 GB | 10 GB, by archiving a few blocks early |
-| A month: the newest two days as they came, the rest as copies of archive files | 11.8 GB | 13.4 GB |
+| A month: the newest two days as they came, the rest as copies of archive files | 11.7 GB | 13.3 GB |
 
 These are estimates for today's chain, from the measurements in
 [lean-archive.md](lean-archive.md). A copied block takes 1.1 MB instead of 0.6 MB,
