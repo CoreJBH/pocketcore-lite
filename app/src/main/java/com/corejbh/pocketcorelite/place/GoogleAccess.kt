@@ -12,6 +12,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
@@ -79,8 +80,8 @@ internal class GoogleAccess(private val context: Context, private val account: S
             "Google did not give access. If its page said that the app is being tested, only accounts on its list of testers can use it for now",
             error
         )
-        CommonStatusCodes.API_NOT_CONNECTED, CommonStatusCodes.SERVICE_MISSING, CommonStatusCodes.SERVICE_DISABLED,
-        CommonStatusCodes.SERVICE_VERSION_UPDATE_REQUIRED ->
+        CommonStatusCodes.API_NOT_CONNECTED, ConnectionResult.SERVICE_MISSING, ConnectionResult.SERVICE_DISABLED,
+        ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED ->
             PlaceException(PlaceProblem.UNSUITABLE, "Google Play services are missing or too old on this phone", error)
         else -> PlaceException(
             PlaceProblem.SIGN_IN,
