@@ -1,0 +1,362 @@
+
+Performing Streamed Install
+Success
+['PocketCore Archive', 'Mainnet full node', 'STOPPED', 'BLOCK HEIGHT', 'IDLE', '—', 'No chain data yet', '0.00%', 'waiting', '25.0 °C', 'ELECTRUM :50001', 'ESPLORA :3000', 'GUARD', 'Normal', 'ENABLED', 'START', 'STOP', 'LIVE NODE PULSE', 'P2P THROUGHPUT', 'IN', '0.0 KB/s', '  ·  ', 'OUT', '0.0 KB/s', 'TX RATE', '0.0 TX/s', 'Start the node to see live traffic.', 'PEERS (0)', 'OFFLINE FLAGS', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+['BACK', 'Archive location', 'Where PocketCore Archive keeps the full history', 'ARCHIVE', 'NOT CHOSEN', 'Kept in', 'not chosen yet', 'Archive files there', '0, 0 B', 'Free there', 'unknown', 'Whole history needs', 'about 334 GB (estimate)', 'Choose a place first. START on the NODE tab then begins at the first block.', 'LOOK AGAIN', 'TEST', 'TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.', 'CHOOSE A PLACE', 'Google Drive', "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.", 'USE GOOGLE DRIVE', 'Folder or USB disk', 'A folder on this phone, a card, or a disk at the USB port. Android asks which one.', 'PICK A FOLDER']
+   OK   START without a place asks for one
+['BACK', 'Archive location', 'Where PocketCore Archive keeps the full history', 'ARCHIVE', 'BUSY', 'Kept in', 'not chosen yet', 'Archive files there', '0, 0 B', 'Free there', 'unknown', 'Whole history needs', 'about 334 GB (estimate)', 'Testing the place...', 'Choose a place first. START on the NODE tab then begins at the first block.', 'LOOK AGAIN', 'TEST', 'TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.', 'CHOOSE A PLACE', 'Google Drive', "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.", 'USE GOOGLE DRIVE', 'Folder or USB disk', 'A folder on this phone, a card, or a disk at the USB port. Android asks which one.']
+['PocketCore Archive', 'Mainnet full node', 'SYNCING', 'BLOCK HEIGHT', 'IBD', '0', 'of 0 headers · 1 peers', '0.00%', 'verifying blocks', '293 B', '25.0 °C', 'ELECTRUM :50001', 'ESPLORA :3000', 'GUARD', 'Normal', 'ENABLED', 'START', 'STOP', 'LIVE NODE PULSE', 'P2P THROUGHPUT', 'IN', '263.6 KB/s', '  ·  ', 'OUT', '0.2 KB/s', 'TX RATE', '0.0 TX/s', '<>', 'PONG 84.39.77.43 · 2362ms', '<-', 'PING 84.39.77.43', '->', 'PING 84.39.77.43', 'OK', 'BLOCK 0000..e26f · h 0', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+[   140s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   150s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   161s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   171s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   182s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   192s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   203s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   213s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   224s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   234s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   245s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   255s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   266s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   276s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   287s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   298s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   308s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   319s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   329s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   340s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   350s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   361s] first blocks tip 0 archived 0 app 2619 core 2991 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   371s] first blocks tip 0 archived 0 app 2619 core 2991 use 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   381s] first blocks tip 0 archived 0 app 2619 core 2991 use 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   392s] first blocks tip 5094 archived 448 app 2619 core 2991 use 21M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 2.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 28K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   392s] some blocks tip 5094 archived 640 app 2619 core 2991 use 21M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 2.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 28K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   403s] some blocks tip 16799 archived 3584 app 2619 core 2991 use 27M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 15M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 68K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   431s] STOP while running took 2.7
+    2027-01-01T20:42:24Z [warning] tor: Initiating connection to Tor control port 127.0.0.1:9051 failed
+[   449s] STOP 0s after the start took 4.1
+    2027-01-01T20:42:45Z [net] pcp: Retrying (2)
+[   469s] STOP 0.3s after the start took 3.4
+    2027-01-01T20:43:07Z [net] pcp: Retrying (1)
+[   490s] STOP 0.7s after the start took 2.1
+    2027-01-01T20:43:30Z [net] connection attempt to 217.248.38.49:8333 timed out
+[   512s] STOP 1.2s after the start took 1.4
+    2027-01-01T20:43:55Z [net] sending getdata (37 bytes) peer=3
+[   536s] STOP 2s after the start took 1.1
+    2027-01-01T20:44:17Z [net] received block 000000001ae6073697da71315253e8fd1d1257e673f6a158cbc850cb3aaf22f8 peer=0
+[   561s] STOP 4s after the start took 3.2
+TEXTS SYNC
+    Sync
+    Initial block download and the archive
+    CHAIN STATES
+    1 STATE
+    Validated chainstate
+    0.00%
+    54,721 blocks
+    0.00%
+      ·  54,705 / 982,665 blocks
+    ARCHIVE
+    WORKING
+    Each block that Bitcoin Core has validated here is compressed, rebuilt from the compressed form and compared, then brought to the archive's place. It leaves the phone after it was read back from there. Signatures are kept. Pictures and texts that were put into blocks are cut out.
+    ARCHIVED
+    27,968
+    blocks
+    IN PLACE
+    0 B
+    read back
+    PHONE
+    976 MB
+    of 10.0 GB
+    0 of 982,665 blocks are in their place
+    Place
+    Phone storage / Bitcoin
+    Validated here
+    54,705
+    Waiting to be sent
+    3.5 MB
+    Blocks as they came
+    6.3 MB
+    In the archive
+    3.5 MB (56%)
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    33,216
+    58,786
+    4.2 MB
+    7.5 MB
+    4.2 MB (56%)
+    Bitcoin Core on the phone
+    168 MB
+    ARCHIVE LOCATION
+    ASSUMEUTXO SNAPSHOT
+    NOT YET
+    Reach a recent height in minutes instead of downloading every block from genesis. Full validation still runs in the background.
+    CHOOSE .DAT
+    LOAD SNAPSHOT
+    Not in this app: a chain that starts from a snapshot has no older blocks to archive.
+    63,125
+    STORAGE
+    Blocks kept here
+    until they are in the archive
+    Chain data on disk
+    20.8 MB
+    Oldest block on the phone
+    0
+    Every block is validated here. It leaves the phone only after the archive was read back from its place, and the newest week stays as it came.
+    67,332
+    5.2 MB
+    9.3 MB
+    5.2 MB (56%)
+    191 MB
+    24.6 MB
+    72,085
+    5.6 MB
+    10.0 MB
+    5.6 MB (56%)
+    30.0 MB
+    75,067
+    6.4 MB
+    11.3 MB
+    6.4 MB (56%)
+    32.5 MB
+    80,891
+    7.0 MB
+    12.5 MB
+    7.0 MB (56%)
+    36.4 MB
+    86,478
+    8.0 MB
+    14.7 MB
+    8.0 MB (55%)
+    42.1 MB
+    92,104
+    8.2 MB
+    15.1 MB
+    8.2 MB (54%)
+    218 MB
+    49.7 MB
+    97,079
+    8.3 MB
+    15.2 MB
+    8.3 MB (54%)
+    63.7 MB
+    101,877
+    70.9 MB
+    104,219
+    76.0 MB
+    108,736
+    10.5 MB
+    19.6 MB
+    10.5 MB (53%)
+    88.4 MB
+    112,975
+    12.0 MB
+    23.1 MB
+    12.0 MB (52%)
+    280 MB
+    105 MB
+TEXTS SETTINGS
+    Settings
+    Node, wallets, storage and background policy
+    APPEARANCE
+    Dark
+    Light
+    Dark is the black night room; Light is the green daylight room. Both draw the same screens, and the choice is kept across restarts.
+    NETWORK
+    Mainnet
+    Signet
+    Testnet4
+    Mainnet is the real chain. Signet and Testnet4 are public test networks with their own data. Changing the network restarts the node; each chain keeps its own data directory.
+    WATCH-ONLY DESCRIPTOR
+    NO KEYS
+    wpkh(xpub.../0/*)  ·  tr(xpub.../0/*)  ·  xpub / zpub / ypub
+    Accepts public keys (xpub, zpub, ypub) or a full descriptor. Private keys are not supported and are rejected before anything is sent to the node.
+    SCAN UTXO SET
+    LOCAL WALLET SERVERS (127.0.0.1)
+    Two loopback servers a wallet on this phone can connect to. Both answer only while the node runs, and neither leaves the phone.
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    ELECTRUM SERVER
+    NOT YET
+    Serve wallets on this phone
+    BlueWallet, Sparrow and Nunchuk can connect to this node over 127.0.0.1. No key leaves the phone: only public descriptors are served.
+    Off. PocketCore has it, this app does not yet. No port is open.
+    ESPLORA SERVER
+    NOT YET
+    Serve this node over HTTP
+    Wallets that speak Esplora - ldk-node and the lightning wallets built on it - read blocks, transactions and UTXOs from this phone at 127.0.0.1. No key leaves the phone.
+    STORAGE
+    Mainnet goes into the archive. A block leaves the phone only after the archive was read back from its place. How much stays here is set in ARCHIVE LOCATION.
+    Place
+    Phone storage / Bitcoin
+    Blocks in the archive
+    57,152
+    Archive in its place
+    8.4 MB
+    Phone limit
+    10.0 GB
+    ARCHIVE LOCATION
+    Google Drive, a folder, a USB disk or this phone, and how much of the history stays here.
+    Data directory
+    /data/user/0/com.corejbh.pocketcorelite.test/files/node/data
+    Used by Mainnet chain
+    232 MB
+    260 MB
+    bitcoin.conf
+    /data/user/0/com.corejbh.pocketcorelite.test/files/node/bitcoin.conf
+    BACKGROUND POLICY
+    Wi-Fi only
+    Pause the node on mobile data and resume it when Wi-Fi returns.
+    Charging only
+    Run the node only while the phone is plugged in.
+    286 MB
+    Connection
+    Wi-Fi
+    Power
+    Charging
+    Pausing sends a graceful stop RPC so the chain state on disk stays consistent.
+    SYNC PROFILE
+    Eco
+    Balanced
+    Full
+    Four verification threads, a 128 MB cache and 8 peers - the values PocketCore uses. A phone you keep using while it syncs.
+    par=4, dbcache=128, maxconnections=8, maxmempool=50
+    These are bitcoind's own start options, written into bitcoin.conf. A running node restarts to pick them up; a stopped one uses them at its next start. The chain, the peer cache and your descriptor are not touched.
+    THERMAL GUARD
+    Automatic thermal guard
+    Watch the battery temperature and Android's thermal status while the node runs. From 40 °C it syncs in bursts, and from 43 °C it pauses the network until the phone cools to 38 °C. The node keeps running and verifying what it already has.
+    Battery
+    25.0 °C
+    Guard
+    Normal
+    The guard only undoes its own pause. A node you stopped, or a network you switched off yourself, is never turned back on by it.
+    PRIVACY
+    Hide screens from recent apps
+    Mark every screen of this app as sensitive, so Android keeps it out of the recent-apps thumbnail and a screenshot or screen recording of it comes out blank. On by default; turn it off when you want to capture the app.
+    Route through Tor (Orbot)
+    Send peer connections through Orbot's SOCKS5 proxy at 127.0.0.1:9050, so no peer learns this phone's address. PocketCore Archive checks that Orbot is listening before turning this on; the node restarts when it changes.
+    The node's RPC stays on 127.0.0.1 and is never proxied. With Tor on, connecting and downloading blocks run through the proxy and are slower than a direct connection.
+    Tor also turns incoming connections off (listen=0) and stops the node asking public DNS seeds for peers (dnsseed=0), so the phone's address never leaves in the clear. The node then reaches the peers it already knows through the proxy.
+    Core can be narrowed further with onlynet=onion, which keeps Tor hidden-service peers only. PocketCore Archive does not set it: the clearnet-addressed peers the node reaches through the proxy still hide this phone, and onion-only would drop them.
+    DIAGNOSTICS
+    bitcoind writes its detailed startup messages to debug.log. Open it when the node reports an error and you want the exact line Core wrote.
+    VIEW DEBUG LOG
+    Log file
+    /data/user/0/com.corejbh.pocketcorelite.test/files/node/data/debug.log
+    DANGER ZONE
+    Deleting node data removes the chain, the peer cache and the log. The archive, the settings and your descriptor are kept.
+    DELETE NODE DATA
+    ABOUT
+    App
+    PocketCore Archive 0.3.1-prototype
+    Package
+    com.corejbh.pocketcorelite.test
+    bitcoind
+    v32.1.0
+    Binary
+    libbitcoind.so (arm64-v8a)
+    An early version. The node validates every block itself. The app talks to Bitcoin's network, and to Google Drive when you have chosen it as the archive's place.
+    Keys stay in your own wallet. The figures of the archive are measured on this phone.
+    Peer country flags use the free DB-IP country lite database bundled inside this app (CC BY 4.0, https://db-ip.com). No lookup leaves the phone.
+    LICENSES
+TEXTS EXPLORE
+    Explore
+    Blocks and transactions, read from this phone's own node
+    CHAIN STATUS
+    ARCHIVE
+    140,812
+    of 982,665 headers
+    DIFFICULTY
+    0.00 T
+    CHAIN SIZE
+    537 MB
+    VALIDATED
+    140,812
+    BEST BLOCK
+    000000000000069815cf693e71055cae9455c4ddffb2ba5f3b76f7d08ad2e689
+    VIEW LATEST BLOCK
+    BLOCK LOOKUP
+    HEIGHT OR HASH
+    840000  ·  000000000019d668...
+    #0 Genesis
+    #840,000
+    Latest
+    TRANSACTION LOOKUP
+    TXID
+    4a5e1e4baab89f3a...  (64-char txid)
+    0 characters
+    A wallet-free node keeps no transaction index, so confirmed transactions are found through their block. Tap a transaction in a block above to open it here.
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    ➤
+    BROADCAST TRANSACTION
+    020000000001...  (raw signed tx hex)
+    Whitespace, line breaks and a 0x prefix are removed before sending. The transaction must be fully signed.
+    BROADCAST
+TEXTS NODE
+    PocketCore Archive
+    Mainnet full node
+    SYNCING
+    BLOCK HEIGHT
+    IBD
+    140,812
+    of 982,665 headers · 0 peers
+    0.08%
+    verifying blocks
+    537 MB
+    140,809
+    140,810
+    140,811
+    140,812
+    25.0 °C
+    ELECTRUM :50001
+    ESPLORA :3000
+    GUARD
+    Normal
+    ENABLED
+    START
+    STOP
+    New blocks are paused, and the peers with them, until the archive's place can be reached again. It is tried again by itself.
+    LIVE NODE PULSE
+    P2P THROUGHPUT
+    IN
+    0.0 KB/s
+      ·  
+    OUT
+    0.0 KB/s
+    TX RATE
+    0.0 TX/s
+    OK
+    BLOCK 0000..e689 · h 140812
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+[   812s] WORDS with prune or sample: []
+Traceback (most recent call last):
+  File "/home/runner/work/pocketcore-lite/pocketcore-lite/device/looks.py", line 128, in <module>
+    print(sh('logcat','-d','-s','PocketCoreArchive')[-3000:])
+          ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/pocketcore-lite/pocketcore-lite/device/looks.py", line 4, in sh
+    r=subprocess.run(['adb',*a],capture_output=True,text=True,timeout=t); return (r.stdout+r.stderr).strip()
+  File "/usr/lib/python3.14/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 2154, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1268, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['adb', 'logcat', '-d', '-s', 'PocketCoreArchive']' timed out after 120 seconds
