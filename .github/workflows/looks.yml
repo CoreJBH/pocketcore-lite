@@ -1,14 +1,14 @@
-name: Stall trial
+name: Looks
 on:
   push:
-    branches: [scratch/stall-device]
+    branches: [scratch/looks-device]
 permissions:
   contents: write
 jobs:
   device:
     strategy:
       fail-fast: false
-      matrix: {variant: [new, upgrade]}
+      matrix: {variant: [new]}
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -52,10 +52,10 @@ jobs:
           echo "disk.dataPartition.size=9G" >> $ANDROID_AVD_HOME/t.avd/config.ini
           (emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 -cores 4 > emu.log 2>&1 &)
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          timeout 3400 python3 -u device/stall.py ${{ matrix.variant }} 2>&1 | tee device.log || true
+          timeout 3400 python3 -u device/looks.py ${{ matrix.variant }} 2>&1 | tee device.log || true
       - name: Keep what came out
         if: always()
         run: |
           mkdir -p /tmp/o; cp -r host.log shots device.log logcat.txt debug.log archive emu.log /tmp/o/ 2>/dev/null || true
           git config user.name t; git config user.email noreply@anthropic.com
-          git checkout -q --orphan scratch/stall2-out-${{ matrix.variant }}; git rm -rfq --cached . ; cp -r /tmp/o out-files; git add -f out-files; git commit -qm out; git push -qf origin HEAD:refs/heads/scratch/stall2-out-${{ matrix.variant }}
+          git checkout -q --orphan scratch/looks-out-${{ matrix.variant }}; git rm -rfq --cached . ; cp -r /tmp/o out-files; git add -f out-files; git commit -qm out; git push -qf origin HEAD:refs/heads/scratch/looks-out-${{ matrix.variant }}
