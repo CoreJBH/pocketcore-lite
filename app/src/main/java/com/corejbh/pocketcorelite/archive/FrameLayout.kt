@@ -11,6 +11,7 @@ import java.util.zip.CRC32
  * It saves the trip to a store for the start of a frame that only says where the
  * rest is. Nothing depends on it. An archive from before this file existed, or
  * one that lost it, learns each place from the frame itself and writes it down.
+ * Each record is tied to the hash of its frame, so it is never used for another one.
  */
 internal class FrameLayout(private val file: File) {
     private var places = if (file.isFile) file.readBytes() else ByteArray(0)
@@ -18,19 +19,19 @@ internal class FrameLayout(private val file: File) {
 
     val bytes: Long get() = file.length()
 
-    operator fun get(frame: Int): FrameMarks? {
+    fun get(frame: Int, hash: ByteArray): FrameMarks? {
         val at = frame * RECORD
         if (at + RECORD > used) return null
         val record = ByteBuffer.wrap(places, at, RECORD)
         val marks = FrameMarks(record.int, record.int)
-        return marks.takeIf { record.int == check(frame, it) }
+        return marks.takeIf { record.int == check(it, hash) }
     }
 
     /** [durable] makes it wait for the disk, as for everything that is written before the catalog. */
-    fun put(frame: Int, marks: FrameMarks, durable: Boolean) {
+    fun put(frame: Int, marks: FrameMarks, hash: ByteArray, durable: Boolean) {
         val at = frame * RECORD
         if (at + RECORD > places.size) places = places.copyOf(maxOf(at + RECORD, places.size * 3 / 2))
-        ByteBuffer.wrap(places, at, RECORD).putInt(marks.structureEnd).putInt(marks.shortStart).putInt(check(frame, marks))
+        ByteBuffer.wrap(places, at, RECORD).putInt(marks.structureEnd).putInt(marks.shortStart).putInt(check(marks, hash))
         used = maxOf(used, at + RECORD)
         RandomAccessFile(file, "rw").use {
             it.seek(at.toLong())
@@ -39,8 +40,8 @@ internal class FrameLayout(private val file: File) {
         }
     }
 
-    private fun check(frame: Int, marks: FrameMarks): Int {
-        val bytes = ByteBuffer.allocate(12).putInt(frame).putInt(marks.structureEnd).putInt(marks.shortStart).array()
+    private fun check(marks: FrameMarks, hash: ByteArray): Int {
+        val bytes = ByteBuffer.allocate(8 + hash.size).putInt(marks.structureEnd).putInt(marks.shortStart).put(hash).array()
         return CRC32().apply { update(bytes) }.value.toInt()
     }
 

@@ -31,6 +31,7 @@ class PhoneLimitTest {
         override fun uploaded(name: String) = here().uploaded(name)
         override fun upload(name: String, offset: Long, bytes: ByteArray, total: Long) = here().upload(name, offset, bytes, total)
         override fun read(name: String, offset: Long, length: Int) = here().read(name, offset, length)
+        override fun readAll(parts: List<ObjectStore.Part>) = here().readAll(parts)
     }
 
     private val place by lazy { Place() }

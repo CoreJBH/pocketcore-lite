@@ -23,10 +23,14 @@ fun interface Http {
     fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpReply
 }
 
-/** Plain requests over the platform's own connection, without redirects. */
+/**
+ * Plain requests over the platform's own connection, without redirects. An answer
+ * is read to its end, after which the platform can use the connection again.
+ */
 class UrlHttp : Http {
     override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpReply {
         val connection = URL(url).openConnection() as HttpURLConnection
+        var finished = false
         try {
             connection.requestMethod = method
             connection.instanceFollowRedirects = false
@@ -43,9 +47,11 @@ class UrlHttp : Http {
             val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
             val answer = HashMap<String, String>()
             connection.headerFields.forEach { (name, values) -> if (name != null) answer[name.lowercase()] = values.last() }
+            finished = true
             return HttpReply(code, answer, bytes)
         } finally {
-            connection.disconnect()
+            // Setting up a new one takes several trips before the request itself.
+            if (!finished) connection.disconnect()
         }
     }
 }

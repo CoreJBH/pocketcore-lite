@@ -40,6 +40,8 @@ class PhoneStorageTest {
 
         override fun read(name: String, offset: Long, length: Int): ByteArray =
             inner.read(name, offset, length).also { if (tampering) it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
+
+        override fun readAll(parts: List<ObjectStore.Part>) = parts.map { read(it.name, it.offset, it.length) }
     }
 
     private fun fill(storage: PhoneStorage, blocks: List<Block>) = blocks.forEach {

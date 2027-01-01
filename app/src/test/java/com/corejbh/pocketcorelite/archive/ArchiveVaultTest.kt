@@ -346,6 +346,7 @@ class ArchiveVaultTest {
         assertFalse(File(folder.root, "work").exists())
         val broken = object : ManagedStore by store {
             override fun read(name: String, offset: Long, length: Int): ByteArray = throw IOException("gone")
+            override fun readAll(parts: List<ObjectStore.Part>): List<ByteArray> = throw IOException("gone")
         }
         assertThrows(IOException::class.java) { sample.inputStream().use { PlaceCheck.run(it, File(folder.root, "work"), broken) } }
         assertEquals(0, root.list()!!.size)

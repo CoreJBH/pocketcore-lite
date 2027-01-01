@@ -157,7 +157,7 @@ class CloudArchive(
         val record = ByteBuffer.allocate(RECORD)
             .putInt(firstHeight.toInt()).putInt(blocks).putInt(pack).putInt(offset.toInt()).putInt(frame.size)
             .putLong(shortItems).putLong(longItems).putInt(entry.newShort).putInt(entry.newLong).putLong(rawBytes).put(entry.hash)
-        layout.put(entries.size, LeanFrame.marks(FrameSource.of(frame)), durable = true)
+        layout.put(entries.size, LeanFrame.marks(FrameSource.of(frame)), entry.hash, durable = true)
         FileOutputStream(catalogFile, true).use {
             it.write(record.array())
             it.fd.sync()
@@ -291,7 +291,7 @@ class CloudArchive(
         fun piecesOf(offset: Int, length: Int): IntRange = if (length == 0) IntRange.EMPTY else offset / LEAF..(offset + length - 1) / LEAF
 
         private val saved: FrameMarks?
-            get() = layout[index]?.takeIf {
+            get() = layout.get(index, entry.hash)?.takeIf {
                 it.structureEnd in 1..it.shortStart && it.shortStart + entry.newShort * 20L + entry.newLong * 32L <= size
             }
         val isMarked: Boolean get() = saved != null
@@ -300,7 +300,7 @@ class CloudArchive(
         val marks: FrameMarks
             get() = saved ?: LeanFrame.marks(this).also {
                 try {
-                    layout.put(index, it, durable = false)
+                    layout.put(index, it, entry.hash, durable = false)
                 } catch (_: IOException) {
                     // The next reader learns it again.
                 }

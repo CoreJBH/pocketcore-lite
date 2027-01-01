@@ -22,6 +22,11 @@ internal class FakeDrive : Http, DriveAccess {
     /** When set, an upload piece is taken only up to this many bytes. */
     var takeAtMost: Int? = null
     var requests = 0
+    /** How long an answer takes, and the most requests that were on their way at once. */
+    var delay = 0L
+    var most = 0
+    private var waiting = 0
+    var renewals = 0
 
     val used: Long get() = files.values.sumOf { it.bytes.size.toLong() }
 
@@ -31,7 +36,8 @@ internal class FakeDrive : Http, DriveAccess {
     }
 
     override fun renew(refused: String): String {
-        check(refused == "old")
+        check(refused != validToken)
+        renewals++
         token()
         return "token${++counter}".also { validToken = it }
     }
@@ -50,6 +56,15 @@ internal class FakeDrive : Http, DriveAccess {
         .associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
 
     override fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpReply {
+        synchronized(this) { most = maxOf(most, ++waiting) }
+        if (delay > 0) Thread.sleep(delay)
+        return synchronized(this) {
+            waiting--
+            answer(method, url, headers, body)
+        }
+    }
+
+    private fun answer(method: String, url: String, headers: Map<String, String>, body: ByteArray?): HttpReply {
         requests++
         if (offline) throw IOException("no route to host")
         val path = url.substringAfter("://").substringAfter('/').substringBefore('?')

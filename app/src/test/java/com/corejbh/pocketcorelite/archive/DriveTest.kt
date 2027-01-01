@@ -1,6 +1,8 @@
 package com.corejbh.pocketcorelite.archive
 
+import com.sun.net.httpserver.HttpServer
 import java.io.File
+import java.net.InetSocketAddress
 import java.util.Random
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -118,6 +120,89 @@ class DriveTest {
         drive.limit = 1500
         assertEquals(PlaceProblem.FULL, problem { put(store, "b.pack", bytes(1000)) })
         assertEquals(setOf("a.pack"), store.objects().keys)
+    }
+
+    @Test
+    fun manyPartsAreReadAtTheSameTime() {
+        val data = List(3) { bytes(400_000 + it) }
+        data.forEachIndexed { i, it -> put(store(), "$i.pack", it) }
+        val parts = List(40) { ObjectStore.Part("${it % 3}.pack", it * 9_000L, 1000 + it) }
+        val store = store()
+        drive.expireToken()
+        drive.delay = 20
+        val before = drive.requests
+        val read = store.readAll(parts)
+        parts.forEachIndexed { i, part ->
+            assertArrayEquals(data[i % 3].copyOfRange(part.offset.toInt(), part.offset.toInt() + part.length), read[i])
+        }
+        assertEquals("eight and no more", 8, drive.most)
+        assertEquals("one refused, folder, two pages of files, and the parts", before + 4 + 40, drive.requests)
+        assertEquals(PlaceProblem.INCOMPLETE, problem { store.readAll(parts + ObjectStore.Part("3.pack", 0, 10)) })
+        assertTrue(store.readAll(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun onePermissionIsEnoughForManyReads() {
+        val data = bytes(100_000)
+        val store = store()
+        put(store, "a.pack", data)
+        val parts = List(20) { ObjectStore.Part("a.pack", it * 1000L, 1000) }
+        store.readAll(parts)
+        drive.delay = 20
+        drive.expireToken()
+        drive.renewals = 0
+        // All eight are refused, and one of them gets the new permission for the rest.
+        store.readAll(parts).forEachIndexed { i, it -> assertArrayEquals(data.copyOfRange(i * 1000, i * 1000 + 1000), it) }
+        assertEquals(1, drive.renewals)
+    }
+
+    @Test
+    fun whenDriveAsksForPatienceFewerAreSent() {
+        val data = bytes(100_000)
+        val store = store()
+        put(store, "a.pack", data)
+        val parts = List(12) { ObjectStore.Part("a.pack", it * 1000L, 1000) }
+        drive.delay = 10
+        drive.trouble.add(HttpReply(429, mapOf("retry-after" to "7"), ByteArray(0)))
+        drive.trouble.add(drive.error(403, "userRateLimitExceeded"))
+        drive.trouble.add(drive.error(403, "rateLimitExceeded"))
+        store.readAll(parts).forEachIndexed { i, it -> assertArrayEquals(data.copyOfRange(i * 1000, i * 1000 + 1000), it) }
+        assertEquals(3, waits.size)
+        assertEquals(7000L, waits.max())
+        drive.most = 0
+        store.readAll(parts.take(5))
+        assertEquals(1, drive.most)
+        // It recovers when everything goes well.
+        repeat(15) { store.readAll(parts) }
+        drive.most = 0
+        store.readAll(parts)
+        assertEquals(8, drive.most)
+        repeat(60) { drive.trouble.add(drive.error(500, "backendError")) }
+        assertEquals(PlaceProblem.OFFLINE, problem { store.readAll(parts) })
+    }
+
+    @Test
+    fun aConnectionIsUsedAgain() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val ports = HashSet<Int>()
+        server.createContext("/") { exchange ->
+            ports.add(exchange.remoteAddress.port)
+            exchange.requestBody.readBytes()
+            val code = if (exchange.requestMethod == "PUT") 404 else 206
+            exchange.sendResponseHeaders(code, 5)
+            exchange.responseBody.use { it.write("hello".toByteArray()) }
+        }
+        server.start()
+        try {
+            val address = "http://127.0.0.1:${server.address.port}/x"
+            repeat(5) {
+                assertEquals("hello", String(UrlHttp().send("GET", address, emptyMap(), null).body))
+                assertEquals(404, UrlHttp().send("PUT", address, emptyMap(), ByteArray(9)).code)
+            }
+            assertEquals(1, ports.size)
+        } finally {
+            server.stop(0)
+        }
     }
 
     @Test
