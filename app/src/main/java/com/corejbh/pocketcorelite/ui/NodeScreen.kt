@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.corejbh.pocketcorelite.chain.Hold
 import com.corejbh.pocketcorelite.node.LiteNode
 import com.corejbh.pocketcorelite.node.LivePulse
 import com.corejbh.pocketcorelite.node.NodeStatus
@@ -132,6 +133,12 @@ fun NodeScreen(
             NoteBanner(note, PocketColors.Warning)
         }
 
+        // No peers and a height that stands still look like a broken node. This one waits on purpose.
+        if (state.status == NodeStatus.RUNNING) state.archive.pause?.let { reason ->
+            SpacerH(10)
+            NoteBanner(reason, if (state.archive.state?.hold == Hold.BEHIND) PocketColors.Accent else PocketColors.Warning)
+        }
+
         // A node without its foreground service is still running, but Android may
         // stop it as soon as the screen is off. Said here rather than in a log so
         // the user knows what the app is not doing for them.
@@ -164,7 +171,7 @@ fun NodeScreen(
             if (state.peers.isEmpty()) {
                 EmptyNote(
                     when (state.status) {
-                        NodeStatus.RUNNING -> "No peers connected yet."
+                        NodeStatus.RUNNING -> if (state.archive.pause != null) "New blocks are paused. The reason is above." else "No peers connected yet."
                         else -> "Start the node to connect to the network."
                     }
                 )

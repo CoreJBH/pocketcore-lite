@@ -45,6 +45,7 @@ data class NotificationCard(
             val waits = when {
                 now.problem != null -> " - the archive's place cannot be reached"
                 now.hold == Hold.LIMIT -> " - the phone's limit is reached"
+                now.hold == Hold.BEHIND -> " - new blocks wait until the archive has caught up"
                 else -> ""
             }
             return card.copy(expanded = "${card.expanded}\n${formatNumber(now.stored)} blocks are in the archive's place$waits")

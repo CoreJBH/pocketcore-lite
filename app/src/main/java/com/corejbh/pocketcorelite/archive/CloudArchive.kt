@@ -176,6 +176,9 @@ class CloudArchive(
     /** Size of the packs that are only on the phone so far. */
     val waitingBytes: Long @Synchronized get() = packs().filter { number(it) >= uploadedPacks }.sumOf { it.length() + nearFile(number(it)).length() }
 
+    /** True when a pack that is full is still on its way. The one being filled does not count. */
+    val fullPackWaits: Boolean @Synchronized get() = entries.lastOrNull()?.let { it.pack > uploadedPacks || (it.pack == uploadedPacks && it.offset + it.size >= packBytes) } ?: false
+
     /** Size of the packs that are in the store and are kept here as well. */
     val copyBytes: Long @Synchronized get() = copies().sumOf { it.length() + nearFile(number(it)).length() }
 

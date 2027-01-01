@@ -76,9 +76,7 @@ class ArchiveRunner(
         val sender = thread(name = "archive-send", isDaemon = true) {
             var refusals = 0
             while (sending && keepGoing()) {
-                // Near the limit a pack that is not full yet is sent too, because nothing else can make room.
-                val all = archiver.state.hold == Hold.LIMIT || archiver.state.hold == Hold.PLACE
-                refusals = if (archiver.send(all)) 0 else refusals + 1
+                refusals = if (archiver.send(archiver.wantsAll)) 0 else refusals + 1
                 publish(archiver.state)
                 if (!rest(if (refusals == 0) restMillis else minOf(MOST_REST, restMillis shl minOf(refusals, 10)))) break
             }

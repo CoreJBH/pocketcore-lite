@@ -127,7 +127,7 @@ private fun note(state: NodeUiState, now: ArchiverState?, limit: Long): Pair<Str
                 "needs to go on. Nothing was deleted. Choose a higher limit in ARCHIVE LOCATION to continue.",
             true
         )
-        Hold.BEHIND -> Pair("New blocks wait until the ones on the phone are archived.", false)
+        Hold.BEHIND -> Pair("New blocks are paused until the ones on the phone have reached the archive. They go on by themselves.", false)
         else -> null
     }
 }

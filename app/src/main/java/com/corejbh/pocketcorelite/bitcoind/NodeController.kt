@@ -10,6 +10,7 @@ import com.corejbh.pocketcorelite.chain.ArchiverPlan
 import com.corejbh.pocketcorelite.chain.ArchiverState
 import com.corejbh.pocketcorelite.chain.ChainArchiver
 import com.corejbh.pocketcorelite.chain.CoreBlockFiles
+import com.corejbh.pocketcorelite.chain.Hold
 import com.corejbh.pocketcorelite.archive.PlaceException
 import com.corejbh.pocketcorelite.archive.PlaceProblem
 import com.corejbh.pocketcorelite.handover.KnownState
@@ -150,7 +151,20 @@ data class ArchiveProgress(
     val state: ArchiverState? = null,
     /** What went wrong last. The archiver tries again by itself. */
     val failure: String? = null
-)
+) {
+    /** Why no new blocks are asked for just now, and with them no peers. Null when they are. */
+    val pause: String?
+        get() = when {
+            !running -> null
+            state?.hold == Hold.BEHIND ->
+                "New blocks are paused, and the peers with them, until the blocks on the phone have reached the archive. They go on by themselves."
+            state?.hold == Hold.PLACE ->
+                "New blocks are paused, and the peers with them, until the archive's place can be reached again. It is tried again by itself."
+            state?.hold == Hold.LIMIT ->
+                "New blocks are paused, and the peers with them, because the phone's limit is reached. Raise it in ARCHIVE LOCATION to go on."
+            else -> null
+        }
+}
 
 data class NodeUiState(
     val status: NodeStatus = NodeStatus.STOPPED,
@@ -1935,10 +1949,14 @@ object NodeController {
         // is terminated without handing anyone the password.
         val maySend = client != null && listenerProvedOurs(client.port, node.pid())
         if (graceful && maySend) {
-            runCatching { client.stop() }
+            // While Core is loading it refuses every request, this one too. It does listen to
+            // a signal then, and ends in the same good order.
+            val accepted = runCatching { client.stop() }
+                .onFailure { Log.i(TAG, "bitcoind refused the request to stop and gets a signal: ${it.message}") }.isSuccess
             // It writes its coins before it exits, and a phone's flash needs its time
             // for that. Ending it earlier loses no block, but repeats work.
-            if (!node.awaitExit(EXIT_WAIT_SECONDS)) node.destroy()
+            if (accepted) node.awaitExit(EXIT_WAIT_SECONDS) else node.terminateGracefully(node.ownDaemonPids(), EXIT_WAIT_SECONDS)
+            node.destroy()
         } else {
             // The endpoint is not proven to be this node's, so nothing is told the
             // password. A signal needs none, and Core ends in good order on it too:

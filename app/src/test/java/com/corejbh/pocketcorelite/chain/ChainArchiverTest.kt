@@ -266,6 +266,75 @@ class ChainArchiverTest {
         archiver.close()
     }
 
+    /**
+     * A phone on which packs leave more slowly than blocks arrive. Nobody presses
+     * anything: when the arrival of blocks was stopped, it has to go on by itself.
+     * Returns what is wrong when it does not.
+     */
+    private fun slowPlace(plan: ArchiverPlan, every: Int, step: Int): String? {
+        val phone = File(folder.newFolder(), "phone")
+        val files = File(phone.parentFile, "core")
+        val core = FakeCore(files, chain, 20_000)
+        val place = FolderStore(File(phone.parentFile, "place"))
+        ChainArchiver(phone, CloudArchive(File(phone, "archive"), place, PACK), CoreBlockFiles(files), core, plan).use { archiver ->
+            var height = 20L
+            var round = 0
+            var still = 0
+            core.connect(height)
+            while (height < chain.size - 1) {
+                archiver.work()
+                // As the runner does it.
+                if (++round % every == 0) archiver.send(archiver.wantsAll)
+                if (core.network) {
+                    still = 0
+                    height = minOf(chain.size - 1L, height + step)
+                    core.connect(height)
+                } else if (++still > 20 * every) {
+                    val now = archiver.state
+                    return "raw ${plan.mostRawBytes}, limit ${plan.limitBytes}, sent every $every rounds, $step blocks a round: nothing arrives any more at $height. " +
+                        "hold=${now.hold} archived=${now.archived} stored=${now.stored} waiting=${now.waitingBytes} phone=${now.phoneBytes} core=${now.coreBytes}"
+                }
+            }
+        }
+        return null
+    }
+
+    /** In 0.3.0 this stopped for good: the blocks were below the bound, but not far enough, and nothing was deleted any more. */
+    @Test
+    fun blocksGoOnArrivingAfterTheArchiveWasBehind() {
+        val small = plan.copy(pruneStepBytes = 60_000)
+        val stuck = listOf(160_000L, 200_000L).flatMap { raw -> listOf(1, 10).flatMap { every -> listOf(2, 9).mapNotNull { step -> slowPlace(small.copy(mostRawBytes = raw), every, step) } } }
+        assertTrue("${stuck.size} of 8 are stuck\n" + stuck.joinToString("\n"), stuck.isEmpty())
+    }
+
+    /** And here it waited for a pack that was not full and that nothing could fill any more. */
+    @Test
+    fun blocksGoOnArrivingAfterTheLimitWasNear() {
+        val small = plan.copy(pruneStepBytes = 60_000, spareBytes = 30_000)
+        val stuck = listOf(1_250_000L, 1_300_000L, 1_350_000L).flatMap { limit -> listOf(3, 10).mapNotNull { every -> slowPlace(small.copy(limitBytes = limit), every, 5) } }
+        assertTrue("${stuck.size} of 6 are stuck\n" + stuck.joinToString("\n"), stuck.isEmpty())
+    }
+
+    /** What Core needs is above the limit. That is told, nothing is deleted for it, and a higher limit is enough to go on. */
+    @Test
+    fun aHigherLimitIsEnoughToGoOn() {
+        core.connect(200)
+        val small = plan.copy(limitBytes = 1_100_000, spareBytes = 30_000)
+        archiver(small).use { archiver ->
+            repeat(40) {
+                archiver.work()
+                archiver.send(archiver.wantsAll)
+            }
+            assertEquals(Hold.LIMIT, archiver.state.hold)
+            assertFalse(core.network)
+            assertEquals(0L, archiver.state.waitingBytes)
+            archiver.change(small.copy(limitBytes = 50_000_000))
+            archiver.work()
+            assertEquals(Hold.NONE, archiver.state.hold)
+            assertTrue(core.network)
+        }
+    }
+
     private companion object {
         const val PACK = 40_000
         val chain: List<Block> by lazy { TestChain(5).apply { repeat(420) { mine(3) } }.blocks }
