@@ -141,6 +141,8 @@ class ArchiveVault(
 
     override fun read(name: String, offset: Long, length: Int): ByteArray = store().read(name, offset, length)
 
+    override fun readAll(parts: List<ObjectStore.Part>): List<ByteArray> = store().readAll(parts)
+
     override fun discard(name: String) = store().delete(name)
 
     private fun requireRoom(store: ManagedStore, bytes: Long) {

@@ -82,6 +82,9 @@ object PlaceCheck {
 
         override fun read(name: String, offset: Long, length: Int) = store.read(prefix + name, offset, length)
 
+        override fun readAll(parts: List<ObjectStore.Part>) =
+            store.readAll(parts.map { ObjectStore.Part(prefix + it.name, it.offset, it.length) })
+
         fun clear() = names.forEach { runCatching { store.delete(prefix + it) } }
     }
 }
