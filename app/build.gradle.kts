@@ -83,5 +83,8 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
+    // Google's permission for the owner's Drive. Nothing else in the app uses it.
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
+
     testImplementation("junit:junit:4.13.2")
 }

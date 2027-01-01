@@ -142,8 +142,8 @@ old transaction interests you. The contents are public anyway.
 * **No node yet.** There is still no P2P, no validation and no RPC in the app. This is
   the storage under a node. `PhoneStorage.connect` expects blocks that were
   validated.
-* **No cloud drive yet.** `FolderStore` is the only `ObjectStore`. A Google Drive one
-  needs an API registration and the owner's sign-in.
+* **The place is chosen in the app.** See [archive-location.md](archive-location.md).
+  Google Drive needs a registration at Google by the app's owner.
 * **Lookups are by height and position.** Finding a transaction by txid or address
   needs an index that is not built.
 * **Exact bytes of one old block cannot be read on their own.** A stored input names

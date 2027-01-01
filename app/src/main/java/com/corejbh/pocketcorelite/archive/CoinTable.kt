@@ -58,6 +58,9 @@ class CoinTable(private val directory: File) : Closeable {
     private var liveCount: Long = 0
 
     val pendingChanges: Int get() = pending.size
+    /** The most that merging one part needs on top of [bytesOnDisk]. */
+    val largestRewrite: Long get() = shards.maxOf { runs -> runs.sumOf { it.file.length() } }
+
     val bytesOnDisk: Long get() = shards.sumOf { runs -> runs.sumOf { it.file.length() } } + manifest.length()
 
     init {
