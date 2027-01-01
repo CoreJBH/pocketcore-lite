@@ -111,6 +111,34 @@ class ReencodedBlockStoreTest {
     }
 
     @Test
+    fun `starting over works on files a cut off write left behind`() {
+        for (broken in listOf(ReencodedBlockStore.ARCHIVE_NAME, ReencodedBlockStore.INDEX_NAME)) {
+            for (keptBytes in listOf(0, 5)) {
+                val dir = temporary.newFolder()
+                ReencodedBlockStore(dir).apply {
+                    append(0L, Block.parse(sampleBlocks()[0]))
+                    flush()
+                }
+                val file = File(dir, broken)
+                file.writeBytes(file.readBytes().copyOf(keptBytes))
+                assertTrue(
+                    "opening $broken cut to $keptBytes bytes should fail",
+                    runCatching { ReencodedBlockStore(dir) }.isFailure
+                )
+
+                val store = ReencodedBlockStore.startOver(dir)
+                assertEquals(0, store.frameCount())
+                assertEquals(0L, store.nextHeight)
+                sampleBlocks().forEachIndexed { height, bytes ->
+                    store.append(height.toLong(), Block.parse(bytes))
+                }
+                store.flush()
+                assertArrayEquals(sampleBlocks()[2], store.readRawBlock(2))
+            }
+        }
+    }
+
+    @Test
     fun `reopening an archive keeps its frames readable`() {
         val dir = temporary.newFolder()
         val store = ReencodedBlockStore(dir)

@@ -4,9 +4,9 @@
 > real archive is described in [lean-archive.md](lean-archive.md), with sizes
 > measured on real blocks. The 464 GB below is an estimate.
 
-This document describes the storage engine that PocketCore Lite carries in
+This document describes the storage engine that PocketCore Archive carries in
 `app/src/main/java/com/corejbh/pocketcorelite/core/`. It is the prototype of the
-Lite idea: a pruned node and a re-encoded archive are the same validator, and the
+PocketCore Archive idea: a pruned node and a re-encoded archive are the same validator, and the
 archive keeps every block at roughly half the room Core's own block files take.
 
 Everything below is implemented and covered by unit tests that run on real
@@ -152,8 +152,8 @@ assumes a tighter script table and no 5-byte prefix.
 * The transaction reference map is rebuilt by scanning frames when a store is
   reopened. A shipping store persists the transaction offset index the design
   budgets at 6-8 GB.
-* No release build and no signing key: those are handled outside this
-  repository, and the build refuses `release` tasks on purpose.
+* No signing key. `assembleRelease` writes an unsigned APK, and the key's owner
+  signs it outside this repository.
 
 ## Verifying
 

@@ -75,8 +75,13 @@ object LiteController {
         sampleBlocks = parsed
         expected.clear()
         parsed.forEach { (block, bytes) -> expected[block.height] = Hashes.sha256(bytes) }
-        val archive = ReencodedBlockStore(File(context.filesDir, "sample-archive"))
-        archive.reset()
+        val archive = try {
+            ReencodedBlockStore.startOver(File(context.filesDir, "sample-archive"))
+        } catch (error: Exception) {
+            // A full disk, for one. The screens stay usable and say what happened.
+            update(LiteUiState(lastError = "The sample archive could not be opened: ${error.message}"))
+            return@withContext
+        }
         store = archive
         update(
             LiteUiState(
@@ -113,7 +118,7 @@ object LiteController {
     /** Re-encodes the sample into its frame, verifying every block on the way. */
     fun buildArchive() {
         val current = _state.value
-        if (current.busy || current.mode == StorageMode.REENCODED_ARCHIVE) return
+        if (store == null || current.busy || current.mode == StorageMode.REENCODED_ARCHIVE) return
         update(current.copy(busy = true, message = null))
         scope.launch {
             val archive = store ?: return@launch

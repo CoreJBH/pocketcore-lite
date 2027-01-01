@@ -2,7 +2,7 @@
 
 This describes the storage engine in
 `app/src/main/java/com/corejbh/pocketcorelite/archive/`. It replaces the plan in
-[archive-format.md](archive-format.md) as the way Lite keeps old blocks; the
+[archive-format.md](archive-format.md) as the way the app keeps old blocks; the
 older engine is still what the app's demo screens run on.
 
 Every number below says how it was obtained. **Measured** means the code in this
@@ -139,7 +139,7 @@ old transaction interests you. The contents are public anyway.
 
 ## Limits
 
-* **No node yet.** There is still no P2P, no validation and no RPC in Lite. This is
+* **No node yet.** There is still no P2P, no validation and no RPC in the app. This is
   the storage under a node. `PhoneStorage.connect` expects blocks that were
   validated.
 * **The place is chosen in the app.** See [archive-location.md](archive-location.md).

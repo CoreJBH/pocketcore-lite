@@ -32,9 +32,29 @@ jobs:
       - name: Unit tests and lint
         run: ./gradlew testDebugUnitTest lintDebug --no-daemon --stacktrace
 
-      # A release build is refused by design in this prototype.
       - name: Assemble the debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      # Unsigned: the key is not here. The key's owner signs this file.
+      - name: Assemble the unsigned release APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Check the release APK
+        run: |
+          set -euo pipefail
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/aapt2" dump badging "$apk" > badging.txt
+          grep -E "^package|^application-label:|^uses-permission" badging.txt
+          # Google knows the app by this name, so Drive works only with it.
+          grep -q "^package: name='com.corejbh.pocketcorelite' " badging.txt
+          if grep -q "^application-debuggable" badging.txt; then
+            echo "::error::The release APK is debuggable"; exit 1
+          fi
+          if "$tools/apksigner" verify "$apk" > /dev/null 2>&1; then
+            echo "::error::The release APK is already signed"; exit 1
+          fi
+          sha256sum "$apk"
 
       - name: Keep the APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
@@ -43,6 +63,14 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Keep the unsigned release APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pocketcore-archive-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Keep the reports of a failed run
         if: failure()
