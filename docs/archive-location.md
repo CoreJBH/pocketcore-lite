@@ -10,8 +10,8 @@ survives a restart.
 | Google Drive | An account of the phone, and Drive's web interface | Needs the registration below. Tested against an imitation of Drive, not yet against the real one. |
 | Inside the app | The app's private folder | Works. Android deletes it together with the app. |
 
-There is no node in the app yet, so there is no archive of the whole chain to put
-there. What the app does today is **Test**: it sends the first 960 mainnet blocks
+The node brings the archive there while it validates the chain, see
+[node.md](node.md). **Test** tries the place without it: it sends the first 960 mainnet blocks
 through the same code to the chosen place, rebuilds them from what comes back and
 compares each one.
 
@@ -101,7 +101,6 @@ A free account has 15 GB. The whole archive needs about 334 GB (estimate).
 
 ## For the code around it
 
-* A node passes `ArchivePlaces.directory`, `ArchivePlaces.vault` and
-  `ArchivePlaces.plan()` to `PhoneStorage`, and its archive to `ArchivePlaces.use`.
-* It calls `makeRoom()` after connecting blocks and stops asking for more while
-  `PhoneState.accepting` is false.
+* There is one `CloudArchive` for the app's folder, and `ArchivePlaces` owns it. The node
+  gets it from `ArchivePlaces.openForNode()` and appends to it.
+* `ArchivePlaces.plan()` says how much stays on the phone.

@@ -1,0 +1,67 @@
+# The node and the growing archive
+
+START runs Bitcoin Core 32.1 on the phone, from the first block. Blocks that Core has
+validated are compressed and brought to the chosen place, and then deleted here.
+
+## Bitcoin Core
+
+`app/src/main/jniLibs/arm64-v8a/libbitcoind.so` is the file PocketCore ships: Core 32.1,
+unmodified, built by PocketCore's `scripts/build-bitcoind-android.sh`. Its SHA-256 is
+pinned in `app/build.gradle.kts` and compared before every start. The package `bitcoind`
+is PocketCore's `core` package at `6b45635`, without its wallet servers and snapshots.
+
+On mainnet Core runs with `prune=1`. With this value it deletes a block only when the app
+asks for it. Signet and Testnet4 are not archived; they run as ordinary pruned nodes.
+
+## How a block leaves the phone
+
+1. Core validates and connects it.
+2. It is at least a week deep (1,008 blocks). While Core is catching up or room is short,
+   two days (288) are enough. Core needs these newest blocks for a reorganization.
+3. `CoreBlockFiles` reads it from Core's `blk*.dat`, and what it spent from `rev*.dat`.
+   Core writes that second file only for blocks that it has validated. The block's hash,
+   its merkle root and the checksum of the undo data are compared.
+4. `ChainArchiver` encodes up to 64 blocks into a frame
+   ([lean-archive.md](lean-archive.md)), decodes the frame again and compares.
+5. Full packs go to the chosen place and are read back from there.
+6. Core is asked to delete files whose blocks are all below three heights: what the place
+   has confirmed, the two days or the week of step 2, and the coins Core has on its disk.
+
+The last one matters because Core deletes files before it writes its coins. Killed in
+between, it starts from the older coins and needs the blocks after them again.
+
+## What can be interrupted
+
+Everything, at any moment. The catalog of the archive is the only record of how far it is,
+and it is written last. A tail without a catalog entry is dropped, and the blocks for it
+are still in Core's files. `ChainArchiverTest` kills Core and the app at random places and
+compares the archive with the chain byte for byte.
+
+* **The place is out of reach or full.** Packs wait on the phone. At 640 MB, or at the
+  limit, the node stops taking new blocks. Nothing is deleted. It goes on by itself.
+* **The limit is reached by what Core itself needs.** The same, and the screen says that
+  a higher limit is needed.
+* **Android ends the daemon.** It is started again, up to three times in a row.
+* **"Delete node data".** Core starts again from the first block. The archive is kept and
+  continues when Core is back where it was.
+
+## What the phone needs
+
+| | At today's height |
+|---|---|
+| Core's list of unspent coins | 11.5 to 13 GB, as measured on phones with PocketCore |
+| The newest week of blocks | about 1.8 GB (estimate) |
+| The archiver's own lists | about 1.4 GB (estimate) |
+
+So a limit of 10 GB is enough for most of the way and not for the end.
+
+## Measured
+
+Core 32.1 on a computer, fed with the real blocks 0 to 189,999 from a file, packs going to
+a folder: 2,190 MB of blocks became an archive of 811 MB. No figure from a phone yet.
+
+## Not there yet
+
+* Another phone cannot take the archive over yet.
+* EXPLORE asks Core. It shows only the header of a block that has left the phone.
+* The wallet servers of PocketCore.

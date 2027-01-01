@@ -166,9 +166,9 @@ old transaction interests you. The contents are public anyway.
 
 ## Limits
 
-* **No node yet.** There is still no P2P, no validation and no RPC in the app. This is
-  the storage under a node. `PhoneStorage.connect` expects blocks that were
-  validated.
+* **The coins are Bitcoin Core's.** The app archives what Core has validated, see
+  [node.md](node.md), and Core keeps its own list of coins. `PhoneStorage` and
+  `CoinTable` are the smaller storage of this document; the app does not use them.
 * **The place is chosen in the app.** See [archive-location.md](archive-location.md).
   Google Drive needs a registration at Google by the app's owner.
 * **Lookups are by height and position.** Finding a transaction by txid or address
