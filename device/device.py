@@ -30,7 +30,7 @@ def top():
     time.sleep(1)
 def state(label,wait=None):
     top()
-    for _ in range(40):
+    for _ in range(12):
         t=texts()
         if 'BUSY' not in t and (wait is None or any(re.search(wait,x) for x in t)): break
         time.sleep(1)
@@ -55,6 +55,8 @@ top(); tap('TEST'); t=state('phone folder test','came back equal'); expect(t,'bl
 # restart
 sh('shell','am','force-stop',P); openapp(); t=state('after restart','READY'); expect(t,'Phone storage / Bitcoin','remembered'); expect(t,'READY','ready after restart')
 # Permission survives a reboot? simulated by force-stop only.
+for i in range(5):
+    sh('shell','mkdir','-p',f'/sdcard/Race{i}'); pick(f'Race{i}'); t=state(f'picked {i}','READY'); expect(t,f'Race{i}',f'picked again {i}')
 # a virtual disk in place of a USB one
 print(sh('shell','sm','set-virtual-disk','true')); time.sleep(4); d=sh('shell','sm','list-disks'); print(d)
 if d: print(sh('shell','sm','partition',d.split()[0],'public')); time.sleep(8)
