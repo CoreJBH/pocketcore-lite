@@ -60,7 +60,9 @@ class StateList(
         private const val HASH = 32
 
         fun listName(height: Long) = "state-%07d.list".format(height)
-        fun partName(height: Long, part: Int) = "state-%07d-%05d.part".format(height, part)
+        /** The hash is in the name, so that parts of two attempts are never mixed: Core rewrites its files whenever it runs. */
+        fun partName(height: Long, part: Int, hash: ByteArray) =
+            "state-%07d-%05d-%s.part".format(height, part, hash.take(8).joinToString("") { "%02x".format(it) })
         fun heightOf(name: String): Long? = Regex("state-([0-9]{7})\\.list").matchEntire(name)?.groupValues?.get(1)?.toLong()
 
         fun decode(bytes: ByteArray): StateList = try {
@@ -126,9 +128,10 @@ class StateWriter(private val node: File, private val store: ObjectStore, privat
             var at = 0L
             while (at < total) {
                 val size = minOf(partBytes.toLong(), total - at).toInt()
-                val name = StateList.partName(height, parts.size)
                 progress(StateProgress(at, total))
-                parts.add(source.hash(at, size))
+                val hash = source.hash(at, size)
+                val name = StateList.partName(height, parts.size, hash)
+                parts.add(hash)
                 send(store, name, size.toLong()) { offset ->
                     if (!keepGoing()) throw Stopped()
                     progress(StateProgress(at + offset, total))
@@ -210,7 +213,7 @@ class StateReader(private val store: ManagedStore) {
         val there = store.objects()
         return there.keys.mapNotNull(StateList::heightOf).sortedDescending().filter { height ->
             runCatching { list(height, there) }.getOrNull()?.let { list ->
-                list.parts.indices.all { there[StateList.partName(height, it)] == partSize(list, it) }
+                list.parts.indices.all { there[StateList.partName(height, it, list.parts[it])] == partSize(list, it) }
             } == true
         }
     }
@@ -262,7 +265,7 @@ class StateReader(private val store: ManagedStore) {
     }
 
     private fun fetch(list: StateList, part: Int, keepGoing: () -> Boolean, progress: (StateProgress) -> Unit, take: (Long, ByteArray) -> Unit): Boolean {
-        val name = StateList.partName(list.height, part)
+        val name = StateList.partName(list.height, part, list.parts[part])
         val start = part.toLong() * list.partBytes
         val size = partSize(list, part)
         val digest = MessageDigest.getInstance("SHA-256")

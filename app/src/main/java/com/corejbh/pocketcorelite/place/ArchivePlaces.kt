@@ -106,17 +106,25 @@ object ArchivePlaces {
         archive()
     }
 
+    /** The place itself, for the state of the node. It is not the archive's own connection, so neither waits for the other. */
+    fun storeForState(): ManagedStore = open(vault.current ?: throw PlaceException(PlaceProblem.MISSING, "No place has been chosen yet"), vault.folder, "-state")
+
+    fun size(bytes: Long): String = formatSize(bytes)
+
     val hasPlace: Boolean get() = vault.current != null
 
     private fun archive(): CloudArchive = archive ?: CloudArchive(File(directory, "archive"), vault).also { archive = it }
 
-    private fun open(place: Place, folder: String): ManagedStore = when (place.kind) {
+    private fun open(place: Place, folder: String): ManagedStore = open(place, folder, "")
+
+    /** Two stores that send at the same time each need an own list of their unfinished uploads, hence [use]. */
+    private fun open(place: Place, folder: String, use: String): ManagedStore = when (place.kind) {
         PlaceKind.PHONE -> FolderStore(File(context.filesDir, "places/$folder"))
         PlaceKind.FOLDER -> SafStore(context.contentResolver, Uri.parse(place.address), folder)
         PlaceKind.DRIVE -> DriveStore(
             UrlHttp(), GoogleAccess(context, place.address), folder,
             // Uploads in progress belong to one account.
-            File(context.filesDir, "drive-${Integer.toHexString(place.address.hashCode())}.uploads")
+            File(context.filesDir, "drive-${Integer.toHexString(place.address.hashCode())}$use.uploads")
         )
     }
 

@@ -44,6 +44,9 @@ class BitcoindNode(private val context: Context) {
 
     fun isAlive(): Boolean = process?.isAlive == true
 
+    /** True when the daemon ended in good order without being asked, as it does at a height it was given. */
+    fun endedByItself(): Boolean = process?.let { !it.isAlive && it.exitValue() == 0 } == true
+
     fun pid(): Int? {
         val current = process ?: return null
         if (!current.isAlive) return null

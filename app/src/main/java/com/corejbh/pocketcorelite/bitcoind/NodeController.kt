@@ -10,6 +10,12 @@ import com.corejbh.pocketcorelite.chain.ArchiverPlan
 import com.corejbh.pocketcorelite.chain.ArchiverState
 import com.corejbh.pocketcorelite.chain.ChainArchiver
 import com.corejbh.pocketcorelite.chain.CoreBlockFiles
+import com.corejbh.pocketcorelite.archive.PlaceException
+import com.corejbh.pocketcorelite.archive.PlaceProblem
+import com.corejbh.pocketcorelite.handover.KnownState
+import com.corejbh.pocketcorelite.handover.NodeMarks
+import com.corejbh.pocketcorelite.handover.OfflineCore
+import com.corejbh.pocketcorelite.handover.StateSaver
 import com.corejbh.pocketcorelite.place.ArchivePlaces
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -25,6 +31,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
@@ -215,6 +222,8 @@ object NodeController {
     private const val EXIT_WAIT_SECONDS = 180L
     private const val RAN_WELL_MS = 10 * 60_000L
     private const val MOST_RESTARTS = 3
+    private const val MOST_SAVING_FAILURES = 8
+    private const val RECONSIDER_TIMEOUT_MS = 10 * 60_000
 
     /** HTTP status Core answers when the credentials are not accepted. */
     private const val HTTP_UNAUTHORIZED = 401
@@ -436,6 +445,83 @@ object NodeController {
         if (!active && _state.value.network?.networkActive == false) return
         val applied = client.setNetworkActive(active) ?: return
         _state.update { state -> state.network?.let { state.copy(network = it.copy(networkActive = applied)) } ?: state }
+    }
+
+    // --- The state for another phone ---------------------------------------
+
+    private val marks by lazy { NodeMarks(NodePaths.root(appContext)) }
+    private val saver by lazy {
+        StateSaver(
+            known = AssumeUtxo.checkpoints(BitcoinNetwork.MAINNET).map { KnownState(it.height, it.blockHash, it.utxoSetHash) },
+            marks = marks, node = NodePaths.root(appContext),
+            core = { OfflineCore(NodePaths.processBinaryPath(appContext), NodePaths.dataDir(appContext)) }
+        )
+    }
+
+    /** Sends the state while the daemon is not running. Nothing else may start it meanwhile. */
+    private var savingJob: Job? = null
+    @Volatile private var savingWanted = false
+
+    /** The height this start of the daemon ends at by itself, so that its state can be saved. */
+    private var stopAt: Long? = null
+
+    /**
+     * Saves the state at [NodeMarks.saving] and then starts the daemon again. Called
+     * with [mutex] held and no daemon. The gate that holds the daemon back holds this
+     * back as well, and a stop ends it; it continues where it was.
+     */
+    private fun beginSaving() {
+        if (savingJob?.isActive == true) return
+        savingWanted = true
+        val generation = lifecycle.next()
+        fun show(detail: String) = updateIfCurrent(generation) { it.copy(status = NodeStatus.STARTING, detail = detail) }
+        show("Saving the state for another phone")
+        savingJob = scope.launch {
+            val goOn = { savingWanted && gateReason() == null }
+            var failures = 0
+            while (marks.saving != null && goOn()) {
+                try {
+                    ended?.stop(ARCHIVER_END_SECONDS)
+                    val store = ArchivePlaces.storeForState()
+                    val outcome = runInterruptible {
+                        saver.save(store, goOn, ::show) { show("Saving the state for another phone: ${ArchivePlaces.size(it.bytes)} of ${ArchivePlaces.size(it.total)}") }
+                    }
+                    Log.i(TAG, "The state for another phone: $outcome")
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    Log.w(TAG, "The state was not saved: ${error.message}", error)
+                    // The node has waited long enough. The archive goes on without it.
+                    if (++failures >= MOST_SAVING_FAILURES || (error as? PlaceException)?.problem == PlaceProblem.FULL) saver.leaveOut()
+                    else {
+                        show("The state for another phone waits: ${error.message}")
+                        var rest = 30L shl failures
+                        while (rest-- > 0 && goOn()) delay(1_000)
+                    }
+                }
+            }
+        }.also { work ->
+            scope.launch {
+                work.join()
+                mutex.withLock {
+                    if (savingJob === work) savingJob = null
+                    if (!isCurrent(generation) || !settings.state.value.shouldRun) return@withLock
+                    val gate = gateReason()
+                    if (gate == null) beginStartLocked(settings.state.value)
+                    else {
+                        policyPaused = true
+                        _state.update { it.copy(status = NodeStatus.WAITING, detail = gate) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Called with [mutex] held, which the saving itself never asks for. What is on its way is given the time to arrive. */
+    private suspend fun endSaving() {
+        savingWanted = false
+        savingJob?.join()
+        savingJob = null
     }
 
     private fun isCurrent(generation: Long): Boolean = lifecycle.isCurrent(generation)
@@ -1092,6 +1178,12 @@ object NodeController {
         credentialsAllowed(node.listenerOwner(port, pid))
 
     private suspend fun beginStartLocked(config: NodeSettingsState) {
+        if (config.archives && marks.saving != null) {
+            launchService()
+            beginSaving()
+            return
+        }
+        stopAt = if (config.archives) saver.stopAt else null
         // A new start: any reply still in flight describes the previous daemon.
         lifecycle.next()
         pollJob?.cancel()
@@ -1151,7 +1243,7 @@ object NodeController {
             // fail every call after it. Reported as a start failure instead of
             // thrown out of the coroutine (versionCode 29).
             try {
-                NodeConfig.write(appContext, activeConfig, ports.rpc, ports.p2p)
+                NodeConfig.write(appContext, activeConfig, ports.rpc, ports.p2p, NodeRun(stopAt = stopAt))
             } catch (error: IllegalArgumentException) {
                 fail(
                     "The RPC credentials were not ready for this start: " +
@@ -1594,7 +1686,14 @@ object NodeController {
             }
             if (runner == null && settings.state.value.archives) scope.launch {
                 mutex.withLock {
-                    if (isCurrent(generation) && _state.value.status == NodeStatus.RUNNING) beginArchiving(client)
+                    if (isCurrent(generation) && _state.value.status == NodeStatus.RUNNING) {
+                        // Core still holds the block for bad that it took back for the saved state.
+                        marks.steppedBack?.let { block ->
+                            client.call("reconsiderblock", listOf(block), timeoutMs = RECONSIDER_TIMEOUT_MS)
+                            marks.steppedBack = null
+                        }
+                        beginArchiving(client)
+                    }
                 }
             }
         } catch (error: RpcException) {
@@ -1725,6 +1824,13 @@ object NodeController {
                 // user stopped must not be restarted by the retry below.
                 if (!isCurrent(generation) || !settings.state.value.shouldRun) return@withLock
                 if (node.isAlive()) return@withLock
+                if (stopAt != null && node.endedByItself()) {
+                    // It is where its state can be saved.
+                    endArchiving()
+                    marks.saving = stopAt
+                    beginStartLocked(settings.state.value)
+                    return@withLock
+                }
                 // Read and set under the same lock as every other start, so two
                 // exits cannot both decide they are the one retry.
                 // Android ends processes of apps that are not on the screen when it needs
@@ -1774,6 +1880,7 @@ object NodeController {
     private suspend fun stopProcess(graceful: Boolean) {
         // A stop: a reply that is already on its way must not resurrect RUNNING.
         lifecycle.next()
+        endSaving()
         pollJob?.cancel()
         pollJob = null
         stopPulse()

@@ -93,7 +93,7 @@ class NodeStateTest {
         StateWriter(node, store, 50_000).save(840_000, hash)
         val reader = StateReader(store)
         val list = reader.list(840_000)
-        val part = File(place, StateList.partName(840_000, 2))
+        val part = File(place, StateList.partName(840_000, 2, list.parts[2]))
         part.writeBytes(part.readBytes().also { it[777]++ })
         val refused = assertThrows(PlaceException::class.java) { reader.restore(list, incoming) }
         assertEquals(PlaceProblem.DAMAGED, refused.problem)
