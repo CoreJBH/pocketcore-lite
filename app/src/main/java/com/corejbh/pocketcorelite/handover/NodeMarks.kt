@@ -21,10 +21,8 @@ class NodeMarks(directory: File) {
     var ready: Boolean by Mark("ready", "false", String::toBoolean)
     /** Core was told to take back this block. It holds it for bad until it is told otherwise. */
     var steppedBack: String? by Mark("stepped-back", "") { it.ifEmpty { null } }
-    /** A state for this height is being fetched. */
-    var fetching: Long? by Mark("fetching", "", String::toLongOrNull)
-    /** The node's files came from elsewhere and have not been checked. No network and no use until they are. */
-    var checking: Long? by Mark("checking", "", String::toLongOrNull)
+    /** The archive's folder a checked state came from, until this phone's node is the one from there. */
+    var takenFrom: String? by Mark("taken-from", "") { it.ifEmpty { null } }
 
     private inner class Mark<T>(private val name: String, private val empty: String, private val read: (String) -> T) {
         operator fun getValue(owner: Any?, property: Any?): T = synchronized(saved) { read(saved.getProperty(name, empty)) }

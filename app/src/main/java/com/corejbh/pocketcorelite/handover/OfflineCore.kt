@@ -8,6 +8,7 @@ import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 
 /**
  * Bitcoin Core on a folder that nobody else uses, without any network: to look at
@@ -76,6 +77,12 @@ class OfflineCore(private val binary: File, private val data: File, private val 
     /** Undoes [stepBack]. */
     fun takeUp(block: String) {
         runBlocking { rpc.call("reconsiderblock", listOf(block), LONG) }
+    }
+
+    /** The same for every block that is held for bad, whoever said so. Core checks each of them again. */
+    fun takeUpAll() {
+        val tips = runBlocking { rpc.call("getchaintips", timeoutMs = LONG) as JSONArray }
+        for (index in 0 until tips.length()) tips.getJSONObject(index).let { if (it.getString("status") == "invalid") takeUp(it.getString("hash")) }
     }
 
     /** Core writes everything down before it ends. */
