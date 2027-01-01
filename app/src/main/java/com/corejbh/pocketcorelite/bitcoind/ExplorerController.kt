@@ -122,8 +122,8 @@ object ExplorerController {
                                 block = header,
                                 blockBusy = false,
                                 blockError = null,
-                                blockNote = "Block body pruned (header verified). This node keeps only the last " +
-                                    "part of the chain, so the header is shown from the validated block index."
+                                blockNote = "This block is no longer on the phone, so only its header is shown. " +
+                                    "The header is part of the chain that was validated here."
                             )
                         }
                         return@launch
@@ -365,7 +365,7 @@ object ExplorerController {
         val message = error.message.orEmpty()
         return when {
             message.contains("pruned", true) ->
-                "That block's body was pruned and its header could not be read either. Try a recent block."
+                "That block is no longer on the phone, and its header could not be read either. Try a recent block."
             message.contains("Block not found", true) ->
                 "This node does not know block $query. It may not have reached that height yet."
             message.contains("out of range", true) ->

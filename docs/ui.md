@@ -16,8 +16,7 @@ two `ui/` folders: the file names match.
 - **Controls without a function.** The snapshot and the two wallet servers of PocketCore
   are not in this app. Their cards keep their place, are drawn inert and carry a `NOT YET`
   tag. Nothing on screen shows a figure that was not measured.
-- **The archive cards.** How far the chain is archived, on SYNC (`ui/ChainArchiveCard.kt`),
-  and one card at the end of SYNC, EXPLORE and SETTINGS (`ui/ArchiveCards.kt`). They are what this app has and PocketCore does not.
+- **The archive card.** How far the chain is archived, on SYNC (`ui/ChainArchiveCard.kt`). It is what this app has and PocketCore does not.
 
 ## Where the values come from
 

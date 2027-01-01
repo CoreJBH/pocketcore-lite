@@ -518,7 +518,7 @@ class ChainArchiver(
         val leaving = archiving || full
         val behind = raw > plan.mostRawBytes || archive.waitingBytes >= plan.mostWaitingBytes
         // Once stopped, wait until there is some room, so that it does not go on and off.
-        val roomy = theirs + ours + 2 * plan.spareBytes <= plan.limitBytes && raw < plan.mostRawBytes * 3 / 4
+        val roomy = theirs + ours + 2 * plan.spareBytes <= plan.limitBytes && raw < plan.mostRawBytes * 7 / 8
         val hold = when {
             tight && problem != null && archive.waitingBytes > 0 -> Hold.PLACE
             tight && (leaving || archive.waitingBytes > 0) -> Hold.BEHIND

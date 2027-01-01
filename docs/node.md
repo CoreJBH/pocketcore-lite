@@ -11,7 +11,7 @@ pinned in `app/build.gradle.kts` and compared before every start. The package `b
 is PocketCore's `core` package at `6b45635`, without its wallet servers and snapshots.
 
 On mainnet Core runs with `prune=1`. With this value it deletes a block only when the app
-asks for it. Signet and Testnet4 are not archived; they run as ordinary pruned nodes.
+asks for it. Signet and Testnet4 are not archived; they keep their newest blocks on the phone.
 
 ## How a block leaves the phone
 

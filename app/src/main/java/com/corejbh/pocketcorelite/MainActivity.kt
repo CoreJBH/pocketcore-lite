@@ -14,7 +14,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.corejbh.pocketcorelite.bitcoind.NodeController
-import com.corejbh.pocketcorelite.core.LiteController
 import com.corejbh.pocketcorelite.core.LiteSettings
 import com.corejbh.pocketcorelite.node.LiteNode
 import com.corejbh.pocketcorelite.place.ArchivePlaces
@@ -36,7 +35,6 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         LiteSettings.attach(this)
-        LiteController.attach(this)
         LiteNode.attach(this)
         // Before the first frame, and before the setting has been read: the flag is
         // on unless the stored choice says otherwise, as in PocketCore.

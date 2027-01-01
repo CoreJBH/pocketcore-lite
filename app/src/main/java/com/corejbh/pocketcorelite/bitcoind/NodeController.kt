@@ -37,6 +37,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 
 enum class NodeStatus { STOPPED, WAITING, STARTING, RUNNING, STOPPING, ERROR }
 
@@ -157,7 +158,8 @@ data class ArchiveProgress(
         get() = when {
             !running -> null
             state?.hold == Hold.BEHIND ->
-                "New blocks are paused, and the peers with them, until the blocks on the phone have reached the archive. They go on by themselves."
+                "New blocks are paused, and the peers with them, until the blocks on the phone have reached the archive. They go on by themselves." +
+                    String.format(Locale.US, " Now at block %,d of %,d.", state.archived, state.tip)
             state?.hold == Hold.PLACE ->
                 "New blocks are paused, and the peers with them, until the archive's place can be reached again. It is tried again by itself."
             state?.hold == Hold.LIMIT ->

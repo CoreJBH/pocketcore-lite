@@ -33,7 +33,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.corejbh.pocketcorelite.core.LiteUiState
 import com.corejbh.pocketcorelite.node.BlockInfo
 import com.corejbh.pocketcorelite.node.BroadcastReview
 import com.corejbh.pocketcorelite.node.DescriptorState
@@ -48,8 +47,6 @@ import com.corejbh.pocketcorelite.node.TxSummary
 @Composable
 fun ExploreScreen(
     state: NodeUiState,
-    archive: LiteUiState,
-    onVerifyArchive: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val explorer by LiteNode.explorer.collectAsStateWithLifecycle()
@@ -99,9 +96,6 @@ fun ExploreScreen(
             WatchOnlySummary(scan, result, onOpenSettings)
         }
 
-        SpacerH(12)
-        SampleBlocksCard(archive, onVerifyArchive)
-
         SpacerH(24)
     }
 }
@@ -113,7 +107,7 @@ private fun ChainStatusCard(state: NodeUiState, onLatestBlock: () -> Unit) {
     HeroSurface {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel("Chain status", Modifier.weight(1f))
-            val pruned = chain?.pruned == true
+            val partly = chain?.pruned == true
             // Lit only for a node that really keeps the whole chain.
             val full = chain?.pruned == false
             val shape = RoundedCornerShape(50)
@@ -132,7 +126,7 @@ private fun ChainStatusCard(state: NodeUiState, onLatestBlock: () -> Unit) {
                 StatusDot(if (full) PocketColors.Accent else PocketColors.Muted, 5)
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = if (pruned) "PRUNED" else if (full) "FULL" else "STOPPED",
+                    text = if (partly) (if (state.config.archives) "ARCHIVE" else "NEWEST BLOCKS") else if (full) "FULL" else "STOPPED",
                     color = if (full) PocketColors.Accent else PocketColors.Muted,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -350,8 +344,7 @@ private fun BlockDetail(block: BlockInfo, context: android.content.Context) {
     if (block.headerOnly) {
         SpacerH(8)
         NoteBanner(
-            "Block body pruned (header verified). The block index still proves this header is part of " +
-                "the validated chain.",
+            "Only the header of this block is on the phone. It is part of the chain that was validated here.",
             PocketColors.Warning
         )
     } else if (block.transactions.isNotEmpty()) {

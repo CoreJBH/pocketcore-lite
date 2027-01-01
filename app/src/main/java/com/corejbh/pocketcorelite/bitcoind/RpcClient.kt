@@ -117,14 +117,52 @@ class RpcClient(
         method: String,
         params: List<Any?> = emptyList(),
         timeoutMs: Int = 10_000
-    ): Any? = withContext(Dispatchers.IO) {
-        val body = JSONObject().apply {
-            put("jsonrpc", "1.0")
-            put("id", "pocketcore")
-            put("method", method)
-            put("params", JSONArray(params))
-        }.toString()
+    ): Any? = exchange(request(method, params).toString(), timeoutMs) { code, text ->
+        val envelope = if (text.isBlank()) {
+            JSONObject()
+        } else {
+            runCatching { JSONObject(text) }.getOrElse {
+                throw RpcException(code, "Unexpected reply from the process on port $port")
+            }
+        }
+        val result = resultOf(envelope)
+        if (code !in 200..299) throw RpcException(code, "HTTP $code from bitcoind")
+        result
+    }
 
+    /**
+     * The same question about several things, asked in one request. Every call opens a
+     * connection, and that costs far more than an answer of sixty bytes.
+     */
+    suspend fun callEach(method: String, params: List<List<Any?>>, timeoutMs: Int = 30_000): List<Any?> {
+        val asked = JSONArray().apply { params.forEachIndexed { number, each -> put(request(method, each).put("id", number)) } }
+        return exchange(asked.toString(), timeoutMs) { code, text ->
+            val replies = runCatching { JSONArray(text) }.getOrElse {
+                throw RpcException(code, "Unexpected reply from the process on port $port")
+            }
+            val results = HashMap<Int, Any?>()
+            for (at in 0 until replies.length()) replies.getJSONObject(at).let { results[it.optInt("id", -1)] = resultOf(it) }
+            params.indices.map { number ->
+                if (number !in results) throw RpcException(RpcCode.TRANSPORT, "bitcoind left out an answer")
+                results[number]
+            }
+        }
+    }
+
+    private fun request(method: String, params: List<Any?>) = JSONObject().apply {
+        put("jsonrpc", "1.0")
+        put("id", "pocketcore")
+        put("method", method)
+        put("params", JSONArray(params))
+    }
+
+    private fun resultOf(envelope: JSONObject): Any? {
+        val error = envelope.optJSONObject("error")
+        if (error != null) throw RpcException(error.optInt("code"), error.optString("message", "RPC error"))
+        return envelope.opt("result")
+    }
+
+    private suspend fun <T> exchange(body: String, timeoutMs: Int, read: (Int, String) -> T): T = withContext(Dispatchers.IO) {
         val connection = (URL("http://127.0.0.1:$port/").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 4_000
@@ -143,20 +181,7 @@ class RpcClient(
             connection.outputStream.use { it.write(body.toByteArray(StandardCharsets.UTF_8)) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val text = readBoundedReply(stream)
-            val envelope = if (text.isBlank()) {
-                JSONObject()
-            } else {
-                runCatching { JSONObject(text) }.getOrElse {
-                    throw RpcException(code, "Unexpected reply from the process on port $port")
-                }
-            }
-            val error = envelope.optJSONObject("error")
-            if (error != null) {
-                throw RpcException(error.optInt("code"), error.optString("message", "RPC error"))
-            }
-            if (code !in 200..299) throw RpcException(code, "HTTP $code from bitcoind")
-            envelope.opt("result")
+            read(code, readBoundedReply(stream))
         } catch (error: RpcException) {
             throw error
         } catch (error: IOException) {
@@ -285,6 +310,9 @@ class RpcClient(
 
     suspend fun blockHash(height: Long): String =
         call("getblockhash", listOf(height)).asString()
+
+    suspend fun blockHashes(heights: LongRange): List<String> =
+        callEach("getblockhash", heights.map { listOf(it) }).map { it.asString() }
 
     suspend fun blockHeader(hash: String): JSONObject =
         call("getblockheader", listOf(hash, true), timeoutMs = 20_000).asObject()

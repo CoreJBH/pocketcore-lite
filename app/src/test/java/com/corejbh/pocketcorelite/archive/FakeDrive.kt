@@ -17,6 +17,8 @@ internal class FakeDrive : Http, DriveAccess {
     var revoked = false
     var limit: Long? = 15L shl 30
     var offline = false
+    /** What happens to the next requests: true when it arrives and its answer is lost, false when it does not arrive. */
+    val breaks = ArrayDeque<Boolean>()
     /** The next answers, used up one by one, before the real ones. */
     val trouble = ArrayDeque<HttpReply>()
     /** When set, an upload piece is taken only up to this many bytes. */
@@ -60,7 +62,9 @@ internal class FakeDrive : Http, DriveAccess {
         if (delay > 0) Thread.sleep(delay)
         return synchronized(this) {
             waiting--
-            answer(method, url, headers, body)
+            val lost = breaks.removeFirstOrNull()
+            if (lost == false) throw IOException("unexpected end of stream")
+            answer(method, url, headers, body).also { if (lost == true) throw IOException("unexpected end of stream") }
         }
     }
 

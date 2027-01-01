@@ -51,6 +51,8 @@ class LiteNodeTest {
             val pause = CoreState().toScreen(ArchiveProgress(running = true, state = ArchiverState(hold = hold))).archive.pause
             assertEquals(hold.name, hold == Hold.NONE, pause == null)
         }
+        val behind = ArchiveProgress(running = true, state = ArchiverState(tip = 380_000, archived = 378_494, hold = Hold.BEHIND)).pause!!
+        assertTrue(behind, "block 378,494 of 380,000" in behind)
         assertEquals(null, ArchiveProgress(running = false, state = ArchiverState(hold = Hold.BEHIND)).pause)
     }
 

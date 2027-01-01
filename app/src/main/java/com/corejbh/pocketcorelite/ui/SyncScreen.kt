@@ -17,19 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.corejbh.pocketcorelite.core.LiteUiState
 import com.corejbh.pocketcorelite.node.ChainStateInfo
 import com.corejbh.pocketcorelite.node.NodeStatus
 import com.corejbh.pocketcorelite.node.NodeUiState
 
 @Composable
-fun SyncScreen(
-    state: NodeUiState,
-    archive: LiteUiState,
-    onBuildArchive: () -> Unit,
-    onPruneArchive: () -> Unit,
-    onVerifyArchive: () -> Unit
-) {
+fun SyncScreen(state: NodeUiState) {
     Column(
         Modifier
             .fillMaxSize()
@@ -127,8 +120,12 @@ fun SyncScreen(
             CardHeader("Storage")
             SpacerH(8)
             InfoRow(
-                "Prune target",
-                if (state.config.archives) "by the archive" else "${formatCount(state.config.pruneMb.toLong())} MB",
+                "Blocks kept here",
+                when {
+                    state.config.archives -> "until they are in the archive"
+                    state.config.pruneMb == 0 -> "all"
+                    else -> "the newest ${formatCount(state.config.pruneMb.toLong())} MB"
+                },
                 mono = false
             )
             InfoRow(
@@ -136,8 +133,8 @@ fun SyncScreen(
                 state.blockchain?.let { formatBytes(it.sizeOnDisk) } ?: "-"
             )
             InfoRow(
-                "Prune height",
-                state.blockchain?.let { if (it.pruned) formatCount(it.pruneHeight) else "not pruned" } ?: "-"
+                "Oldest block on the phone",
+                state.blockchain?.let { formatCount(if (it.pruned) it.pruneHeight else 0L) } ?: "-"
             )
             SpacerH(8)
             Muted(
@@ -145,13 +142,10 @@ fun SyncScreen(
                     "Every block is validated here. It leaves the phone only after the archive was read back " +
                         "from its place, and the newest week stays as it came."
                 } else {
-                    "Pruning keeps the last ~${formatCount(state.config.pruneMb.toLong())} MB of blocks and validates everything else on the fly."
+                    "Every block of this test network is validated here. They are not archived."
                 }
             )
         }
-
-        SpacerH(12)
-        ArchiveCard(archive, onBuildArchive, onPruneArchive, onVerifyArchive)
 
         SpacerH(24)
     }
