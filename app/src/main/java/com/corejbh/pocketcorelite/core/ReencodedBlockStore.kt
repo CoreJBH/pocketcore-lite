@@ -471,6 +471,21 @@ class ReencodedBlockStore(
         val ARCHIVE_MAGIC = byteArrayOf(0x50, 0x43, 0x4c, 0x41) // "PCLA"
         const val ARCHIVE_VERSION = 1
         const val ARCHIVE_HEADER_SIZE = 8
+
+        /**
+         * An empty store at height 0, whatever [directory] held before.
+         *
+         * For an archive that is built again from its source each time. The old
+         * files are deleted unread, because a write that was cut off can leave one
+         * empty or half written, and opening such a file is an error.
+         */
+        fun startOver(directory: File): ReencodedBlockStore {
+            for (name in listOf(ARCHIVE_NAME, INDEX_NAME, "$ARCHIVE_NAME.tmp", "$INDEX_NAME.tmp")) {
+                val file = File(directory, name)
+                check(!file.exists() || file.delete()) { "cannot delete $file" }
+            }
+            return ReencodedBlockStore(directory)
+        }
     }
 }
 
