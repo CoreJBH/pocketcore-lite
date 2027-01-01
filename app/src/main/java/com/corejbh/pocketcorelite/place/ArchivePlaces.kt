@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class PlacesState(
     val status: PlaceStatus? = null,
@@ -61,9 +62,9 @@ class Consent(val account: String, val page: PendingIntent)
 /**
  * The chosen place of this app's archive, for the screen and for the node.
  *
- * A node gives [vault] to its [com.corejbh.pocketcorelite.archive.PhoneStorage]
- * as the store, with [directory] as the folder, and hands its archive to [use].
- * Until there is one, this object opens the archive itself.
+ * There is one [CloudArchive] for the folder, and this object owns it. The node
+ * appends to the one it gets from [openForNode], and a copy to another place that
+ * is made meanwhile sees what was appended.
  */
 object ArchivePlaces {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -95,9 +96,17 @@ object ArchivePlaces {
         readBudget()
     }
 
-    fun use(archive: CloudArchive) {
-        this.archive = archive
+    /**
+     * Reads the archive from the disk again and returns it. Waits for what the
+     * screen is doing, because a copy to another place holds the old object.
+     */
+    suspend fun openForNode(): CloudArchive = withContext(serial) {
+        archive = null
+        vault.reopen()
+        archive()
     }
+
+    val hasPlace: Boolean get() = vault.current != null
 
     private fun archive(): CloudArchive = archive ?: CloudArchive(File(directory, "archive"), vault).also { archive = it }
 

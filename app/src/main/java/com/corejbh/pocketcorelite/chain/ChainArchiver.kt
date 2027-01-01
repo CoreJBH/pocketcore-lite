@@ -7,7 +7,6 @@ import com.corejbh.pocketcorelite.archive.EmbeddedData
 import com.corejbh.pocketcorelite.archive.KnownItems
 import com.corejbh.pocketcorelite.archive.LeanBlock
 import com.corejbh.pocketcorelite.archive.LeanFrame
-import com.corejbh.pocketcorelite.archive.ObjectStore
 import com.corejbh.pocketcorelite.archive.PlaceException
 import com.corejbh.pocketcorelite.archive.PlaceProblem
 import com.corejbh.pocketcorelite.core.Block
@@ -33,8 +32,8 @@ interface CoreLink {
     fun hashAt(height: Long): ByteArray
     /** Lets Core delete files that hold nothing above [height]. It does so itself only when asked, because it runs with `prune=1`. */
     fun prune(height: Long)
-    /** Makes Core write its coins to the disk, and returns when it has. */
-    fun writeCoins()
+    /** Makes Core write its coins to the disk, and returns true when it has. False when it cannot be asked just now. */
+    fun writeCoins(): Boolean
     /** Stops or resumes talking to peers, and with it the arrival of new blocks. */
     fun setNetwork(active: Boolean)
     /** Bytes of everything Core keeps, apart from its block files. */
@@ -51,7 +50,6 @@ data class ArchiverPlan(
     /** Packs that may wait for the place before the archiver stops making more. */
     val mostWaitingBytes: Long = 640L shl 20,
     val frameBytes: Int = 6_000_000,
-    val packBytes: Int = 64 shl 20,
     val knownItemBytes: Long = 768L shl 20,
     val dropEmbeddedData: Boolean = true,
     /** Frames that are checked at the same time. */
@@ -108,7 +106,8 @@ data class ArchiverState(
  */
 class ChainArchiver(
     private val directory: File,
-    private val store: ObjectStore,
+    /** The only one for its folder: whatever else moves or reads the archive has to use this object too. */
+    val archive: CloudArchive,
     private val blocks: CoreBlockFiles,
     private val core: CoreLink,
     plan: ArchiverPlan = ArchiverPlan()
@@ -117,7 +116,6 @@ class ChainArchiver(
     var plan = plan
         private set
 
-    val archive = CloudArchive(File(directory, "archive"), store, plan.packBytes)
     private val known = KnownItems(File(directory, "archive/items.known"), plan.knownItemBytes)
     private val parents = ParentTable(File(directory, "parents"))
     private val marks = File(directory, "archiver.properties")
@@ -145,6 +143,7 @@ class ChainArchiver(
         sincePruned = plan.pruneStepBytes
     }
 
+    /** Takes effect with the next round of [work]. */
     fun change(next: ArchiverPlan) {
         require(next.copy(limitBytes = plan.limitBytes, recentBlocks = plan.recentBlocks) == plan) { "only the limit and the number of recent blocks can change" }
         plan = next
@@ -177,6 +176,8 @@ class ChainArchiver(
     fun work(keepGoing: () -> Boolean = { true }): Boolean {
         blocks.refresh()
         val tip = core.tip()
+        // Core started over from the first block, so the coins it once wrote are gone.
+        if (coinsWritten > tip) mark(0)
         val catchingUp = core.isCatchingUp()
         val use = use()
         val tight = use.first + use.second + plan.spareBytes > plan.limitBytes || directory.usableSpace < plan.spareBytes
@@ -395,22 +396,29 @@ class ChainArchiver(
         // Core deletes nothing before this height (nPruneAfterHeight). Until then all blocks together are 120 MB.
         if (tip <= plan.pruneAfter) return
         if (stored <= 0 || sincePruned < (if (tight) plan.pruneStepBytes / 4 else plan.pruneStepBytes)) return
-        if (coinsWritten == 0L) {
-            core.writeCoins()
-            mark(tip)
-        }
         // Core deletes files before it writes the coins that were changed since. If it is killed in
         // between, it needs the blocks above the coins it has. So nothing above them is given up.
-        val height = minOf(stored - 1, coinsWritten, tip - keep)
-        if (height <= 0) return
+        val done = coinsWritten > 0 && delete(minOf(stored - 1, coinsWritten, tip - keep))
+        // After a restart the coins can be just behind the oldest file. Without this nothing would
+        // be deleted from then on, because Core writes them in time only when it deletes something.
+        if (!done && coinsWritten < minOf(stored - 1, tip - keep)) {
+            if (!core.writeCoins()) return
+            mark(tip)
+            if (delete(minOf(stored - 1, tip - keep))) return deleted(tip)
+        }
+        // When nothing was old enough, ask again after some more blocks, not in every round.
+        if (done) deleted(tip) else sincePruned = maxOf(0, sincePruned - plan.pruneStepBytes / 8)
+    }
+
+    private fun delete(height: Long): Boolean {
+        if (height <= 0) return false
         val before = blocks.fileNumbers()
         core.prune(height)
-        if (blocks.fileNumbers().containsAll(before)) {
-            // Nothing was old enough. Ask again after some more blocks, not in every round.
-            sincePruned = maxOf(0, sincePruned - plan.pruneStepBytes / 8)
-            return
-        }
-        // Having deleted something, Core has written its coins.
+        return !blocks.fileNumbers().containsAll(before)
+    }
+
+    /** Having deleted something, Core has written its coins. */
+    private fun deleted(tip: Long) {
         mark(tip)
         sincePruned = 0
         blocks.refresh()
