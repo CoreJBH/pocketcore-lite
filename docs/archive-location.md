@@ -39,8 +39,9 @@ and matched the hashes on the phone.
 * A place that cannot continue a file or read from its middle is refused when it is
   chosen.
 
-The list of what the files contain, with the hashes, is on the phone only. The
-files alone are therefore not a backup.
+The phone keeps the list of what the files contain, with the hashes. A copy of it is
+put beside them every few files. Another phone goes on from the saved state of the
+node, see [node.md](node.md).
 
 * **The permission for Google Drive ends** or is withdrawn: the screen says
   CONNECT AGAIN. Nothing is lost, and uploads continue where they were.

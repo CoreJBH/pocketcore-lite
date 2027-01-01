@@ -256,6 +256,13 @@ class DriveStore(
         return index().mapValues { it.value.size }
     }
 
+    override fun names(prefix: String): Set<String> {
+        val parent = synchronized(this) { folderId(create = false) } ?: return emptySet()
+        // Drive looks for words that begin like this, so what it finds is compared once more.
+        return list("'$parent' in parents and name contains '$prefix' and trashed = false")
+            .mapNotNullTo(HashSet()) { file -> (file["name"] as? String)?.takeIf { it.startsWith(prefix) } }
+    }
+
     private fun keepSession(name: String, value: String?) {
         if (value == null) open.remove(name) else open[name] = value
         arrived.remove(name)
@@ -389,6 +396,11 @@ class DriveStore(
         folderId = null
         index = null
     }
+
+    /** Names of all archives this app made in the account, also from another phone. */
+    fun archives(): List<String> =
+        list("name contains '$ARCHIVE_PREFIX' and mimeType = '$FOLDER_TYPE' and trashed = false")
+            .mapNotNull { it["name"] as? String }.filter { it.startsWith(ARCHIVE_PREFIX) }.distinct()
 
     companion object {
         const val CONNECT_AGAIN = "Google Drive has to be connected again"

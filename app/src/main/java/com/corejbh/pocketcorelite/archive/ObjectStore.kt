@@ -53,7 +53,9 @@ enum class PlaceProblem {
     /** The place cannot do what the archive needs, such as continuing a file. */
     UNSUITABLE,
     /** What came back is not what was stored. */
-    DAMAGED
+    DAMAGED,
+    /** Another phone took over adding to this archive. */
+    OTHER_PHONE
 }
 
 class PlaceException(val problem: PlaceProblem, message: String, cause: Throwable? = null) : IOException(message, cause)
@@ -62,6 +64,9 @@ class PlaceException(val problem: PlaceProblem, message: String, cause: Throwabl
 interface ManagedStore : ObjectStore {
     /** Names and sizes of everything here. An unfinished upload may be missing or listed with its size so far. */
     fun objects(): Map<String, Long>
+
+    /** Names that begin with [prefix]. Looks for them alone where that is faster. */
+    fun names(prefix: String): Set<String> = objects().keys.filterTo(HashSet()) { it.startsWith(prefix) }
 
     fun delete(name: String)
 

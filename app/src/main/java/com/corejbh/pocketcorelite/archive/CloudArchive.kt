@@ -48,7 +48,9 @@ internal fun send(store: ObjectStore, name: String, total: Long, piece: (Long) -
 class CloudArchive(
     private val directory: File,
     private val store: ObjectStore,
-    private val packBytes: Int = 64 shl 20
+    private val packBytes: Int = 64 shl 20,
+    /** Throws when this phone may not add to the store, because another one does now. Asked before every file. */
+    private val mayAdd: () -> Unit = {}
 ) {
     private class Entry(
         val firstHeight: Long,
@@ -247,6 +249,7 @@ class CloudArchive(
             val file = packFile(uploadedPacks)
             if (!file.isFile) break
             val name = packName(uploadedPacks)
+            mayAdd()
             // With [all] the last pack is not sealed, so nothing may be added to it meanwhile.
             val sent = if (all) synchronized(this) { deliver(file, name, chunk, keepFrom) } else deliver(file, name, chunk, keepFrom)
             if (!sent) break
@@ -270,6 +273,7 @@ class CloudArchive(
         val first = if (listedFile.isFile) listedFile.readText().trim().toInt() else 0
         val end = uploadedPacks
         if (end - first < (if (all) 1 else LISTED_PACKS)) return
+        mayAdd()
         val bytes = synchronized(this) { ArchiveList.encode(first, end, entries.indices.filter { entries[it].pack in first until end }.map(::record)) }
         val name = ArchiveList.name(first)
         for (attempt in 0..1) {

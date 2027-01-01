@@ -35,10 +35,12 @@ data class NodeSettingsState(
     val chargingOnly: Boolean = true,
     val torProxy: Boolean = false,
     val syncProfile: SyncProfile = SyncProfile.BALANCED,
-    val thermalGuard: Boolean = true
+    val thermalGuard: Boolean = true,
+    /** Another phone adds to the archive, and this one keeps only its newest blocks. */
+    val follows: Boolean = false
 ) {
     /** Mainnet goes into the archive. The test networks keep their newest blocks and nothing else. */
-    val archives: Boolean get() = network == BitcoinNetwork.MAINNET
+    val archives: Boolean get() = network == BitcoinNetwork.MAINNET && !follows
 }
 
 data class BlockchainInfo(

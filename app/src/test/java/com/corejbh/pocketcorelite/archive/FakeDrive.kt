@@ -108,7 +108,7 @@ internal class FakeDrive : Http, DriveAccess {
     private fun list(query: Map<String, String>): HttpReply {
         val q = query["q"]!!
         val quoted = Regex("'([^']*)'").findAll(q).map { it.groupValues[1] }.toList()
-        val found = files.entries.filter { (_, file) -> if ("in parents" in q) file.parent == quoted[0] else file.folder && file.name == quoted[0] }
+        val found = files.entries.filter { (_, file) -> if ("in parents" in q) file.parent == quoted[0] && (quoted.size == 1 || file.name.startsWith(quoted[1])) else if ("name contains" in q) file.folder && file.name.startsWith(quoted[0]) else file.folder && file.name == quoted[0] }
         // Small pages, so that following them is tested as well.
         val from = query["pageToken"]?.toInt() ?: 0
         val page = found.drop(from).take(2)

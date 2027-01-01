@@ -47,6 +47,7 @@ fun ChainArchiveCard(state: NodeUiState) {
         CardHeader(
             "Archive",
             tag = when {
+                state.config.follows -> "ANOTHER PHONE"
                 !state.config.archives -> "MAINNET ONLY"
                 !state.archive.running -> "STOPPED"
                 now?.hold == Hold.PLACE || now?.hold == Hold.LIMIT || state.archive.failure != null -> "WAITING"
@@ -55,7 +56,11 @@ fun ChainArchiveCard(state: NodeUiState) {
         )
         SpacerH(10)
         if (!state.config.archives) {
-            Muted("Only mainnet is archived. ${state.config.network.label} keeps its newest blocks on the phone.")
+            Muted(
+                if (state.config.follows) "Another phone adds to the archive. This one went on from what it had saved, after Bitcoin Core checked it here, " +
+                    "and validates every new block itself. It keeps only the newest blocks."
+                else "Only mainnet is archived. ${state.config.network.label} keeps its newest blocks on the phone."
+            )
             return@CardBox
         }
         Muted(

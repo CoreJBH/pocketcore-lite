@@ -60,8 +60,38 @@ So a limit of 10 GB is enough for most of the way and not for the end.
 Core 32.1 on a computer, fed with the real blocks 0 to 189,999 from a file, packs going to
 a folder: 2,190 MB of blocks became an archive of 811 MB. No figure from a phone yet.
 
+## Going on from another phone
+
+A second phone can take over what the first one piled up instead of starting at the
+first block. It never has to believe the first phone, the place or this app's files
+there.
+
+Bitcoin Core's source contains, for a few heights, the hash of all coins at that
+height. They are there for its own snapshots and were checked by many people. This
+app uses the same list (`AssumeUtxo.kt`).
+
+1. The first phone stops once, at the newest of these heights. Core always goes a few
+   blocks further than it is told, so it is started without a network and takes those
+   back. Then its files, the archiver's lists and the blocks that are still on the
+   phone are saved beside the archive. That is about 16 GB and the node does not run
+   meanwhile. It goes on by itself afterwards (`StateSaver.kt`).
+2. The second phone opens the same place, for Google Drive with the same account, and
+   looks for archives in ARCHIVE LOCATION. CHECK AND USE fetches the state into a
+   folder nothing else uses.
+3. Core opens it there without a network, reads every coin and hashes them. Only when
+   the height, the hash of the block and the hash of the coins are those in Core's
+   source does the state replace the phone's own node (`StateCheck.kt`,
+   `StateTaker.kt`). Anything else is deleted, and the screen says what was wrong.
+   There is no button that skips this.
+4. The second phone validates every block after that height itself.
+
+Only one phone may add to an archive, because two would write different files under
+the same names. Who it is stands in the place as the name of a small file
+(`Writer.kt`), and every phone looks there before each file it sends. The owner
+chooses who it is while taking over. The other phone can only go on without adding.
+
 ## Not there yet
 
-* Another phone cannot take the archive over yet.
+* Taking over works from a height Core knows. Before the first phone is there, there is nothing to take over.
 * EXPLORE asks Core. It shows only the header of a block that has left the phone.
 * The wallet servers of PocketCore.
