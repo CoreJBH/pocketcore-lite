@@ -4,16 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Prototype scope: there is no daemon to bundle and no release signing here.
-// A release build starts work those two owners (the daemon build and the signing
-// key) have not agreed to yet, so the build says so instead of producing an
-// artifact that looks shippable.
-if (gradle.startParameter.taskNames.any { it.lowercase().contains("release") }) {
-    throw GradleException(
-        "PocketCore Archive is a prototype: release builds and the signing key are " +
-            "handled outside this repository. Build debug and unit tests only."
-    )
-}
+// The release APK is built here unsigned, so no signing key is needed or looked
+// for. The key's owner signs that file outside this repository. An unsigned APK
+// does not install, and the debug key is never used for a release.
 
 android {
     namespace = "com.corejbh.pocketcorelite"
@@ -31,6 +24,12 @@ android {
         debug {
             // No minification on debug: crash traces from a prototype stay readable.
             isMinifyEnabled = false
+        }
+        release {
+            // Not debuggable. The code is not shrunk, so what ships is what the
+            // tests ran on.
+            isMinifyEnabled = false
+            signingConfig = null
         }
     }
 

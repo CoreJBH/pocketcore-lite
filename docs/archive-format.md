@@ -152,8 +152,8 @@ assumes a tighter script table and no 5-byte prefix.
 * The transaction reference map is rebuilt by scanning frames when a store is
   reopened. A shipping store persists the transaction offset index the design
   budgets at 6-8 GB.
-* No release build and no signing key: those are handled outside this
-  repository, and the build refuses `release` tasks on purpose.
+* No signing key. `assembleRelease` writes an unsigned APK, and the key's owner
+  signs it outside this repository.
 
 ## Verifying
 
