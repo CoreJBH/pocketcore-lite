@@ -6,6 +6,7 @@ import com.corejbh.pocketcorelite.core.ByteCursor
 import com.corejbh.pocketcorelite.core.Hashes
 import com.corejbh.pocketcorelite.core.TxOutput
 import com.corejbh.pocketcorelite.core.TxRef
+import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -97,7 +98,12 @@ class CoreBlockFiles(private val directory: File, private val magic: ByteArray =
             while (at + 8 + head <= length) {
                 if (at < start || at + 8 + head > start + window.size) {
                     start = at
-                    window = read(source, at, minOf(WINDOW.toLong(), length - at).toInt())
+                    window = try {
+                        read(source, at, minOf(WINDOW.toLong(), length - at).toInt())
+                    } catch (_: EOFException) {
+                        // Core has just finished this file and cut off the room it had reserved. Look again next time.
+                        return at
+                    }
                 }
                 val here = (at - start).toInt()
                 for (i in 0 until 4) if (window[here + i] != magic[i]) return at
