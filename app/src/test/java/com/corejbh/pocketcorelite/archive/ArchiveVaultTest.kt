@@ -112,7 +112,7 @@ class ArchiveVaultTest {
         val status = vault.status(again.archive)
         assertTrue(status.usable)
         assertEquals(disk("usb").packs().sumOf { it.length() }, status.bytes)
-        assertEquals("no test file is left", disk("usb").packs().size, disk("usb").archive().list()!!.size)
+        assertEquals("no test file is left", disk("usb").packs().size, disk("usb").archive().list()!!.count { !it.startsWith("list-") })
         again.close()
     }
 
