@@ -65,7 +65,7 @@ sh('shell','am','force-stop',P); sh('push','device/seed.tgz','/data/local/tmp/se
 u=sh('shell','stat','-c','%u',f'/data/data/{P}')
 print(sh('shell',f'cd /data/data/{P}/files && rm -rf node && tar xzf /data/local/tmp/seed.tgz && chown -R {u}:{u} . && restorecon -R . ; ls -R places')); openapp()
 t=state('seeded','READY'); expect(t,'^5, ','five archive files'); before=sh('shell',f'cd /data/data/{P}/files/places/*/ && sha256sum *')
-pick('Archive','.*(SD|card|USB|disk|Virtual).*'); t=state('ready to move','Move the archive|MOVE THE ARCHIVE'); expect(t,'MOVE THE ARCHIVE','move offered')
+pick('Archive','Virtual SD card.*'); t=state('ready to move','Move the archive|MOVE THE ARCHIVE'); expect(t,'MOVE THE ARCHIVE','move offered')
 tap('COPY',scroll=True); t=state('moved','READY'); expect(t,'copied and checked','move finished')
 after=sh('shell',f'cd /storage/{uuid}/Archive/*/ && sha256sum *'); print(before); print(after); (before==after) or fails.append('files differ')
 tap('DELETE OLD COPY',scroll=True); tap('DELETE'); t=state('cleared','Freed'); expect(t,'Freed','old copy deleted'); print(sh('shell',f'ls -R /data/data/{P}/files/places'))

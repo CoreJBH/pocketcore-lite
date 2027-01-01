@@ -23,10 +23,13 @@ jobs:
           echo no | avdmanager create avd -n t -k "system-images;android-34;default;x86_64" -d pixel_6 --force
           (emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 > emu.log 2>&1 &)
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          sleep 15; python3 -u device/device.py app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee device.log || true
+          pip install -q cryptography; openssl req -x509 -newkey rsa:3072 -nodes -keyout /tmp/k -out /tmp/c -days 99 -subj /CN=t 2>/dev/null
+          python3 device/sign.py app/build/outputs/apk/debug/app-debug.apk /tmp/k /tmp/c /tmp/signed.apk > sign.log 2>&1; $(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)apksigner verify -v --print-certs /tmp/signed.apk >> sign.log 2>&1 || true
+          sleep 15; adb install /tmp/signed.apk >> sign.log 2>&1 || true; adb uninstall com.corejbh.pocketcorelite.test >> sign.log 2>&1 || true
+          python3 -u device/device.py app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee device.log || true
       - name: Keep what came out
         if: always()
         run: |
-          mkdir -p /tmp/o; cp -r shots device.log emu.log app/build/outputs/apk/debug/*.apk /tmp/o/ 2>/dev/null || true
+          mkdir -p /tmp/o; cp -r sign.log shots device.log emu.log app/build/outputs/apk/debug/*.apk /tmp/o/ 2>/dev/null || true
           git config user.name t; git config user.email noreply@anthropic.com
           git checkout -q --orphan scratch/out; git rm -rfq --cached . ; cp -r /tmp/o out-files; git add -f out-files; git commit -qm out; git push -qf origin HEAD:scratch/out
