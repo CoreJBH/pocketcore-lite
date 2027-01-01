@@ -311,11 +311,8 @@ class ArchiveVaultTest {
     @Test
     fun driveHoldsTheArchiveLikeADisk() {
         val drive = FakeDrive()
-        var keys: DriveKeys? = DriveKeys("client", "secret", "refresh")
-        val hosts = DriveHosts("https://api.test", "https://sign.test")
-        val account = DriveAccount(drive, hosts, { keys }, { keys = it })
         val vault = ArchiveVault(File(phone, "vault")) { place, archive ->
-            if (place.kind == PlaceKind.DRIVE) DriveStore(drive, hosts, account, archive, File(phone, "sessions"), {}) else disk(place.address).open(archive)
+            if (place.kind == PlaceKind.DRIVE) DriveStore(drive, drive, archive, File(phone, "sessions"), {}, "https://api.test") else disk(place.address).open(archive)
         }
         val storage = filled(vault, disk("usb"))
         val place = Place(PlaceKind.DRIVE, "drive", "Google Drive")
@@ -328,6 +325,11 @@ class ArchiveVaultTest {
         drive.revoked = true
         drive.expireToken()
         assertEquals(PlaceProblem.SIGN_IN, vault.status(storage.archive).problem)
+        // The owner agrees again and everything is as before.
+        drive.revoked = false
+        vault.reopen()
+        assertTrue(vault.status(storage.archive).usable)
+        check(storage)
         storage.close()
     }
 

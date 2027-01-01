@@ -7,7 +7,7 @@ survives a restart.
 | Place | How it works | State |
 |---|---|---|
 | Folder on the phone, card, USB disk | Android's folder picker. No storage permission. | Works |
-| Google Drive | Drive's own web interface | Works after a registration at Google, see below. Tested against an imitation of Drive, not yet against the real one. |
+| Google Drive | An account of the phone, and Drive's web interface | Needs the registration below. Tested against an imitation of Drive, not yet against the real one. |
 | Inside the app | The app's private folder | Works. Android deletes it together with the app. |
 
 There is no node in the app yet, so there is no archive of the whole chain to put
@@ -42,33 +42,66 @@ and matched the hashes on the phone.
 The list of what the files contain, with the hashes, is on the phone only. The
 files alone are therefore not a backup.
 
+* **The permission for Google Drive ends** or is withdrawn: the screen says
+  CONNECT AGAIN. Nothing is lost, and uploads continue where they were.
+
+## How much stays on the phone
+
+| | Usually | At most |
+|---|---|---|
+| A week, in Bitcoin's own format | 8.6 GB | 10 GB, by archiving a few blocks early |
+| A month: the newest two days as they came, the rest as copies of archive files | 11.8 GB | 13.4 GB |
+
+These are estimates for today's chain, from the measurements in
+[lean-archive.md](lean-archive.md). A copied block takes 1.1 MB instead of 0.6 MB,
+because it also keeps the txids, coins and addresses that the archive has in older
+files (measured on 109 recent blocks: 0.63 and 0.47 MB). Without them it could not be
+read without a connection.
+
+The limit is 10 GB unless a larger one is chosen. `PhoneStorage.makeRoom` keeps it,
+with room for rewriting a part of the coin table. Near the limit, in this order:
+
+1. Full archive files go to the chosen place.
+2. Copies of files that are safely there are deleted, the oldest first.
+3. Recent blocks are archived early. The newest 288 always stay.
+4. If that is not enough, for instance after a long time without a connection,
+   `connect` refuses new blocks and `PhoneState` says why. Nothing that exists only
+   on the phone is ever deleted.
+
+Lower limits than 10 GB are not offered: the coins and what belongs to them already
+need up to 8.8 GB.
+
 ## Google Drive
 
-Drive does not offer itself in Android's folder picker, so it needs its own
-connection. The app uses Google's sign-in for devices: it shows a code, the owner
-enters it on Google's page, and the app gets access to **files it created itself**
-(`drive.file`) and to nothing else. It never sees a password. There is no Google
-library in the app, only HTTPS requests.
+Drive does not offer itself in Android's folder picker. The app therefore asks
+Google Play services for permission: the owner picks one of the phone's accounts and
+agrees on Google's page. The app gets access to **files it created itself**
+(`drive.file`) and to nothing else. It sees no password, and there is no secret or
+client ID in it.
 
-Google requires a registration for this. Once:
+Google recognises an app by its package name and the fingerprint of its signature.
+Whoever signs the app registers both, once:
 
 1. At [console.cloud.google.com](https://console.cloud.google.com) make a project
    and turn on the **Google Drive API**.
-2. Set up the **OAuth consent screen** for external users and **publish** it. While
-   it is in testing, every permission ends after 7 days.
-3. Under **Clients**, make one of the type **TVs and Limited Input devices**.
-4. In the app, open **Archive location**, **Google Drive**, **Connect**, and enter
-   the client ID and secret.
+2. Under **Google Auth Platform**, give the app's name and choose **External**.
+3. Under **Audience**, **Publish app**. While the app is being tested, only accounts
+   listed there can connect, and each has to connect again after 7 days.
+4. Under **Clients**, make one of the type **Android** for each signature the app is
+   given: package `com.corejbh.pocketcorelite` and the SHA-1 of the signing key. A
+   copy signed with another key cannot connect.
 
-The ID, the secret and the permission are encrypted with a key in the Android
-Keystore. The permission can be withdrawn in the Google account at any time.
+`drive.file` is not a sensitive permission, so Google asks for no review of the app.
+Only showing its name and logo on the consent page needs one.
+
+This part uses Google's `play-services-auth` library, which is not free software,
+and a phone with Google Play services. Everything else works without it.
 
 A free account has 15 GB. The whole archive needs about 334 GB (estimate).
 
 ## For the code around it
 
-* Open the screen with `Intent(context, ArchivePlaceActivity::class.java)`, or use
-  `ArchivePlaceScreen(onBack)` after `ArchivePlaces.attach(context)`. Until another
-  screen links to it, a long press on the app's icon offers it.
-* A node passes `ArchivePlaces.directory` and `ArchivePlaces.vault` to
-  `PhoneStorage` and its archive to `ArchivePlaces.use`.
+* A node passes `ArchivePlaces.directory`, `ArchivePlaces.vault` and
+  `ArchivePlaces.plan()` to `PhoneStorage`, and its archive to `ArchivePlaces.use`.
+* It calls `makeRoom()` after connecting blocks and stops asking for more while
+  `PhoneState.accepting` is false.

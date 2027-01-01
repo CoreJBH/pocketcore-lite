@@ -4,7 +4,6 @@ import java.io.File
 import java.util.Random
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -16,14 +15,10 @@ class DriveTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val hosts = DriveHosts("https://api.test", "https://sign.test")
     private val drive = FakeDrive()
-    private var keys: DriveKeys? = DriveKeys("client", "secret", "refresh")
-    private var clock = 0L
-    private val account = DriveAccount(drive, hosts, { keys }, { keys = it }, { clock })
     private val waits = ArrayList<Long>()
 
-    private fun store() = DriveStore(drive, hosts, account, "pocketcore-archive-test", File(folder.root, "sessions"), { waits.add(it) })
+    private fun store() = DriveStore(drive, drive, "pocketcore-archive-test", File(folder.root, "sessions"), { waits.add(it) }, "https://api.test")
     private fun bytes(size: Int) = ByteArray(size).also { Random(size.toLong()).nextBytes(it) }
     private fun problem(block: () -> Unit) = assertThrows(PlaceException::class.java) { block() }.problem
 
@@ -31,23 +26,38 @@ class DriveTest {
         send(store, name, data.size.toLong()) { data.copyOfRange(it.toInt(), minOf(data.size, it.toInt() + piece)) }
 
     @Test
-    fun theOwnerAllowsAccessWithACode() {
-        keys = null
-        assertFalse(account.connected)
-        assertEquals(PlaceProblem.SIGN_IN, problem { account.start(DriveKeys("wrong", "secret")) })
-        val code = account.start(DriveKeys("client", "secret"))
-        assertEquals("ABCD-EFGH", code.userCode)
-        assertEquals("https://www.google.com/device", code.page)
-        assertFalse(account.poll(code))
-        assertFalse(account.connected)
-        drive.allowed = true
-        assertTrue(account.poll(code))
-        assertTrue(account.connected)
-        store().objects()
-        // Access can be withdrawn on Google's side at any time.
+    fun aPermissionThatRanOutCostsNothing() {
+        val data = bytes(900_000)
+        put(store(), "a.pack", data)
+        store().upload("b.pack", 0, data.copyOf(512 shl 10), data.size.toLong())
+        // In Google's test mode this happens after seven days.
         drive.revoked = true
-        clock += 4_000_000
+        drive.expireToken()
         assertEquals(PlaceProblem.SIGN_IN, problem { store().objects() })
+        assertEquals(PlaceProblem.SIGN_IN, problem { store().uploaded("b.pack") })
+        drive.revoked = false
+        assertArrayEquals(data, store().read("a.pack", 0, data.size))
+        assertEquals(512L shl 10, store().uploaded("b.pack"))
+        put(store(), "b.pack", data)
+        assertArrayEquals(data, store().read("b.pack", 0, data.size))
+    }
+
+    @Test
+    fun filesChangedOrDeletedByHandAreNoticed() {
+        val store = store()
+        put(store, "a.pack", bytes(1000))
+        put(store, "b.pack", bytes(2000))
+        drive.files.values.single { it.name == "a.pack" }.bytes = ByteArray(500)
+        assertEquals(500L, store.objects()["a.pack"])
+        assertEquals(PlaceProblem.DAMAGED, problem { store.read("a.pack", 0, 1000) })
+        drive.files.entries.removeIf { it.value.name == "b.pack" }
+        assertEquals(PlaceProblem.INCOMPLETE, problem { store.read("b.pack", 0, 100) })
+        assertEquals(setOf("a.pack"), store.objects().keys)
+        // The whole folder in the bin.
+        drive.files.clear()
+        assertTrue(store.objects().isEmpty())
+        put(store, "c.pack", bytes(3000))
+        assertEquals(mapOf("c.pack" to 3000L), store().objects())
     }
 
     @Test

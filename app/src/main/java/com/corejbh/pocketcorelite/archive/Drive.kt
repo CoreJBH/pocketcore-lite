@@ -42,120 +42,15 @@ class UrlHttp : Http {
     }
 }
 
-/** Where Google answers. Tests put a server of their own here. */
-class DriveHosts(
-    val api: String = "https://www.googleapis.com",
-    val sign: String = "https://oauth2.googleapis.com"
-)
-
-/** The app registration its owner made at Google, and the permission this phone was given. */
-data class DriveKeys(val clientId: String, val clientSecret: String, val refreshToken: String? = null)
-
-/** What to show while the owner allows access in a browser. */
-data class DriveCode(
-    val userCode: String,
-    val page: String,
-    internal val deviceCode: String,
-    val intervalSeconds: Int,
-    val expiresInSeconds: Int
-)
-
 /**
- * Access to the owner's Google Drive, limited to files this app made.
- *
- * Google's sign-in for devices is used: the phone shows a short code, the owner
- * types it on Google's own page, and this phone receives a permission that can be
- * withdrawn there. The app never sees a password. It needs nothing but HTTPS, so
- * no Google library is part of the app.
+ * Permission to use the owner's Drive, limited to files this app created. Both
+ * calls throw a [PlaceException] with SIGN_IN when the owner has to agree again.
  */
-class DriveAccount(
-    private val http: Http,
-    private val hosts: DriveHosts,
-    private val load: () -> DriveKeys?,
-    private val save: (DriveKeys) -> Unit,
-    private val now: () -> Long = System::currentTimeMillis
-) {
-    private var token: String? = null
-    private var tokenUntil = 0L
+interface DriveAccess {
+    fun token(): String
 
-    val connected: Boolean get() = load()?.refreshToken != null
-
-    private fun post(path: String, vararg form: Pair<String, String>): HttpReply {
-        val body = form.joinToString("&") { (key, value) -> "$key=" + URLEncoder.encode(value, "UTF-8") }
-        return online {
-            http.send("POST", hosts.sign + path, mapOf("Content-Type" to "application/x-www-form-urlencoded"), body.toByteArray())
-        }
-    }
-
-    /** First step: a code for the owner to enter at [DriveCode.page]. */
-    fun start(keys: DriveKeys): DriveCode {
-        val reply = post("/device/code", "client_id" to keys.clientId, "scope" to SCOPE)
-        val fields = Json.fields(reply.body)
-        if (reply.code != 200) throw PlaceException(
-            PlaceProblem.SIGN_IN,
-            if (fields["error"] == "invalid_client") "Google does not know this client ID. It has to be of the type \"TVs and Limited Input devices\"."
-            else "Google answered ${fields["error"] ?: fields["error_code"] ?: reply.code}"
-        )
-        save(keys.copy(refreshToken = null))
-        token = null
-        return DriveCode(
-            fields["user_code"] as? String ?: throw PlaceException(PlaceProblem.SIGN_IN, "Google sent no code"),
-            (fields["verification_url"] ?: fields["verification_uri"]) as? String ?: "https://www.google.com/device",
-            fields["device_code"] as? String ?: throw PlaceException(PlaceProblem.SIGN_IN, "Google sent no code"),
-            (fields["interval"] as? String)?.toIntOrNull() ?: 5,
-            (fields["expires_in"] as? String)?.toIntOrNull() ?: 1800
-        )
-    }
-
-    /** Second step, repeated every [DriveCode.intervalSeconds]: true once the owner has agreed. */
-    fun poll(code: DriveCode): Boolean {
-        val keys = load() ?: throw notConnected()
-        val reply = post(
-            "/token", "client_id" to keys.clientId, "client_secret" to keys.clientSecret, "device_code" to code.deviceCode,
-            "grant_type" to "urn:ietf:params:oauth:grant-type:device_code"
-        )
-        val fields = Json.fields(reply.body)
-        if (reply.code == 200) {
-            val scope = (fields["scope"] as? String).orEmpty()
-            if (SCOPE !in scope.split(' ')) throw PlaceException(PlaceProblem.SIGN_IN, "Access to Drive was not allowed")
-            save(keys.copy(refreshToken = fields["refresh_token"] as? String ?: throw notConnected()))
-            remember(fields)
-            return true
-        }
-        return when (fields["error"]) {
-            "authorization_pending", "slow_down" -> false
-            "access_denied" -> throw PlaceException(PlaceProblem.SIGN_IN, "Access was refused on Google's page")
-            "expired_token", "invalid_grant" -> throw PlaceException(PlaceProblem.SIGN_IN, "The code has expired")
-            "invalid_client" -> throw PlaceException(PlaceProblem.SIGN_IN, "The client secret does not match the client ID")
-            else -> if (reply.code >= 500) false else throw PlaceException(PlaceProblem.SIGN_IN, "Google answered ${fields["error"] ?: reply.code}")
-        }
-    }
-
-    private fun remember(fields: Map<*, *>) {
-        token = fields["access_token"] as? String ?: throw notConnected()
-        tokenUntil = now() + ((fields["expires_in"] as? String)?.toLongOrNull() ?: 0) * 1000 - 60_000
-    }
-
-    @Synchronized
-    internal fun accessToken(fresh: Boolean = false): String {
-        if (!fresh && now() < tokenUntil) token?.let { return it }
-        val keys = load() ?: throw notConnected()
-        val reply = post(
-            "/token", "client_id" to keys.clientId, "client_secret" to keys.clientSecret,
-            "refresh_token" to (keys.refreshToken ?: throw notConnected()), "grant_type" to "refresh_token"
-        )
-        if (reply.code >= 500 || reply.code == 429) throw PlaceException(PlaceProblem.OFFLINE, "Google is not answering right now")
-        if (reply.code != 200) throw notConnected()
-        remember(Json.fields(reply.body))
-        return token!!
-    }
-
-    private fun notConnected() = PlaceException(PlaceProblem.SIGN_IN, "Google Drive has to be connected again")
-
-    companion object {
-        /** Files this app created, and nothing else in the owner's Drive. */
-        const val SCOPE = "https://www.googleapis.com/auth/drive.file"
-    }
+    /** A new token in place of one that Drive refused. */
+    fun renew(refused: String): String
 }
 
 private inline fun <T> online(block: () -> T): T = try {
@@ -174,11 +69,11 @@ private inline fun <T> online(block: () -> T): T = try {
  */
 class DriveStore(
     private val http: Http,
-    private val hosts: DriveHosts,
-    private val account: DriveAccount,
+    private val access: DriveAccess,
     private val folder: String,
     private val sessions: File,
-    private val pause: (Long) -> Unit = Thread::sleep
+    private val pause: (Long) -> Unit = Thread::sleep,
+    private val api: String = "https://www.googleapis.com"
 ) : ManagedStore {
     private class Remote(val ids: List<String>, val size: Long)
 
@@ -193,17 +88,18 @@ class DriveStore(
 
     /** One request with a valid permission, tried again when Google asks for patience. */
     private fun call(method: String, url: String, headers: Map<String, String> = emptyMap(), body: ByteArray? = null): HttpReply {
+        var token = access.token()
         var renewed = false
         var waits = 0
         while (true) {
-            val reply = online { http.send(method, url, headers + ("Authorization" to "Bearer " + account.accessToken()), body) }
+            val reply = online { http.send(method, url, headers + ("Authorization" to "Bearer $token"), body) }
             val reason = if (reply.code == 403) reason(reply) else null
             when {
                 reply.code == 401 && !renewed -> {
                     renewed = true
-                    account.accessToken(fresh = true)
+                    token = access.renew(token)
                 }
-                reply.code == 401 -> throw PlaceException(PlaceProblem.SIGN_IN, "Google Drive has to be connected again")
+                reply.code == 401 -> throw PlaceException(PlaceProblem.SIGN_IN, CONNECT_AGAIN)
                 reason == "storageQuotaExceeded" -> throw PlaceException(PlaceProblem.FULL, "Google Drive is full")
                 reply.code == 429 || reply.code >= 500 || reason in BUSY -> {
                     if (waits == 4) throw PlaceException(PlaceProblem.OFFLINE, "Google Drive is busy, try again later")
@@ -230,7 +126,7 @@ class DriveStore(
         val found = ArrayList<Map<*, *>>()
         var page: String? = null
         do {
-            val url = "${hosts.api}/drive/v3/files?pageSize=1000&spaces=drive&fields=" +
+            val url = "$api/drive/v3/files?pageSize=1000&spaces=drive&fields=" +
                 encode("nextPageToken,files(id,name,size)") + "&q=" + encode(query) + (page?.let { "&pageToken=" + encode(it) } ?: "")
             val reply = call("GET", url)
             if (reply.code != 200) throw refused(reply, folder)
@@ -248,7 +144,7 @@ class DriveStore(
         folderId = found.minOfOrNull { it["id"] as String }
         if (folderId == null && create) {
             val body = """{"name":${Json.quote(folder)},"mimeType":"$FOLDER_TYPE"}""".toByteArray()
-            val reply = call("POST", "${hosts.api}/drive/v3/files?fields=id", JSON, body)
+            val reply = call("POST", "$api/drive/v3/files?fields=id", JSON, body)
             if (reply.code != 200) throw refused(reply, folder)
             folderId = Json.fields(reply.body)["id"] as? String
         }
@@ -268,7 +164,9 @@ class DriveStore(
 
     @Synchronized
     override fun objects(): Map<String, Long> {
+        // The owner may have deleted the folder by hand, so nothing is taken from memory here.
         index = null
+        folderId = null
         return index().mapValues { it.value.size }
     }
 
@@ -322,10 +220,10 @@ class DriveStore(
     private fun begin(name: String, total: Long): String {
         val body = """{"name":${Json.quote(name)},"parents":[${Json.quote(folderId(create = true)!!)}]}""".toByteArray()
         val headers = JSON + mapOf("X-Upload-Content-Type" to "application/octet-stream", "X-Upload-Content-Length" to total.toString())
-        val reply = call("POST", "${hosts.api}/upload/drive/v3/files?uploadType=resumable&fields=id", headers, body)
+        val reply = call("POST", "$api/upload/drive/v3/files?uploadType=resumable&fields=id", headers, body)
         if (reply.code != 200) throw refused(reply, name)
         // The permission is sent along with every piece, so it must not go anywhere else.
-        return reply.headers["location"]?.takeIf { it.startsWith(hosts.api + "/") }
+        return reply.headers["location"]?.takeIf { it.startsWith("$api/") }
             ?: throw IOException("Google Drive gave no usable upload address")
     }
 
@@ -335,7 +233,7 @@ class DriveStore(
         if (length == 0) return ByteArray(0)
         val remote = index()[name] ?: throw PlaceException(PlaceProblem.INCOMPLETE, "$name is not in Google Drive").also { index = null }
         val reply = call(
-            "GET", "${hosts.api}/drive/v3/files/${encode(remote.ids[0])}?alt=media",
+            "GET", "$api/drive/v3/files/${encode(remote.ids[0])}?alt=media",
             // Without "identity" the platform may ask for a compressed answer, which a range does not fit.
             mapOf("Range" to "bytes=$offset-${offset + length - 1}", "Accept-Encoding" to "identity")
         )
@@ -357,7 +255,7 @@ class DriveStore(
     }
 
     private fun remove(id: String, what: String) {
-        val reply = call("DELETE", "${hosts.api}/drive/v3/files/${encode(id)}")
+        val reply = call("DELETE", "$api/drive/v3/files/${encode(id)}")
         if (reply.code != 204 && reply.code != 200 && reply.code != 404) throw refused(reply, what)
     }
 
@@ -365,7 +263,7 @@ class DriveStore(
     override fun freeBytes(): Long? {
         // Asked before every piece of an upload, so the answer is used for a minute.
         if (room == null || System.nanoTime() - roomAt > 60_000_000_000) {
-            val reply = call("GET", "${hosts.api}/drive/v3/about?fields=storageQuota")
+            val reply = call("GET", "$api/drive/v3/about?fields=storageQuota")
             if (reply.code != 200) throw refused(reply, "the free space")
             val quota = Json.fields(reply.body)["storageQuota"] as? Map<*, *>
             val limit = (quota?.get("limit") as? String)?.toLongOrNull() ?: return null
@@ -384,10 +282,11 @@ class DriveStore(
         index = null
     }
 
-    private companion object {
-        const val FOLDER_TYPE = "application/vnd.google-apps.folder"
-        const val UNIT = 256 shl 10
-        val JSON = mapOf("Content-Type" to "application/json; charset=UTF-8")
-        val BUSY = setOf("rateLimitExceeded", "userRateLimitExceeded", "backendError")
+    companion object {
+        const val CONNECT_AGAIN = "Google Drive has to be connected again"
+        private const val FOLDER_TYPE = "application/vnd.google-apps.folder"
+        private const val UNIT = 256 shl 10
+        private val JSON = mapOf("Content-Type" to "application/json; charset=UTF-8")
+        private val BUSY = setOf("rateLimitExceeded", "userRateLimitExceeded", "backendError")
     }
 }

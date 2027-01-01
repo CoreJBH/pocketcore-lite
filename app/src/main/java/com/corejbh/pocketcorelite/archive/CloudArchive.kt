@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.archive
 
+import com.corejbh.pocketcorelite.core.Transaction
 import com.corejbh.pocketcorelite.core.TxOutput
 import java.io.File
 import java.io.FileOutputStream
@@ -84,8 +85,9 @@ class CloudArchive(
     val archivedBytes: Long get() = entries.sumOf { it.size.toLong() + leaves(it.size) * HASH }
     val originalBytes: Long get() = entries.sumOf { it.rawBytes }
 
-    /** What the archive occupies on the phone: the catalog and the packs not yet uploaded. */
-    val localBytes: Long get() = catalogFile.length() + (packs().sumOf { it.length() })
+    /** What the archive occupies on the phone: the catalog, the packs not yet uploaded and the copies kept of others. */
+    val localBytes: Long
+        @Synchronized get() = catalogFile.length() + packs().sumOf { it.length() + nearFile(number(it)).length() }
 
     init {
         require(directory.isDirectory || directory.mkdirs()) { "cannot create $directory" }
@@ -121,7 +123,7 @@ class CloudArchive(
 
     /** Adds a frame that [LeanFrame.encode] made with this archive's item counts. Durable on return. */
     @Synchronized
-    fun append(frame: ByteArray, firstHeight: Long, blocks: Int, rawBytes: Long) {
+    fun append(frame: ByteArray, firstHeight: Long, blocks: Int, rawBytes: Long, near: ByteArray? = null) {
         require(entries.isEmpty() || firstHeight == nextHeight) { "expected height $nextHeight, got $firstHeight" }
         val last = entries.lastOrNull()
         var pack = last?.pack ?: 0
@@ -135,6 +137,12 @@ class CloudArchive(
             it.write(list)
             it.fd.sync()
         }
+        // A record left by a crash is followed by the right one for the same height.
+        if (near != null && (offset == 0L || nearFile(pack).isFile)) FileOutputStream(nearFile(pack), offset > 0).use {
+            it.write(ByteBuffer.allocate(8).putInt(firstHeight.toInt()).putInt(near.size).array())
+            it.write(near)
+            it.fd.sync()
+        } else nearFile(pack).delete()
         val parts = LeanFrame.parts(frame)
         val entry = Entry(
             firstHeight, blocks, pack, offset, frame.size, shortItems, longItems,
@@ -154,6 +162,41 @@ class CloudArchive(
 
     /** How many packs, counted from the first, exist only in the store. */
     val uploadedPackCount: Int @Synchronized get() = uploadedPacks
+
+    /** Size of the packs that are only on the phone so far. */
+    val waitingBytes: Long @Synchronized get() = packs().filter { number(it) >= uploadedPacks }.sumOf { it.length() + nearFile(number(it)).length() }
+
+    /** Size of the packs that are in the store and are kept here as well. */
+    val copyBytes: Long @Synchronized get() = copies().sumOf { it.length() + nearFile(number(it)).length() }
+
+    /** Beside a pack: what its frames need from older ones. Exists only for packs that stay as copies. */
+    private fun nearFile(pack: Int) = File(directory, "blocks-%06d.near".format(pack))
+
+    private fun number(file: File) = file.name.removePrefix("blocks-").removeSuffix(".pack").toInt()
+    private fun copies() = packs().filter { number(it) < uploadedPacks }
+
+    /** The newest block in a pack. */
+    private fun topOf(pack: Int) = entries.last { it.pack == pack }.let { it.firstHeight + it.blocks - 1 }
+
+    /** Deletes copies that hold nothing from [height] on. The store has given each of them back unchanged. */
+    @Synchronized
+    fun dropCopiesBelow(height: Long) = copies().forEach { if (topOf(number(it)) < height) drop(it) }
+
+    private fun drop(copy: File): Boolean {
+        nearFile(number(copy)).delete()
+        return copy.delete()
+    }
+
+    /** Deletes the copy with the oldest blocks; false when there is none. */
+    @Synchronized
+    fun dropOldestCopy(): Boolean = copies().firstOrNull()?.let(::drop) ?: false
+
+    /** The first height from which every archived transaction can be read with [nearTransaction]. */
+    val readableFrom: Long
+        @Synchronized get() {
+            val here = packs().map(::number).filter { nearFile(it).isFile }.toSet()
+            return entries.lastOrNull { it.pack !in here }?.let { it.firstHeight + it.blocks } ?: firstHeight
+        }
 
     /** Name and size of a sealed pack. */
     @Synchronized
@@ -187,9 +230,10 @@ class CloudArchive(
      * removes each from the phone once the store has given it back unchanged.
      * With [all], the pack still being filled is sealed and uploaded as well.
      * Whatever goes wrong, a pack that is not safely in the store stays here.
+     * Packs with blocks from [keepFrom] on stay here as copies.
      */
     @Synchronized
-    fun upload(all: Boolean = false, chunk: Int = 8 shl 20): Int {
+    fun upload(all: Boolean = false, chunk: Int = 8 shl 20, keepFrom: Long = Long.MAX_VALUE): Int {
         val open = entries.lastOrNull()?.takeIf { !all && it.offset + it.size < packBytes }?.pack ?: Int.MAX_VALUE
         var done = 0
         while (uploadedPacks < open) {
@@ -221,7 +265,7 @@ class CloudArchive(
                 it.fd.sync()
             }
             check(temporary.renameTo(uploadedFile)) { "cannot record the upload" }
-            file.delete()
+            if (topOf(uploadedPacks - 1) < keepFrom) drop(file)
             done++
         }
         return done
@@ -237,6 +281,24 @@ class CloudArchive(
             val list = fetch(entry.size.toLong(), leaves(entry.size) * HASH)
             if (!sha256(list).contentEquals(entry.hash)) throw ArchiveFormatException(DAMAGED)
             list
+        }
+
+        /** The newest record for this frame, or null when there is none. */
+        val near: NearData? by lazy {
+            val file = nearFile(entry.pack)
+            if (!file.isFile) null else RandomAccessFile(file, "r").use {
+                var at = 0L
+                var found: NearData? = null
+                while (at + 8 <= it.length()) {
+                    it.seek(at)
+                    val height = it.readInt()
+                    val size = it.readInt()
+                    at += 8L + size
+                    if (size < 0 || at > it.length()) break
+                    if (height.toLong() == entry.firstHeight) found = NearData.decode(ByteArray(size).also(it::readFully))
+                }
+                found
+            }
         }
 
         private fun fetch(offset: Long, length: Int): ByteArray {
@@ -312,21 +374,44 @@ class CloudArchive(
         return LeanFrame.item(frame(index), number, size)
     }
 
+    /** Items for decoding a frame: from beside it when they are there, or from wherever they were stored first. */
+    private fun items(index: Int): (Long, Int) -> ByteArray =
+        { number, size -> frame(index).near?.knownItem(number, size) ?: item(number, size) }
+
+    /**
+     * A transaction of the recent history as it was sent, except for embedded
+     * data that was left out, without using the store. Null when this phone has no
+     * copy of it, or only one from before copies were wanted.
+     */
+    @Synchronized
+    fun nearTransaction(height: Long, txIndex: Int): Transaction? {
+        val index = frameOf(height)
+        if (!packFile(entries[index].pack).isFile) return null
+        return transaction(height, txIndex).restore(frame(index).near ?: return null)
+    }
+
+    /** The coins such a transaction spent. */
+    @Synchronized
+    fun nearSpentCoins(height: Long, txIndex: Int): List<TxOutput?>? {
+        val near = frame(frameOf(height)).near ?: return null
+        return transaction(height, txIndex).inputs.map { input -> input.parent?.let { near.output(it, input.vout) } }
+    }
+
     @Synchronized
     fun block(height: Long): StoredBlock {
         val index = frameOf(height)
-        return LeanFrame.decode(frame(index), { h, _ -> h == height }, ::item)[(height - entries[index].firstHeight).toInt()]
+        return LeanFrame.decode(frame(index), { h, _ -> h == height }, items(index))[(height - entries[index].firstHeight).toInt()]
     }
 
     /** All blocks of one frame, for reading the archive from end to end. */
     @Synchronized
-    fun frameBlocks(index: Int): List<StoredBlock> = LeanFrame.decode(frame(index), null, ::item)
+    fun frameBlocks(index: Int): List<StoredBlock> = LeanFrame.decode(frame(index), null, items(index))
 
     /** One old transaction, without reading the hashes and signatures of its neighbours. */
     @Synchronized
     fun transaction(height: Long, txIndex: Int): StoredTransaction {
         val index = frameOf(height)
-        val blocks = LeanFrame.decode(frame(index), { h, i -> h == height && i == txIndex }, ::item)
+        val blocks = LeanFrame.decode(frame(index), { h, i -> h == height && i == txIndex }, items(index))
         return blocks[(height - entries[index].firstHeight).toInt()].transactions.getOrNull(txIndex)
             ?: throw IllegalArgumentException("block $height has no transaction $txIndex")
     }

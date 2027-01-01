@@ -5,7 +5,7 @@ import java.io.IOException
 import java.net.URLDecoder
 
 /** Google Drive as far as the archive uses it, with its rules about pieces, ranges and permissions. */
-internal class FakeDrive(private val clientId: String = "client", private val clientSecret: String = "secret") : Http {
+internal class FakeDrive : Http, DriveAccess {
     class Stored(val name: String, val parent: String?, val folder: Boolean, var bytes: ByteArray)
     private class Session(val name: String, val parent: String, val total: Long) { val data = ByteArrayOutputStream() }
 
@@ -13,7 +13,7 @@ internal class FakeDrive(private val clientId: String = "client", private val cl
     private val sessions = HashMap<String, Session>()
     private var counter = 0
     private var validToken = ""
-    var allowed = false
+    /** The owner withdrew the permission, or Google let it run out. */
     var revoked = false
     var limit: Long? = 15L shl 30
     var offline = false
@@ -24,6 +24,17 @@ internal class FakeDrive(private val clientId: String = "client", private val cl
     var requests = 0
 
     val used: Long get() = files.values.sumOf { it.bytes.size.toLong() }
+
+    override fun token(): String {
+        if (revoked) throw PlaceException(PlaceProblem.SIGN_IN, DriveStore.CONNECT_AGAIN)
+        return validToken.ifEmpty { "old" }
+    }
+
+    override fun renew(refused: String): String {
+        check(refused == "old")
+        token()
+        return "token${++counter}".also { validToken = it }
+    }
 
     fun expireToken() {
         validToken = ""
@@ -43,7 +54,6 @@ internal class FakeDrive(private val clientId: String = "client", private val cl
         if (offline) throw IOException("no route to host")
         val path = url.substringAfter("://").substringAfter('/').substringBefore('?')
         val query = form(url.substringAfter('?', ""))
-        if (url.startsWith("https://sign.test/")) return sign(path, form(String(body!!)))
         check(url.startsWith("https://api.test/")) { "the permission was sent to $url" }
         trouble.removeFirstOrNull()?.let { return it }
         if (validToken.isEmpty() || headers["Authorization"] != "Bearer $validToken") return json(401, "{}")
@@ -76,21 +86,6 @@ internal class FakeDrive(private val clientId: String = "client", private val cl
             }
             else -> error(400, "badRequest")
         }
-    }
-
-    private fun sign(path: String, form: Map<String, String>): HttpReply {
-        if (form["client_id"] != clientId) return json(401, """{"error":"invalid_client"}""")
-        if (path == "device/code") return json(
-            200, """{"device_code":"dev","user_code":"ABCD-EFGH","verification_url":"https:\/\/www.google.com\/device","expires_in":1800,"interval":5}"""
-        )
-        if (form["client_secret"] != clientSecret) return json(401, """{"error":"invalid_client"}""")
-        if (form["grant_type"] == "refresh_token") {
-            if (revoked || form["refresh_token"] != "refresh") return json(400, """{"error":"invalid_grant"}""")
-        } else if (!allowed) return json(428, """{"error":"authorization_pending"}""")
-        validToken = "token${++counter}"
-        return json(
-            200, """{"access_token":"$validToken","expires_in":3599,"refresh_token":"refresh","scope":"${DriveAccount.SCOPE}","token_type":"Bearer"}"""
-        )
     }
 
     private fun add(file: Stored): String = "f${1000 + ++counter}".also { files[it] = file }

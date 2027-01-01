@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.ui
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -19,6 +21,7 @@ import com.corejbh.pocketcorelite.core.LiteUiState
 import com.corejbh.pocketcorelite.core.StorageMode
 import com.corejbh.pocketcorelite.core.TransitionPhase
 import com.corejbh.pocketcorelite.core.formatRatio
+import com.corejbh.pocketcorelite.place.ArchivePlaceActivity
 
 /*
  * What Lite has and PocketCore does not: the block archive.
@@ -227,6 +230,16 @@ fun ArchiveSettingsCard(state: LiteUiState, onBuild: () -> Unit, onPrune: () -> 
         InfoRow("Chainstate key", "26-bit bucket + 38-bit prefix", mono = false)
         InfoRow("Chainstate script", "4-byte id, de-duplicated", mono = false)
         InfoRow("Undo data", "not stored", mono = false)
+        SpacerH(12)
+        val context = LocalContext.current
+        ActionButton(
+            "ARCHIVE LOCATION",
+            onClick = { context.startActivity(Intent(context, ArchivePlaceActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth(),
+            filled = true
+        )
+        SpacerH(8)
+        Muted("Google Drive, a folder, a USB disk or this phone, and how much of the history stays here.")
     }
 }
 

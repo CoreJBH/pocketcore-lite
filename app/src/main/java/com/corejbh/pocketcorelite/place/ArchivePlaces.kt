@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.place
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -8,14 +9,13 @@ import android.provider.DocumentsContract
 import com.corejbh.pocketcorelite.archive.ArchiveVault
 import com.corejbh.pocketcorelite.archive.Choice
 import com.corejbh.pocketcorelite.archive.CloudArchive
-import com.corejbh.pocketcorelite.archive.DriveAccount
-import com.corejbh.pocketcorelite.archive.DriveCode
-import com.corejbh.pocketcorelite.archive.DriveHosts
-import com.corejbh.pocketcorelite.archive.DriveKeys
 import com.corejbh.pocketcorelite.archive.DriveStore
 import com.corejbh.pocketcorelite.archive.FolderStore
 import com.corejbh.pocketcorelite.archive.ManagedStore
 import com.corejbh.pocketcorelite.archive.MoveProgress
+import com.corejbh.pocketcorelite.archive.PhoneBudget
+import com.corejbh.pocketcorelite.archive.PhoneHistory
+import com.corejbh.pocketcorelite.archive.PhonePlan
 import com.corejbh.pocketcorelite.archive.Place
 import com.corejbh.pocketcorelite.archive.PlaceCheck
 import com.corejbh.pocketcorelite.archive.PlaceCheckResult
@@ -24,16 +24,14 @@ import com.corejbh.pocketcorelite.archive.PlaceKind
 import com.corejbh.pocketcorelite.archive.PlaceProblem
 import com.corejbh.pocketcorelite.archive.PlaceStatus
 import com.corejbh.pocketcorelite.archive.UrlHttp
-import com.corejbh.pocketcorelite.core.formatBytes
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,9 +50,13 @@ data class PlacesState(
     val error: String? = null,
     val check: PlaceCheckResult? = null,
     val phoneFreeBytes: Long? = null,
-    val driveConnected: Boolean = false,
-    val driveCode: DriveCode? = null
+    /** Google's page for the owner's consent, waiting to be opened. */
+    val consent: Consent? = null,
+    val history: PhoneHistory = PhoneHistory.WEEK,
+    val limitBytes: Long = PhoneBudget.LIMITS.first()
 )
+
+class Consent(val account: String, val page: PendingIntent)
 
 /**
  * The chosen place of this app's archive, for the screen and for the node.
@@ -71,13 +73,11 @@ object ArchivePlaces {
     val state: StateFlow<PlacesState> = _state.asStateFlow()
 
     private lateinit var context: Context
-    private lateinit var account: DriveAccount
     lateinit var directory: File
         private set
     lateinit var vault: ArchiveVault
         private set
     private var archive: CloudArchive? = null
-    private var signIn: Job? = null
 
     @Volatile
     private var stopMoving = false
@@ -87,9 +87,8 @@ object ArchivePlaces {
         if (::context.isInitialized) return
         context = anyContext.applicationContext
         directory = File(context.filesDir, "node")
-        val secrets = SecretFile(File(context.filesDir, "drive.keys"))
-        account = DriveAccount(UrlHttp(), DriveHosts(), secrets::load, secrets::save)
         vault = ArchiveVault(directory, ::open)
+        readBudget()
     }
 
     fun use(archive: CloudArchive) {
@@ -101,7 +100,11 @@ object ArchivePlaces {
     private fun open(place: Place, folder: String): ManagedStore = when (place.kind) {
         PlaceKind.PHONE -> FolderStore(File(context.filesDir, "places/$folder"))
         PlaceKind.FOLDER -> SafStore(context.contentResolver, Uri.parse(place.address), folder)
-        PlaceKind.DRIVE -> DriveStore(UrlHttp(), DriveHosts(), account, folder, File(context.filesDir, "drive.uploads"))
+        PlaceKind.DRIVE -> DriveStore(
+            UrlHttp(), GoogleAccess(context, place.address), folder,
+            // Uploads in progress belong to one account.
+            File(context.filesDir, "drive-${Integer.toHexString(place.address.hashCode())}.uploads")
+        )
     }
 
     // ---------------------------------------------------------------- actions
@@ -129,7 +132,7 @@ object ArchivePlaces {
                 it.copy(
                     busy = null, message = message ?: it.message, error = error ?: it.error, status = status,
                     target = vault.target, previous = vault.previous, moving = false,
-                    phoneFreeBytes = context.filesDir.usableSpace, driveConnected = account.connected
+                    phoneFreeBytes = context.filesDir.usableSpace
                 )
             }
         }
@@ -142,11 +145,14 @@ object ArchivePlaces {
             PlaceProblem.NO_ACCESS -> "Pick the folder once more to allow access. Nothing was lost."
             PlaceProblem.FULL -> "Make room there or pick another place. What is not stored yet stays on the phone."
             PlaceProblem.OFFLINE -> "Try again when there is a connection. Nothing was lost."
+            PlaceProblem.SIGN_IN -> "Nothing was lost."
             PlaceProblem.UNSUITABLE -> "Pick another place."
             else -> null
         }
         return if (advice == null) text else "$text. $advice"
     }
+
+    fun complain(text: String) = _state.update { it.copy(error = text) }
 
     fun refresh() = run("Looking", quiet = true) {
         vault.reopen()
@@ -154,8 +160,6 @@ object ArchivePlaces {
     }
 
     fun choosePhone() = choose(Place(PlaceKind.PHONE, "app", "This phone, inside the app"))
-
-    fun chooseDrive() = choose(Place(PlaceKind.DRIVE, "drive", "Google Drive"))
 
     /** Takes a folder that the owner picked in Android's folder picker. */
     fun chooseFolder(tree: Uri) {
@@ -179,11 +183,11 @@ object ArchivePlaces {
         return path.substringAfter(':').let { if (it.isEmpty()) name else "$name / $it" }
     }
 
-    private fun choose(place: Place) = run("Testing the place") {
-        when (val choice = vault.choose(place, archive())) {
-            Choice.InUse -> "The archive is kept here from now on: ${place.label}"
-            is Choice.NeedsMove -> "${place.label} works. Copy ${formatBytes(choice.bytes)} there to use it."
-        }
+    private fun choose(place: Place) = run("Testing the place") { use(place) }
+
+    private fun use(place: Place): String = when (val choice = vault.choose(place, archive())) {
+        Choice.InUse -> "The archive is kept here from now on: ${place.label}"
+        is Choice.NeedsMove -> "${place.label} works. Copy ${formatSize(choice.bytes)} there to use it."
     }
 
     fun move() {
@@ -206,7 +210,7 @@ object ArchivePlaces {
     }
 
     fun clearPrevious(place: Place) = run("Deleting the old copy") {
-        "Freed ${formatBytes(vault.clearPrevious(place, archive()))}"
+        "Freed ${formatSize(vault.clearPrevious(place, archive()))}"
     }
 
     /** Sends 1,000 real blocks to the chosen place and rebuilds them from there. */
@@ -234,47 +238,72 @@ object ArchivePlaces {
 
     // ----------------------------------------------------------- Google Drive
 
-    /** Asks Google for a code and then waits, in the background, until the owner has entered it. */
-    fun connectDrive(clientId: String, clientSecret: String) = run("Asking Google for a code") {
-        val code = account.start(DriveKeys(clientId.trim(), clientSecret.trim()))
-        signIn?.cancel()
-        _state.update { it.copy(driveCode = code) }
-        signIn = scope.launch { waitForOwner(code) }
-        null
-    }
-
-    private suspend fun waitForOwner(code: DriveCode) {
-        val end = System.nanoTime() + code.expiresInSeconds * 1_000_000_000L
-        var error: String? = "The code has expired. Ask for a new one."
-        while (System.nanoTime() < end) {
-            delay((code.intervalSeconds + 1) * 1000L)
-            try {
-                if (!account.poll(code)) continue
-                vault.reopen()
-                error = null
-                break
-            } catch (failure: PlaceException) {
-                // While the owner is in the browser the connection may come and go.
-                if (failure.problem == PlaceProblem.OFFLINE) continue
-                error = failure.message
-                break
-            } catch (failure: IOException) {
-                error = failure.message
-                break
-            }
-        }
-        _state.update {
-            it.copy(
-                driveCode = null, driveConnected = account.connected, error = error,
-                message = if (error == null) "Google Drive is connected. Choose it above to keep the archive there." else null
-            )
+    /**
+     * Asks Google for access with an account of this phone. Google either agrees
+     * at once, because the owner did so before, or wants to show its page, which
+     * the screen then opens from [PlacesState.consent].
+     */
+    fun connectDrive(account: String) = run("Asking Google") {
+        val consent = GoogleAccess(context, account).ask()
+        if (consent == null) connected(account) else {
+            _state.update { it.copy(consent = Consent(account, consent)) }
+            null
         }
     }
 
-    fun cancelDrive() {
-        signIn?.cancel()
-        _state.update { it.copy(driveCode = null) }
+    /** The screen has opened Google's page. */
+    fun consentShown() = _state.update { it.copy(consent = null) }
+
+    /** What came back from Google's page. */
+    fun consentGiven(account: String, answer: Intent?) = run("Asking Google") {
+        GoogleAccess(context, account).finish(answer)
+        connected(account)
+    }
+
+    private fun connected(account: String): String {
+        vault.reopen()
+        // The same account again: everything is where it was.
+        if (vault.current?.kind == PlaceKind.DRIVE && vault.current?.address == account) return "Google Drive is connected again"
+        if (vault.previous.any { it.kind == PlaceKind.DRIVE && it.address == account }) return "Google Drive is connected again"
+        return use(Place(PlaceKind.DRIVE, account, "Google Drive, $account"))
+    }
+
+    // ------------------------------------------------------------ this phone
+
+    private val preferences by lazy { context.getSharedPreferences("archive-phone", Context.MODE_PRIVATE) }
+
+    private fun readBudget() {
+        val history = PhoneHistory.entries.firstOrNull { it.name == preferences.getString("history", null) } ?: PhoneHistory.WEEK
+        val limit = preferences.getLong("limit", 0).takeIf { it in PhoneBudget.LIMITS } ?: PhoneBudget.LIMITS.first()
+        _state.update { it.copy(history = history, limitBytes = limit) }
+    }
+
+    /** What a node gives to its [com.corejbh.pocketcorelite.archive.PhoneStorage]. */
+    fun plan(): PhonePlan = _state.value.let { PhoneBudget.plan(it.history, it.limitBytes) }
+
+    /** How much recent history stays on the phone. A month raises the limit when it would not fit below it. */
+    fun chooseHistory(history: PhoneHistory) =
+        keep(history, if (history == PhoneHistory.MONTH) PhoneBudget.LIMITS.first { it >= maxOf(_state.value.limitBytes, PhoneBudget.most(history)) } else _state.value.limitBytes)
+
+    fun chooseLimit(bytes: Long) = keep(_state.value.history, bytes)
+
+    private fun keep(history: PhoneHistory, limit: Long) {
+        require(limit in PhoneBudget.LIMITS)
+        preferences.edit().putString("history", history.name).putLong("limit", limit).apply()
+        _state.update { it.copy(history = history, limitBytes = limit) }
     }
 
     private const val SAMPLE = "blocks/mainnet-first-1000.bin.gz"
+}
+
+/** Sizes as Android's own settings show them, in steps of 1,000, so that a limit of 10 GB reads as 10 GB. */
+internal fun formatSize(bytes: Long): String {
+    if (bytes < 1000) return "$bytes B"
+    var value = bytes / 1000.0
+    var unit = 0
+    while (value >= 999.5 && unit < 3) {
+        value /= 1000
+        unit++
+    }
+    return String.format(Locale.US, if (value >= 99.95) "%.0f %s" else "%.1f %s", value, listOf("KB", "MB", "GB", "TB")[unit])
 }

@@ -1,40 +1,29 @@
 package com.corejbh.pocketcorelite.place
 
+import android.accounts.AccountManager
+import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,43 +31,66 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.corejbh.pocketcorelite.archive.PhoneBudget
+import com.corejbh.pocketcorelite.archive.PhoneHistory
 import com.corejbh.pocketcorelite.archive.Place
 import com.corejbh.pocketcorelite.archive.PlaceKind
 import com.corejbh.pocketcorelite.archive.PlaceProblem
-import com.corejbh.pocketcorelite.core.formatBytes
-import com.corejbh.pocketcorelite.core.formatCount
+import com.corejbh.pocketcorelite.ui.ActionButton
+import com.corejbh.pocketcorelite.ui.CardBox
+import com.corejbh.pocketcorelite.ui.Chip
+import com.corejbh.pocketcorelite.ui.InfoRow
+import com.corejbh.pocketcorelite.ui.Muted
+import com.corejbh.pocketcorelite.ui.NoteBanner
+import com.corejbh.pocketcorelite.ui.PocketColors
+import com.corejbh.pocketcorelite.ui.ProgressLine
+import com.corejbh.pocketcorelite.ui.ScreenHeader
+import com.corejbh.pocketcorelite.ui.SectionLabel
+import com.corejbh.pocketcorelite.ui.SpacerH
+import com.corejbh.pocketcorelite.ui.StatusDot
+import com.corejbh.pocketcorelite.ui.formatCount
 
-/**
- * Chooses the place of the archive, in PocketCore's shapes: the same header, the
- * same cards on hairlines, the same rows and buttons. The colours come from the
- * theme, and the pieces are private to this file, so the other screens can be
- * redrawn without touching it.
- */
+/** Chooses the place of the archive and how much of it stays on the phone. */
 @Composable
 fun ArchivePlaceScreen(onBack: () -> Unit) {
     val state by ArchivePlaces.state.collectAsStateWithLifecycle()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) ArchivePlaces.chooseFolder(tree)
-    }
     var clearing by remember { mutableStateOf<Place?>(null) }
-    var driveOpen by rememberSaveable { mutableStateOf(false) }
     val idle = state.busy == null
     val status = state.status
     val current = status?.place
+
+    val folders = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree: Uri? ->
+        if (tree != null) ArchivePlaces.chooseFolder(tree)
+    }
+    val accounts = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val name = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+        if (result.resultCode == Activity.RESULT_OK && name != null) ArchivePlaces.connectDrive(name)
+    }
+    var asking by rememberSaveable { mutableStateOf("") }
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        ArchivePlaces.consentGiven(asking, result.data)
+    }
+    LaunchedEffect(state.consent) {
+        val page = state.consent ?: return@LaunchedEffect
+        asking = page.account
+        ArchivePlaces.consentShown()
+        consent.launch(IntentSenderRequest.Builder(page.page.intentSender).build())
+    }
+    fun pickAccount() {
+        // Android's own list of accounts. The app learns only the one that is picked.
+        val intent = AccountManager.newChooseAccountIntent(null, null, arrayOf(GoogleAccess.ACCOUNT_TYPE), null, null, null, null)
+        try {
+            accounts.launch(intent)
+        } catch (error: ActivityNotFoundException) {
+            ArchivePlaces.complain("This phone has no list of Google accounts.")
+        }
+    }
 
     // A long copy would stop when the phone falls asleep.
     val view = LocalView.current
@@ -90,171 +102,218 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp)
     ) {
-        Header(onBack)
-        Gap(12)
+        Text(
+            "BACK", Modifier.clickable(onClick = onBack).padding(top = 12.dp, bottom = 4.dp, end = 24.dp),
+            color = PocketColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp
+        )
+        ScreenHeader(title = "Archive location", subtitle = "Where PocketCore Archive keeps the full history")
+        SpacerH(12)
 
         state.error?.let {
-            Note(it, MaterialTheme.colorScheme.error)
-            Gap(12)
+            NoteBanner(it, PocketColors.Error)
+            SpacerH(12)
         }
         state.message?.let {
-            Note(it, MaterialTheme.colorScheme.primary)
-            Gap(12)
+            NoteBanner(it, PocketColors.Running)
+            SpacerH(12)
         }
 
-        Card {
+        CardBox {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Label("Archive", Modifier.weight(1f))
+                SectionLabel("Archive", Modifier.weight(1f))
                 val (word, color) = when {
-                    state.busy != null -> "BUSY" to MaterialTheme.colorScheme.primary
-                    status == null || current == null -> "NOT CHOSEN" to muted()
-                    status.problem != null -> problemWord(status.problem) to MaterialTheme.colorScheme.error
-                    else -> "READY" to MaterialTheme.colorScheme.primary
+                    !idle -> "BUSY" to PocketColors.Accent
+                    status == null || current == null -> "NOT CHOSEN" to PocketColors.Muted
+                    status.problem != null -> problemWord(status.problem) to PocketColors.Error
+                    else -> "READY" to PocketColors.Running
                 }
-                Pill(word, color)
+                Word(word, color)
             }
-            Gap(10)
-            Info("Kept in", current?.label ?: "Not chosen yet")
-            Info("Archive files there", status?.let { "${formatCount(it.packs.toLong())}, ${formatBytes(it.bytes)}" } ?: "--")
-            Info("Free there", status?.freeBytes?.let(::formatBytes) ?: "Unknown")
-            Info("Whole history needs", "about 334 GB (estimate)")
+            SpacerH(6)
+            InfoRow("Kept in", current?.label ?: "not chosen yet", mono = false)
+            InfoRow("Archive files there", status?.let { "${formatCount(it.packs.toLong())}, ${formatSize(it.bytes)}" } ?: "-")
+            InfoRow("Free there", status?.freeBytes?.let(::formatSize) ?: "unknown")
+            InfoRow("Whole history needs", "about 334 GB (estimate)")
             state.busy?.let {
-                Gap(6)
-                Quiet("$it...", color = MaterialTheme.colorScheme.primary)
+                SpacerH(6)
+                Muted("$it...", color = PocketColors.Accent, size = 11)
             }
             if (idle) status?.message?.let {
-                Gap(8)
-                Note(it, MaterialTheme.colorScheme.error)
+                SpacerH(8)
+                NoteBanner(it, PocketColors.Error)
             }
-            if (current == null) {
-                Gap(6)
-                Quiet("Until a place is chosen, finished archive files wait on this phone.")
-            }
-            Gap(12)
+            SpacerH(8)
+            Muted(
+                if (current == null) "There is no node in this build, so nothing is archived yet. The place can be chosen and tested now."
+                else "There is no node in this build yet. Until there is one, only the test writes here.",
+                color = PocketColors.Faint
+            )
+            SpacerH(12)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Action("LOOK AGAIN", ArchivePlaces::refresh, Modifier.weight(1f), idle)
-                Action("TEST", ArchivePlaces::check, Modifier.weight(1f), idle && status?.usable == true)
+                ActionButton("LOOK AGAIN", ArchivePlaces::refresh, modifier = Modifier.weight(1f), enabled = idle)
+                ActionButton("TEST", ArchivePlaces::check, modifier = Modifier.weight(1f), enabled = idle && status?.usable == true, filled = true)
             }
-            Gap(8)
-            Quiet("Test sends the first 1,000 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.")
+            SpacerH(8)
+            Muted("TEST sends the first 1,000 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.")
             state.check?.let {
-                Gap(8)
-                Info("Blocks that came back equal", formatCount(it.blocks.toLong()))
-                Info("Size", "${formatBytes(it.originalBytes)} as ${formatBytes(it.storedBytes)}")
-                Info("Time to write and check", "${it.writeMillis} ms")
-                Info("Time to read and rebuild", "${it.readMillis} ms")
+                SpacerH(8)
+                NoteBanner("${formatCount(it.blocks.toLong())} blocks came back equal.", PocketColors.Running)
+                InfoRow("Size", "${formatSize(it.originalBytes)} as ${formatSize(it.storedBytes)}")
+                InfoRow("Time to write and check", "${formatCount(it.writeMillis)} ms")
+                InfoRow("Time to read and rebuild", "${formatCount(it.readMillis)} ms")
             }
         }
 
         state.target?.let { target ->
-            Gap(12)
-            Card {
-                Label("Move the archive")
-                Gap(8)
-                Quiet(
+            SpacerH(12)
+            CardBox {
+                SectionLabel("Move the archive")
+                SpacerH(8)
+                Muted(
                     "To ${target.label}. Every file is copied, read back and compared before the new place is used. " +
-                        "The old copy stays until you delete it. The copy goes on only while this screen is open, and continues where it stopped."
+                        "The old copy stays until you delete it. Copying goes on only while this screen is open, and continues where it stopped."
                 )
                 state.move?.takeIf { state.moving }?.let {
-                    Gap(10)
-                    Bar(if (it.totalBytes == 0L) 0f else it.bytes.toFloat() / it.totalBytes)
-                    Gap(6)
-                    Info("Checked", "${it.packs} of ${it.totalPacks} files, ${formatBytes(it.bytes)}")
+                    SpacerH(10)
+                    ProgressLine(if (it.totalBytes == 0L) 0.0 else it.bytes.toDouble() / it.totalBytes)
+                    InfoRow("Checked", "${it.packs} of ${it.totalPacks} files, ${formatSize(it.bytes)}")
                 }
-                Gap(12)
+                SpacerH(12)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (state.moving) Action("STOP", ArchivePlaces::stopMoving, Modifier.weight(1f))
+                    if (state.moving) ActionButton("STOP", ArchivePlaces::stopMoving, modifier = Modifier.weight(1f))
                     else {
-                        Action("COPY", ArchivePlaces::move, Modifier.weight(1f), idle, filled = true)
-                        Action("CANCEL", ArchivePlaces::cancelMove, Modifier.weight(1f), idle)
+                        ActionButton("COPY", ArchivePlaces::move, modifier = Modifier.weight(1f), enabled = idle, filled = true)
+                        ActionButton("CANCEL", ArchivePlaces::cancelMove, modifier = Modifier.weight(1f), enabled = idle)
                     }
                 }
             }
         }
 
         for (place in state.previous) {
-            Gap(12)
-            Card {
-                Label("Old copy")
-                Gap(8)
-                Quiet("${place.label} still holds a copy from before the move. It takes up room and is no longer kept up to date.")
-                Gap(12)
-                Action("DELETE OLD COPY", { clearing = place }, Modifier.fillMaxWidth(), idle, tint = MaterialTheme.colorScheme.error)
+            SpacerH(12)
+            CardBox {
+                SectionLabel("Old copy")
+                SpacerH(8)
+                Muted("${place.label} still holds a copy from before the move. It takes up room and is not kept up to date.")
+                SpacerH(12)
+                ActionButton(
+                    "DELETE OLD COPY", { clearing = place }, modifier = Modifier.fillMaxWidth(), enabled = idle, tint = PocketColors.Error
+                )
             }
         }
 
-        Gap(18)
-        Label("Choose a place")
-        Gap(10)
-        Option(
-            title = "Folder or USB disk",
-            text = "A folder on this phone, a card, or a disk at the USB port. Android asks which one. Google Drive does not appear there.",
-            chosen = current?.kind == PlaceKind.FOLDER,
-            action = if (current?.kind == PlaceKind.FOLDER) "PICK ANOTHER" else "PICK A FOLDER",
-            enabled = idle
-        ) {
-            try {
-                picker.launch(null)
-            } catch (error: ActivityNotFoundException) {
-                // Every phone has the picker unless somebody disabled it.
-            }
-        }
-        Gap(12)
+        SpacerH(18)
+        SectionLabel("Choose a place")
+        SpacerH(10)
+        val inDrive = current?.kind == PlaceKind.DRIVE
         Option(
             title = "Google Drive",
-            text = if (state.driveConnected) "Connected. The app sees only the files it made itself."
-            else "Not connected. It needs a registration at Google, once, and then your permission.",
-            chosen = current?.kind == PlaceKind.DRIVE,
-            action = when {
-                !state.driveConnected || status?.problem == PlaceProblem.SIGN_IN -> if (driveOpen) "HIDE" else "CONNECT"
-                current?.kind == PlaceKind.DRIVE -> null
-                else -> "USE GOOGLE DRIVE"
-            },
-            enabled = idle
+            text = "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. " +
+                "A free account has 15 GB.",
+            chosen = inDrive
         ) {
-            if (!state.driveConnected || status?.problem == PlaceProblem.SIGN_IN) driveOpen = !driveOpen else ArchivePlaces.chooseDrive()
+            if (inDrive && status?.problem == PlaceProblem.SIGN_IN) {
+                ActionButton(
+                    "CONNECT AGAIN", { ArchivePlaces.connectDrive(current!!.address) }, modifier = Modifier.fillMaxWidth(), enabled = idle, filled = true
+                )
+                SpacerH(10)
+            }
+            ActionButton(if (inDrive) "ANOTHER ACCOUNT" else "USE GOOGLE DRIVE", ::pickAccount, modifier = Modifier.fillMaxWidth(), enabled = idle)
         }
-        if (state.driveCode != null || (driveOpen && (!state.driveConnected || status?.problem == PlaceProblem.SIGN_IN))) {
-            Gap(12)
-            DriveCard(state, idle)
+        SpacerH(12)
+        val inFolder = current?.kind == PlaceKind.FOLDER
+        Option(
+            title = "Folder or USB disk",
+            text = "A folder on this phone, a card, or a disk at the USB port. Android asks which one.",
+            chosen = inFolder
+        ) {
+            ActionButton(if (inFolder) "PICK ANOTHER" else "PICK A FOLDER", {
+                try {
+                    folders.launch(null)
+                } catch (error: ActivityNotFoundException) {
+                    ArchivePlaces.complain("This phone has no folder picker.")
+                }
+            }, modifier = Modifier.fillMaxWidth(), enabled = idle)
         }
-        Gap(12)
+        SpacerH(12)
+        val inside = current?.kind == PlaceKind.PHONE
         Option(
             title = "This phone, inside the app",
-            text = "Free: ${state.phoneFreeBytes?.let(::formatBytes) ?: "--"}. Android deletes this copy together with the app.",
-            chosen = current?.kind == PlaceKind.PHONE,
-            action = if (current?.kind == PlaceKind.PHONE) null else "USE THIS PHONE",
-            enabled = idle,
-            onClick = ArchivePlaces::choosePhone
+            text = "Free: ${state.phoneFreeBytes?.let(::formatSize) ?: "-"}. Android deletes this copy together with the app.",
+            chosen = inside
+        ) {
+            if (!inside) ActionButton("USE THIS PHONE", ArchivePlaces::choosePhone, modifier = Modifier.fillMaxWidth(), enabled = idle)
+        }
+
+        SpacerH(18)
+        SectionLabel("On this phone")
+        SpacerH(10)
+        PhoneCard(state)
+
+        SpacerH(12)
+        Muted(
+            "The place is not trusted. This phone keeps a hash of every file and checks whatever comes back. " +
+                "The list of what the files contain stays on this phone too, so the files alone are not a backup.",
+            color = PocketColors.Faint
         )
-        Gap(12)
-        Quiet(
-            "PocketCore Archive does not trust the place. It keeps a hash of every file on this phone and checks whatever comes back. " +
-                "The list that says what is in the files stays on this phone too, so the files alone are not a backup.",
-            color = faint()
-        )
-        Gap(24)
+        SpacerH(24)
     }
 
     clearing?.let { place ->
         AlertDialog(
             onDismissRequest = { clearing = null },
+            containerColor = PocketColors.CardElevated,
+            titleContentColor = PocketColors.Text,
+            textContentColor = PocketColors.Muted,
             title = { Text("Delete the old copy?") },
-            text = { Text("The archive files in ${place.label} are deleted. The copy in ${current?.label} is checked for missing files first.") },
+            text = { Text("The archive files in ${place.label} are deleted. First the app checks that none is missing in ${current?.label}.") },
             confirmButton = {
                 TextButton(onClick = {
                     clearing = null
                     ArchivePlaces.clearPrevious(place)
-                }) { Text("DELETE", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
+                }) { Text("DELETE", color = PocketColors.Error, fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { clearing = null }) { Text("KEEP") } }
+            dismissButton = { TextButton(onClick = { clearing = null }) { Text("KEEP", color = PocketColors.Muted) } }
         )
+    }
+}
+
+/** How much of the chain stays on the phone. Used by a node; the sizes are estimates for today's chain. */
+@Composable
+private fun PhoneCard(state: PlacesState) {
+    CardBox {
+        SectionLabel("Readable without a connection")
+        SpacerH(10)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("A week", state.history == PhoneHistory.WEEK, { ArchivePlaces.chooseHistory(PhoneHistory.WEEK) }, Modifier.weight(1f))
+            Chip("A month", state.history == PhoneHistory.MONTH, { ArchivePlaces.chooseHistory(PhoneHistory.MONTH) }, Modifier.weight(1f))
+        }
+        SpacerH(14)
+        SectionLabel("Limit on this phone")
+        SpacerH(10)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (limit in PhoneBudget.LIMITS) {
+                Chip("${limit / 1_000_000_000} GB", state.limitBytes == limit, { ArchivePlaces.chooseLimit(limit) }, Modifier.weight(1f))
+            }
+        }
+        SpacerH(10)
+        InfoRow("Usually needed", "about ${formatSize(PhoneBudget.usual(state.history))} (estimate)", mono = false)
+        InfoRow("At most needed", "about ${formatSize(PhoneBudget.most(state.history))} (estimate)", mono = false)
+        if (state.history == PhoneHistory.MONTH && PhoneBudget.most(PhoneHistory.MONTH) > state.limitBytes) {
+            val days = PhoneBudget.days(state.limitBytes)
+            SpacerH(6)
+            NoteBanner("A month does not fit into this limit. About ${days.first} to ${days.last} days do.", PocketColors.Warning)
+        }
+        SpacerH(8)
+        Muted(
+            "Older blocks go to the chosen place. Near the limit, copies of what is already there are deleted first, then blocks go there early. " +
+                "The newest two days always stay. If files cannot be moved off the phone, the node stops taking blocks; it deletes nothing to make room."
+        )
+        SpacerH(6)
+        Muted("A node will use these two settings. This build has none, so nothing is stored by them yet.", color = PocketColors.Faint)
     }
 }
 
@@ -270,201 +329,24 @@ private fun problemWord(problem: PlaceProblem) = when (problem) {
 }
 
 @Composable
-private fun DriveCard(state: PlacesState, idle: Boolean) {
-    val context = LocalContext.current
-    var id by rememberSaveable { mutableStateOf("") }
-    var secret by remember { mutableStateOf("") }
-    Card {
-        Label("Connect Google Drive")
-        Gap(8)
-        val code = state.driveCode
-        if (code == null) {
-            Quiet(
-                "1. At console.cloud.google.com make a project and turn on the Google Drive API.\n" +
-                    "2. Set up the consent screen for external users and publish it. Otherwise the permission ends after 7 days.\n" +
-                    "3. Make an OAuth client of the type \"TVs and Limited Input devices\".\n" +
-                    "4. Enter its ID and secret here."
-            )
-            Gap(10)
-            Field(id, { id = it }, "Client ID")
-            Gap(8)
-            Field(secret, { secret = it }, "Client secret", hidden = true)
-            Gap(12)
-            Action(
-                "GET A CODE", { ArchivePlaces.connectDrive(id, secret) }, Modifier.fillMaxWidth(),
-                idle && id.isNotBlank() && secret.isNotBlank(), filled = true
-            )
-        } else {
-            Quiet("Enter this code on Google's page and allow access. This screen notices by itself.")
-            Gap(10)
-            Text(
-                code.userCode, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface, fontSize = 26.sp,
-                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, letterSpacing = 2.sp, textAlign = TextAlign.Center
-            )
-            Gap(4)
-            Text(code.page, Modifier.fillMaxWidth(), color = muted(), fontSize = 12.sp, textAlign = TextAlign.Center)
-            Gap(12)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Action("OPEN PAGE", {
-                    // The address came over the network, so only Google's own is opened.
-                    val page = Uri.parse(code.page)
-                    if (page.scheme == "https" && (page.host == "google.com" || page.host?.endsWith(".google.com") == true)) try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, page))
-                    } catch (error: ActivityNotFoundException) {
-                        // Without a browser the code can be entered on another device.
-                    }
-                }, Modifier.weight(1f), filled = true)
-                Action("CANCEL", ArchivePlaces::cancelDrive, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-// ------------------------------------------------- PocketCore's shapes, in small
-
-@Composable
-private fun muted() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
-
-@Composable
-private fun faint() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
-
-@Composable
-private fun hairline() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
-
-@Composable
-private fun inset() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-
-@Composable
-private fun Gap(height: Int) = Spacer(Modifier.height(height.dp))
-
-@Composable
-private fun Header(onBack: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
-        Text(
-            "BACK", Modifier.clickable(onClick = onBack).padding(vertical = 10.dp), color = MaterialTheme.colorScheme.primary,
-            fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp
-        )
-        Text("Archive location", color = MaterialTheme.colorScheme.onBackground, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
-        Gap(4)
-        Text("Where PocketCore Archive keeps the full history", color = muted(), fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun Card(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, hairline(), shape)
-            .padding(18.dp),
-        content = content
-    )
-}
-
-@Composable
-private fun Label(text: String, modifier: Modifier = Modifier) =
-    Text(text.uppercase(), modifier, color = muted(), fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.4.sp)
-
-@Composable
-private fun Quiet(text: String, color: Color = muted()) = Text(text, color = color, fontSize = 11.sp, lineHeight = 15.sp)
-
-@Composable
-private fun Info(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = muted(), fontSize = 12.sp)
-        Spacer(Modifier.width(12.dp))
-        Text(
-            value, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
-            textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun Pill(text: String, color: Color) {
-    val shape = RoundedCornerShape(50)
-    Row(
-        Modifier.clip(shape).background(inset()).border(1.dp, hairline(), shape).padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+private fun Word(text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StatusDot(color)
         Spacer(Modifier.width(6.dp))
         Text(text, color = color, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
     }
 }
 
 @Composable
-private fun Note(text: String, tone: Color) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(inset()).padding(10.dp)) {
-        Text(text, color = tone, fontSize = 12.sp, lineHeight = 16.sp)
-    }
-}
-
-@Composable
-private fun Bar(fraction: Float) {
-    val shape = RoundedCornerShape(50)
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(shape).background(inset())) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(shape).background(MaterialTheme.colorScheme.primary))
-    }
-}
-
-@Composable
-private fun Action(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    filled: Boolean = false,
-    tint: Color = MaterialTheme.colorScheme.onSurface
-) {
-    val shape = RoundedCornerShape(14.dp)
-    val lit = filled && enabled
-    Box(
-        modifier
-            .height(46.dp)
-            .clip(shape)
-            .background(if (lit) MaterialTheme.colorScheme.primary else if (enabled) Color.Transparent else inset())
-            .border(1.dp, if (lit) Color.Transparent else hairline(), shape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text, Modifier.padding(horizontal = 8.dp),
-            color = if (!enabled) faint() else if (filled) MaterialTheme.colorScheme.onPrimary else tint,
-            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun Option(title: String, text: String, chosen: Boolean, action: String?, enabled: Boolean, onClick: () -> Unit) {
-    Card {
+private fun Option(title: String, text: String, chosen: Boolean, actions: @Composable () -> Unit) {
+    CardBox {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            if (chosen) Pill("IN USE", MaterialTheme.colorScheme.primary)
+            Text(title, Modifier.weight(1f), color = PocketColors.Text, fontSize = 14.sp)
+            if (chosen) Word("IN USE", PocketColors.Running)
         }
-        Gap(6)
-        Quiet(text)
-        if (action != null) {
-            Gap(12)
-            Action(action, onClick, Modifier.fillMaxWidth(), enabled)
-        }
+        SpacerH(6)
+        Muted(text, size = 11)
+        SpacerH(12)
+        actions()
     }
-}
-
-@Composable
-private fun Field(value: String, onChange: (String) -> Unit, hint: String, hidden: Boolean = false) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text(hint, color = faint(), fontSize = 12.sp) },
-        textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
-        singleLine = true,
-        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
-        shape = RoundedCornerShape(12.dp)
-    )
 }

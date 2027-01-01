@@ -394,8 +394,8 @@ fun SettingsScreen(
             InfoRow("Binary", "none", mono = true)
             SpacerH(6)
             Muted(
-                "A prototype of the storage engine. It has no node and no network access, and it asks " +
-                    "Android for no permissions."
+                "A prototype of the storage engine. It has no node. It uses the network for one thing only, " +
+                    "an archive in your Google Drive, after you have chosen that."
             )
             SpacerH(6)
             Muted("Keys stay in your own wallet. The figures on the archive cards are measured on this phone from real blocks.")

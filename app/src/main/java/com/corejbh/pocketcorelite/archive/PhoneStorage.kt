@@ -8,6 +8,7 @@ import com.corejbh.pocketcorelite.core.TxRef
 import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -28,13 +29,46 @@ data class PhonePlan(
     /** Room for remembering which addresses and keys the archive already holds. */
     val knownItemBytes: Long = 768L shl 20,
     /** Leave out files and text embedded in witness data. */
-    val dropEmbeddedData: Boolean = true
+    val dropEmbeddedData: Boolean = true,
+    /** Everything on the phone together stays below this. */
+    val limitBytes: Long = 10_000_000_000,
+    /** When room runs short, blocks are archived earlier, but these newest ones stay as they came. */
+    val leastRecentBlocks: Int = 288,
+    /** The archive files of this many newest blocks also stay on the phone, to be read without a connection. */
+    val copiedBlocks: Int = 0,
+    /** Kept free below the limit for what comes in before room is made again. */
+    val spareBytes: Long = 100_000_000
 )
 
 /** Bytes on the phone, part by part. */
-data class PhoneUse(val headers: Long, val coins: Long, val recent: Long, val knownItems: Long, val archive: Long) {
-    val total: Long get() = headers + coins + recent + knownItems + archive
+data class PhoneUse(
+    val headers: Long,
+    val coins: Long,
+    val recent: Long,
+    val knownItems: Long,
+    /** The catalog and the archive files that are not in the chosen place yet. */
+    val archive: Long,
+    /** Archive files that are in the chosen place and are kept here as well. */
+    val copies: Long
+) {
+    val total: Long get() = headers + coins + recent + knownItems + archive + copies
 }
+
+/** How the phone's share stands after [PhoneStorage.makeRoom]. */
+data class PhoneState(
+    val use: PhoneUse,
+    val limitBytes: Long,
+    /** False when another block would not fit. The node then waits; nothing is deleted to make it fit. */
+    val accepting: Boolean,
+    /** The first height whose block can be read without the chosen place. */
+    val readableFrom: Long,
+    /** Why archive files could not leave the phone, if they could not. */
+    val problem: PlaceProblem?,
+    val message: String?
+)
+
+/** A block was refused because the phone's share is used up. */
+class PhoneFullException(message: String) : IOException(message)
 
 /**
  * Everything a node keeps, split between the phone and an [ObjectStore].
@@ -45,7 +79,10 @@ data class PhoneUse(val headers: Long, val coins: Long, val recent: Long, val kn
  * compared, and only then removed. A reorganization is therefore handled with
  * plain blocks and never reaches the archive.
  */
-class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = PhonePlan()) : Closeable {
+class PhoneStorage(private val directory: File, store: ObjectStore, plan: PhonePlan = PhonePlan()) : Closeable {
+    var plan = plan
+        private set
+
     private val recentDirectory = File(directory, "recent")
     private val headersFile = File(directory, "headers.dat")
     private val coins = CoinTable(File(directory, "coins"))
@@ -57,6 +94,8 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
     var tip: Long = -1
         private set
     private var firstRecent = 0L
+    private val recentSizes = HashMap<Long, Long>()
+    private var recentBytes = 0L
 
     init {
         require(recentDirectory.isDirectory || recentDirectory.mkdirs()) { "cannot create $recentDirectory" }
@@ -67,12 +106,19 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
         // Blocks after the last coin flush are applied again from their stored form.
         for (height in heights) if (height == tip + 1) apply(height, readRecent(height))
         heights.filter { it > tip }.forEach(::forget)
+        for (height in firstRecent..tip) measure(height)
     }
 
     private fun blockFile(height: Long) = File(recentDirectory, "$height.blk")
     private fun undoFile(height: Long) = File(recentDirectory, "$height.undo")
 
+    private fun measure(height: Long) {
+        val size = blockFile(height).length() + undoFile(height).length()
+        recentBytes += size - (recentSizes.put(height, size) ?: 0)
+    }
+
     private fun forget(height: Long) {
+        recentBytes -= recentSizes.remove(height) ?: 0
         blockFile(height).delete()
         undoFile(height).delete()
     }
@@ -81,9 +127,13 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
 
     // --------------------------------------------------------------- the chain
 
-    /** Stores a validated block on top of the chain. */
+    /**
+     * Stores a validated block on top of the chain. Throws [PhoneFullException]
+     * and changes nothing when it would not fit; [makeRoom] may help.
+     */
     fun connect(block: Block) {
         val height = tip + 1
+        if (isFull()) throw PhoneFullException("This phone's share for the chain is used up")
         if (height > 0) require(block.header.prevHash.contentEquals(headerHash(tip))) { "block does not follow the tip" }
         writeSafely(blockFile(height), block.serialize())
         apply(height, block)
@@ -104,6 +154,7 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
             }
         }
         writeSafely(undoFile(height), undo.toByteArray())
+        measure(height)
         RandomAccessFile(headersFile, "rw").use {
             it.seek(height * 80)
             it.write(block.header.serialize())
@@ -150,11 +201,13 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
      * and returns how many moved. Call [CloudArchive.upload] afterwards when there
      * is a connection.
      */
-    fun archiveOldBlocks(maximumFrames: Int = Int.MAX_VALUE): Int {
+    fun archiveOldBlocks(maximumFrames: Int = Int.MAX_VALUE): Int = archive(maximumFrames, plan.recentBlocks)
+
+    private fun archive(maximumFrames: Int, recentBlocks: Int): Int {
         var moved = 0
         var frames = 0
         while (frames < maximumFrames) {
-            val heights = nextFrame() ?: break
+            val heights = nextFrame(recentBlocks) ?: break
             // The archive must never be ahead of the coins, or a restart could not catch up.
             if (coins.height < heights.last) coins.flush(tip)
             val blocks = heights.map(::readRecent)
@@ -164,7 +217,8 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
             verify(frame, lean, view)
             val short = archive.shortItems
             val long = archive.longItems
-            archive.append(frame, heights.first, blocks.size, blocks.sumOf { it.serialize().size.toLong() })
+            val near = if (plan.copiedBlocks == 0) null else NearData.encode(blocks, view, view.used.map { Pair(it.key.bytes, it.value) })
+            archive.append(frame, heights.first, blocks.size, blocks.sumOf { it.serialize().size.toLong() }, near)
             LeanFrame.newItems(frame, 20).forEachIndexed { i, item -> known.put(item, short + i) }
             LeanFrame.newItems(frame, 32).forEachIndexed { i, item -> known.put(item, long + i) }
             view.used.forEach { (item, number) -> known.put(item.bytes, number) }
@@ -177,8 +231,8 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
     }
 
     /** The next blocks that fill a frame, or null while too few are old enough. */
-    private fun nextFrame(): LongRange? {
-        val oldest = tip - plan.recentBlocks
+    private fun nextFrame(recentBlocks: Int): LongRange? {
+        val oldest = tip - recentBlocks
         var bytes = 0L
         for (height in firstRecent..oldest) {
             bytes += blockFile(height).length()
@@ -243,6 +297,64 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
         override fun item(number: Long, size: Int) = byNumber[Pair(number, size)] ?: archive.item(number, size)
     }
 
+    // ------------------------------------------------------------------- limit
+
+    /** True when the next blocks, or rewriting a part of the coin table, could go over the limit. */
+    private fun isFull(): Boolean {
+        // One of the table's parts is written anew before the old one is deleted.
+        val needed = coins.largestRewrite + plan.spareBytes
+        return use().total + needed > plan.limitBytes || directory.usableSpace < needed
+    }
+
+    /**
+     * Keeps the phone's share below [PhonePlan.limitBytes]. To be called after
+     * blocks were connected, and again when the chosen place is reachable.
+     *
+     * In this order, and only as far as needed: blocks that are no longer recent
+     * are archived, full archive files are uploaded, the oldest copies of files
+     * that are safely uploaded are deleted, and recent blocks are archived early,
+     * down to [PhonePlan.leastRecentBlocks]. What exists only here is never
+     * deleted. When all that is not enough, [PhoneState.accepting] is false.
+     */
+    fun makeRoom(upload: Boolean = true): PhoneState {
+        archiveOldBlocks()
+        var trouble: IOException? = null
+        fun send() {
+            if (!upload || trouble != null) return
+            try {
+                archive.upload(keepFrom = tip - plan.copiedBlocks + 1)
+            } catch (error: IOException) {
+                trouble = error
+            }
+        }
+        send()
+        archive.dropCopiesBelow(tip - plan.copiedBlocks + 1)
+        while (isFull()) {
+            if (archive.dropOldestCopy()) continue
+            if (archive(1, minOf(plan.recentBlocks, plan.leastRecentBlocks)) == 0) break
+            send()
+        }
+        val full = isFull()
+        return PhoneState(
+            use(), plan.limitBytes, !full, minOf(firstRecent, archive.readableFrom),
+            trouble?.let { (it as? PlaceException)?.problem ?: PlaceProblem.OFFLINE },
+            when {
+                full && trouble != null -> "No new blocks are taken: ${archive.waitingBytes / 1_000_000} MB wait to be moved off this phone. ${trouble!!.message}"
+                full -> "No new blocks are taken: the limit for this phone is too small"
+                else -> trouble?.message
+            }
+        )
+    }
+
+    /** Uses other limits from now on. What they ask for is done by the next [makeRoom]. */
+    fun change(next: PhonePlan) {
+        require(next.copy(
+            limitBytes = plan.limitBytes, recentBlocks = plan.recentBlocks, leastRecentBlocks = plan.leastRecentBlocks,
+            copiedBlocks = plan.copiedBlocks, spareBytes = plan.spareBytes
+        ) == plan) { "only limits can change while the storage is open" }
+        plan = next
+    }
+
     // ------------------------------------------------------------------- files
 
     private fun writeSafely(file: File, bytes: ByteArray) {
@@ -279,9 +391,10 @@ class PhoneStorage(directory: File, store: ObjectStore, val plan: PhonePlan = Ph
     fun use() = PhoneUse(
         headers = headersFile.length(),
         coins = coins.bytesOnDisk,
-        recent = recentDirectory.listFiles().orEmpty().sumOf { it.length() },
+        recent = recentBytes,
         knownItems = known.bytesOnDisk,
-        archive = archive.localBytes
+        archive = archive.localBytes - archive.copyBytes,
+        copies = archive.copyBytes
     )
 
     /** Writes the coins, so that opening again starts at the tip. */
