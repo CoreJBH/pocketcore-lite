@@ -1,9 +1,9 @@
-name: Live comparison
-on: {push: {branches: [scratch/live]}}
+name: Live again
+on: {push: {branches: [scratch/live2]}}
 permissions: {contents: write}
 jobs:
   sync:
-    strategy: {fail-fast: false, matrix: {include: [{v: v031, c: 128, w: 2}, {v: v032, c: 128, w: 2}, {v: v032, c: 512, w: 2}, {v: v032, c: 1024, w: 3}]}}
+    strategy: {fail-fast: false, matrix: {include: [{v: v034, c: 128, w: 2, h: 1}, {v: v034, c: 512, w: 2, h: 1}, {v: v034, c: 1024, w: 3, h: 1}, {v: v034, c: 129, w: 2, h: 0.4}]}}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -17,6 +17,6 @@ jobs:
           $B/bitcoind -datadir=$W/data -prune=1 -listen=0 -server=1 -rpcport=18999 -dbcache=${{ matrix.c }} -par=4 -maxconnections=8 -maxmempool=50 -disablewallet -printtoconsole=0 & C=$!
           for i in $(seq 120); do sleep 1; $B/bitcoin-cli -datadir=$W/data -rpcport=18999 getblockcount && break; done
           git config user.name t; git config user.email t@example.invalid; mkdir -p /tmp/o; cp -r .git /tmp/o/; cd /tmp/o; git checkout -q --orphan out-$N; git rm -rqf --cached .; cd - >/dev/null
-          (while sleep 600; do cd /tmp/o; cp $GITHUB_WORKSPACE/log.txt .; (tail -5 $W/data/debug.log; df -h /; free -m) > state.txt; git add log.txt state.txt; git commit -qm x --amend --allow-empty 2>/dev/null || git commit -qm x; git push -qf origin HEAD:refs/heads/scratch/live-out-$N; done) &
-          timeout 20000 java -Xmx512m -Djava.library.path=l -cp l/${{ matrix.v }}.jar:l/kotlin.jar Live $W 18999 19500 $C ${{ matrix.w }} 2>&1 | tee log.txt | grep --line-buffered -v "^T" || true
+          (while sleep 300; do cd /tmp/o; cp $GITHUB_WORKSPACE/log.txt .; (tail -5 $W/data/debug.log; df -h /; free -m) > state.txt; git add log.txt state.txt; git commit -qm x --amend --allow-empty 2>/dev/null || git commit -qm x; git push -qf origin HEAD:refs/heads/scratch/live-out-$N; done) &
+          timeout 20000 java -Xmx512m -Djava.library.path=l -cp l/${{ matrix.v }}.jar:l/kotlin.jar Live $W 18999 19500 $C ${{ matrix.w }} ${{ matrix.h }} 2>&1 | tee log.txt | grep --line-buffered -v "^T" || true
           sleep 620
