@@ -17,7 +17,7 @@ compares each one.
 
 ## What happens to the data
 
-The archive's files are deleted in one place only after another copy was read back
+The archive's files are deleted in one place only after another copy was there in full
 and matched the hashes on the phone.
 
 * **Changing the place** when files exist: every file is copied, read back and
@@ -43,6 +43,9 @@ The phone keeps the list of what the files contain, with the hashes. A copy of i
 put beside them every few files. Another phone goes on from the saved state of the
 node, see [node.md](node.md).
 
+* **The files are gone,** or some end too early: nothing is added until the owner has
+  chosen between START OVER and GO ON WITHOUT. A folder that comes back out of the trash
+  is noticed within a minute.
 * **The permission for Google Drive ends** or is withdrawn: the screen says
   CONNECT AGAIN. Nothing is lost, and uploads continue where they were.
 
@@ -98,7 +101,26 @@ Only showing its name and logo on the consent page needs one.
 This part uses Google's `play-services-auth` library, which is not free software,
 and a phone with Google Play services. Everything else works without it.
 
-A free account has 15 GB. The whole archive needs about 334 GB (estimate).
+A free account has 15 GB. The whole archive needs about 345 GB there, and about 38 GB
+more each year (estimates).
+
+The owner chooses how much stays free in the account: 5, 20 or 50 GB. At that point the
+node stops taking blocks and says so. Nothing is deleted to make room.
+
+## What stays on the phone
+
+Every frame is cut in two (see [lean-archive.md](lean-archive.md)). The flow, about 30 GB
+for the whole chain, stays on the phone in `archive/flow`, one file for each pack. The
+packs in the place cannot be read without it, and it says nothing about addresses without
+the packs. Its hashes are in the catalog, so a part that went bad is noticed when it is
+read, and a pack is not sent while its flow is not right.
+
+Uninstalling the app or clearing its data deletes the flow. So as long as the place has
+110 GB more than is needed to keep free, a copy of each flow file is put beside its pack,
+as `flow-NNNNNN.pack`. The phone reads such a copy when its own is missing or damaged, and
+a phone that took the archive over fetches all of them. After that point there are no more
+copies, because the packs need the room. A way to copy the rest to another folder is not
+built yet.
 
 ## For the code around it
 

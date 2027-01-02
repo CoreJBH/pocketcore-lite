@@ -9,6 +9,7 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import kotlin.random.Random
 
 /** A sealed pack: its place in the sequence, its name in a store and its finished size. */
 data class PackInfo(val number: Int, val name: String, val bytes: Long)
@@ -32,10 +33,15 @@ internal fun send(store: ObjectStore, name: String, total: Long, piece: (Long) -
 /**
  * The full history, most of it somewhere else.
  *
- * Frames are appended to a pack file on the phone. A full pack is sealed,
- * uploaded to the [ObjectStore], read back once, and only then deleted here. What
- * stays is the catalog: 84 bytes for each frame, among them its hash. Packs are
- * never rewritten, so adding blocks never touches what was uploaded before.
+ * Every frame is cut in two. What happened (when, how much, from which transaction to
+ * which) is the flow. It is small and stays on the phone, in one file for each pack. All
+ * the rest (signatures, addresses, pictures) is appended to a pack. A full pack is sealed,
+ * uploaded to the [ObjectStore], read back once, and only then deleted here. Beside the
+ * flow the catalog stays: 124 bytes for each frame, among them the hashes of both parts.
+ * Packs are never rewritten, so adding blocks never touches what was uploaded before.
+ *
+ * Neither part is of use without the other. So while the place has plenty of room, a
+ * copy of the flow lies there as well, in files of its own that can be deleted again.
  *
  * Old data is read in checked pieces. The hash in the catalog covers a list of
  * hashes of [LEAF]-sized pieces, which stands behind the frame in the pack, so
@@ -63,10 +69,14 @@ class CloudArchive(
         val newShort: Int,
         val newLong: Int,
         val rawBytes: Long,
-        val hash: ByteArray
+        val hash: ByteArray,
+        /** Where the first part of the frame is in the flow file of the pack. Frames from before there was one have all in the pack. */
+        val flowOffset: Long,
+        val flowSize: Int,
+        val flowHash: ByteArray
     )
 
-    private val catalogFile = File(directory, "frames.catalog")
+    private val catalogFile = File(directory, "frames.index")
     private val layout = FrameLayout(File(directory, "frames.layout"))
     private val entries = ArrayList<Entry>()
     private val uploadedFile = File(directory, "packs.uploaded")
@@ -91,23 +101,37 @@ class CloudArchive(
         private set
 
     /** Size of everything archived, wherever it is. */
-    val archivedBytes: Long get() = entries.sumOf { it.size.toLong() + leaves(it.size) * HASH }
+    val archivedBytes: Long get() = entries.sumOf { it.size.toLong() + leaves(it.size) * HASH + it.flowSize }
+
+    /** Size of the flow files on this phone. */
+    @Volatile
+    var flowBytes = 0L
+        private set
+
+    /** Packs whose flow is not on this phone, as after it took over the archive of another one. */
+    private val flowAway = java.util.TreeSet<Int>()
+
+    /** How many blocks cannot be read before their flow is here again. */
+    val blocksWithoutFlow: Long
+        @Synchronized get() = if (flowAway.isEmpty()) 0 else entries.sumOf { if (it.flowSize > 0 && it.pack in flowAway) it.blocks.toLong() else 0L }
     val originalBytes: Long get() = entries.sumOf { it.rawBytes }
 
     /** What the archive occupies on the phone: the catalog, the packs not yet uploaded and the copies kept of others. */
     val localBytes: Long
-        @Synchronized get() = catalogFile.length() + layout.bytes + packs().sumOf { it.length() + nearFile(number(it)).length() }
+        @Synchronized get() = catalogFile.length() + layout.bytes + flowBytes + packs().sumOf { it.length() + nearFile(number(it)).length() }
 
     init {
         require(directory.isDirectory || directory.mkdirs()) { "cannot create $directory" }
         if (uploadedFile.isFile) uploadedPacks = uploadedFile.readText().trim().toInt()
+        convertCatalog()
         if (catalogFile.isFile) {
             val bytes = ByteBuffer.wrap(catalogFile.readBytes())
             // A record that was cut off by a crash belongs to a frame that was never acknowledged.
             while (bytes.remaining() >= RECORD) {
                 val entry = Entry(
                     bytes.int.toLong(), bytes.int, bytes.int, bytes.int.toLong() and 0xffffffffL, bytes.int,
-                    bytes.long, bytes.long, bytes.int, bytes.int, bytes.long, ByteArray(HASH).also { bytes.get(it) }
+                    bytes.long, bytes.long, bytes.int, bytes.int, bytes.long, ByteArray(HASH).also { bytes.get(it) },
+                    bytes.int.toLong() and 0xffffffffL, bytes.int, ByteArray(HASH).also { bytes.get(it) }
                 )
                 entries.add(entry)
             }
@@ -121,8 +145,43 @@ class CloudArchive(
                 val end = last.offset + last.size + leaves(last.size) * HASH
                 RandomAccessFile(file, "rw").use { if (it.length() > end) it.setLength(end) }
             }
+            val flow = flowFile(last.pack)
+            if (flow.isFile) RandomAccessFile(flow, "rw").use { if (it.length() > flowEnd(last)) it.setLength(flowEnd(last)) }
+        }
+        val here = HashMap<String, Long>()
+        flowDirectory.listFiles()?.forEach { here[it.name] = it.length() }
+        flowBytes = here.values.sum()
+        entries.forEachIndexed { index, entry ->
+            val isLast = entries.getOrNull(index + 1)?.pack != entry.pack
+            if (isLast && flowEnd(entry) > (here[flowName(entry.pack)] ?: 0)) flowAway.add(entry.pack)
         }
     }
+
+    /** Archives that were begun before 0.3.2 have a catalog without a flow. */
+    private fun convertCatalog() {
+        val old = File(directory, "frames.catalog")
+        if (catalogFile.isFile || !old.isFile) return
+        val bytes = old.readBytes()
+        val out = ByteBuffer.allocate(bytes.size / OLD_RECORD * RECORD)
+        for (at in 0 until bytes.size / OLD_RECORD) {
+            out.position(at * RECORD)
+            out.put(bytes, at * OLD_RECORD, OLD_RECORD)
+        }
+        val temporary = File(directory, "frames.index.tmp")
+        FileOutputStream(temporary).use {
+            it.write(out.array())
+            it.fd.sync()
+        }
+        check(temporary.renameTo(catalogFile)) { "cannot convert the catalog" }
+        // The list in the place has records of the old size. It is written anew.
+        File(directory, "packs.listed").delete()
+        old.delete()
+    }
+
+    private val flowDirectory: File get() = File(directory, "flow")
+    private fun flowName(pack: Int) = "flow-%06d.pack".format(pack)
+    private fun flowFile(pack: Int) = File(flowDirectory, flowName(pack))
+    private fun flowEnd(entry: Entry): Long = entry.flowOffset + entry.flowSize
 
     private fun packName(pack: Int) = "blocks-%06d.pack".format(pack)
     private fun packFile(pack: Int) = File(directory, packName(pack))
@@ -139,10 +198,24 @@ class CloudArchive(
         // A pack that was uploaded is finished, even if it was sealed before it was full.
         if (last != null && (last.offset + last.size >= packBytes || pack < uploadedPacks)) pack++
         val file = packFile(pack)
-        val offset = if (last != null && last.pack == pack) file.length() else 0
-        val list = leafHashes(frame)
+        val offset = if (last != null && last.pack == pack) end(last) else 0
+        // Otherwise the frame would not be where the catalog says it is.
+        if (offset > 0 && file.length() != offset) throw IOException("${file.name} is not as long as the catalog says")
+        val parts = LeanFrame.parts(frame)
+        val marks = LeanFrame.marks(FrameSource.of(frame))
+        val flow = frame.copyOf(marks.structureEnd)
+        val rest = frame.copyOfRange(marks.structureEnd, frame.size)
+        val flowFile = flowFile(pack)
+        val flowOffset = if (last != null && last.pack == pack) flowEnd(last) else 0
+        if (flowOffset > 0 && flowFile.length() != flowOffset) throw IOException("${flowFile.name} is not as long as the catalog says")
+        if (!flowDirectory.isDirectory && !flowDirectory.mkdirs()) throw IOException("cannot create $flowDirectory")
+        FileOutputStream(flowFile, flowOffset > 0).use {
+            it.write(flow)
+            it.fd.sync()
+        }
+        val list = leafHashes(rest)
         FileOutputStream(file, offset > 0).use {
-            it.write(frame)
+            it.write(rest)
             it.write(list)
             it.fd.sync()
         }
@@ -152,20 +225,21 @@ class CloudArchive(
             it.write(near)
             it.fd.sync()
         } else nearFile(pack).delete()
-        val parts = LeanFrame.parts(frame)
         val entry = Entry(
-            firstHeight, blocks, pack, offset, frame.size, shortItems, longItems,
-            parts.shortItems, parts.longItems, rawBytes, sha256(list)
+            firstHeight, blocks, pack, offset, rest.size, shortItems, longItems,
+            parts.shortItems, parts.longItems, rawBytes, sha256(list), flowOffset, flow.size, sha256(flow)
         )
         val record = ByteBuffer.allocate(RECORD)
-            .putInt(firstHeight.toInt()).putInt(blocks).putInt(pack).putInt(offset.toInt()).putInt(frame.size)
+            .putInt(firstHeight.toInt()).putInt(blocks).putInt(pack).putInt(offset.toInt()).putInt(rest.size)
             .putLong(shortItems).putLong(longItems).putInt(entry.newShort).putInt(entry.newLong).putLong(rawBytes).put(entry.hash)
-        layout.put(entries.size, LeanFrame.marks(FrameSource.of(frame)), entry.hash, durable = true)
+            .putInt(flowOffset.toInt()).putInt(flow.size).put(entry.flowHash)
+        layout.put(entries.size, marks, entry.hash, durable = true)
         FileOutputStream(catalogFile, true).use {
             it.write(record.array())
             it.fd.sync()
         }
         entries.add(entry)
+        flowBytes += flow.size
         shortItems += parts.shortItems
         longItems += parts.longItems
     }
@@ -177,7 +251,7 @@ class CloudArchive(
     val waitingBytes: Long @Synchronized get() = packs().filter { number(it) >= uploadedPacks }.sumOf { it.length() + nearFile(number(it)).length() }
 
     /** True when a pack that is full is still on its way. The one being filled does not count. */
-    val fullPackWaits: Boolean @Synchronized get() = entries.lastOrNull()?.let { it.pack > uploadedPacks || (it.pack == uploadedPacks && it.offset + it.size >= packBytes) } ?: false
+    val fullPackWaits: Boolean @Synchronized get() = isFinished(uploadedPacks)
 
     /** Size of the packs that are in the store and are kept here as well. */
     val copyBytes: Long @Synchronized get() = copies().sumOf { it.length() + nearFile(number(it)).length() }
@@ -226,16 +300,60 @@ class CloudArchive(
         return sizes.mapIndexed { number, size -> PackInfo(number, packName(number), size) }
     }
 
+    /** Where what belongs to a frame ends in its pack. */
+    private fun end(entry: Entry): Long = entry.offset + entry.size + leaves(entry.size) * HASH
+
+    /** The frames the catalog knows in a pack. They are next to each other, so only these are looked at. */
+    private fun framesOf(pack: Int): List<Entry> {
+        val first = entries.binarySearch { if (it.pack < pack) -1 else 1 }.inv()
+        return ArrayList<Entry>().apply { for (index in first until entries.size) if (entries[index].pack == pack) add(entries[index]) else break }
+    }
+
     /** Reads a whole pack from [source] and compares it with the hashes kept here. */
     fun verifyPack(number: Int, source: ObjectStore) {
-        val frames = synchronized(this) { entries.filter { it.pack == number } }
         val name = packName(number)
-        for (entry in frames) {
-            val bytes = source.read(name, entry.offset, entry.size + leaves(entry.size) * HASH)
-            val list = bytes.copyOfRange(minOf(entry.size, bytes.size), bytes.size)
-            val good = sha256(list).contentEquals(entry.hash) && leafHashes(bytes.copyOf(entry.size)).contentEquals(list)
-            if (!good) throw PlaceException(PlaceProblem.DAMAGED, "$name does not match the hashes on this phone")
+        compare(synchronized(this) { framesOf(number) }, name, 8 shl 20, "on this phone") { offset, length -> source.read(name, offset, length) }
+    }
+
+    /**
+     * Goes through every frame the catalog has for a pack, and with them through every
+     * block, and looks whether [read] gives it. What the file holds does not matter
+     * here, only what the catalog promises: a file that ends too early does not pass.
+     * [whole] learns every byte of the file.
+     */
+    private fun compare(frames: List<Entry>, name: String, chunk: Int, whose: String, whole: MessageDigest? = null, read: (offset: Long, length: Int) -> ByteArray) {
+        fun wrong(): Nothing = throw PlaceException(PlaceProblem.DAMAGED, "$name does not match the hashes $whose")
+        var next = 0
+        while (next < frames.size) {
+            val from = frames[next].offset
+            if (from != (if (next == 0) 0L else end(frames[next - 1]))) wrong()
+            var last = next
+            while (last + 1 < frames.size && end(frames[last + 1]) - from <= chunk) last++
+            val bytes = read(from, (end(frames[last]) - from).toInt())
+            if (bytes.size.toLong() != end(frames[last]) - from) wrong()
+            whole?.update(bytes)
+            for (entry in frames.subList(next, last + 1)) {
+                val at = (entry.offset - from).toInt()
+                val list = bytes.copyOfRange(at + entry.size, (end(entry) - from).toInt())
+                if (!sha256(list).contentEquals(entry.hash) || !leafHashes(bytes.copyOfRange(at, at + entry.size)).contentEquals(list)) wrong()
+            }
+            next = last + 1
         }
+    }
+
+    /** Blocks that left the phone and are not in the place. [all] when none of them is there, as after the folder was deleted. */
+    data class Gaps(val blocks: Long, val firstHeight: Long, val all: Boolean)
+
+    /**
+     * Looks for blocks that count as uploaded and are not among the files in the place,
+     * whose names and sizes are in [sizes]. Versions 0.3.0 and 0.3.1 could end a file too
+     * early, and the owner can delete one. Null when nothing is missing.
+     */
+    @Synchronized
+    fun gaps(sizes: Map<String, Long>): Gaps? {
+        val sent = entries.filter { it.pack < uploadedPacks }
+        val missing = sent.filter { end(it) > (sizes[packName(it.pack)] ?: 0) }
+        return if (missing.isEmpty()) null else Gaps(missing.sumOf { it.blocks.toLong() }, missing.first().firstHeight, missing.size == sent.size)
     }
 
     /**
@@ -246,17 +364,18 @@ class CloudArchive(
      * Packs with blocks from [keepFrom] on stay here as copies.
      */
     fun upload(all: Boolean = false, chunk: Int = 8 shl 20, keepFrom: Long = Long.MAX_VALUE): Int = synchronized(uploading) {
-        val open = synchronized(this) { entries.lastOrNull()?.takeIf { !all && it.offset + it.size < packBytes }?.pack ?: Int.MAX_VALUE }
         var done = 0
-        while (uploadedPacks < open) {
-            val file = packFile(uploadedPacks)
-            if (!file.isFile) break
-            val name = packName(uploadedPacks)
+        while (true) {
+            val pack = uploadedPacks
+            // Asked for every pack anew. While one is sent the next one is begun, and that one is not finished.
+            val finished = synchronized(this) { isFinished(pack) }
+            if (!finished && !all) break
+            if (synchronized(this) { framesOf(pack) }.isEmpty()) break
             mayAdd()
-            // With [all] the last pack is not sealed, so nothing may be added to it meanwhile.
-            val sent = if (all) synchronized(this) { deliver(file, name, chunk, keepFrom) } else deliver(file, name, chunk, keepFrom)
-            if (!sent) break
+            // Nothing may be added to a pack that is sent before it is full.
+            if (finished) deliver(pack, chunk, keepFrom) else synchronized(this) { deliver(pack, chunk, keepFrom) }
             done++
+            if (!finished) break
         }
         uploadList(all)
         return done
@@ -279,6 +398,8 @@ class CloudArchive(
         mayAdd()
         val bytes = synchronized(this) { ArchiveList.encode(first, end, entries.indices.filter { entries[it].pack in first until end }.map(::record)) }
         val name = ArchiveList.name(first)
+        // Another list under this name, for instance from before its records grew.
+        if (store.uploaded(name) !in listOf(0L, bytes.size.toLong())) store.discard(name)
         for (attempt in 0..1) {
             send(store, name, bytes.size.toLong()) { bytes.copyOfRange(it.toInt(), bytes.size) }
             if (store.read(name, 0, bytes.size).contentEquals(bytes)) break
@@ -298,8 +419,72 @@ class CloudArchive(
         check(temporary.renameTo(listedFile)) { "cannot record the upload" }
     }
 
-    /** The archive has another place now. The next upload puts the whole list there. */
-    fun listAgain() = keepListed(0)
+    /** The archive has another place now. The next uploads put the whole list there, and the copies of the flow. */
+    fun listAgain() {
+        keepListed(0)
+        flowCopiedFile.delete()
+    }
+
+    // ------------------------------------------------------------ copies of the flow
+
+    private val flowCopiedFile = File(directory, "flow.copied")
+
+    /** How many packs, counted from the first, have a copy of their flow in the place. */
+    val flowCopies: Int get() = if (flowCopiedFile.isFile) flowCopiedFile.readText().trim().toInt() else 0
+
+    /**
+     * Puts copies of the flow of at most [most] packs into the place, in the order of the
+     * packs and never ahead of them. Returns how many. A phone that is lost would otherwise
+     * leave packs that nobody can read.
+     */
+    fun copyFlow(most: Int = Int.MAX_VALUE): Int = synchronized(uploading) {
+        var done = 0
+        var next = flowCopies
+        while (done < most && next < uploadedPackCount) {
+            val frames = synchronized(this) { framesOf(next) }
+            if (frames.sumOf { it.flowSize } > 0 && next !in flowAway) {
+                mayAdd()
+                val name = flowName(next)
+                val bytes = flowFile(next).readBytes()
+                for (entry in frames) if (flowHere(entry) == null) throw IOException("$name is damaged on this phone")
+                send(store, name, bytes.size.toLong()) { bytes.copyOfRange(it.toInt(), bytes.size) }
+                if (!(store.sha256(name) ?: sha256(store.read(name, 0, bytes.size))).contentEquals(sha256(bytes))) {
+                    store.discard(name)
+                    throw PlaceException(PlaceProblem.DAMAGED, "$name came back different from the store")
+                }
+                done++
+            }
+            next++
+            val temporary = File(directory, "flow.copied.tmp")
+            FileOutputStream(temporary).use {
+                it.write(next.toString().toByteArray())
+                it.fd.sync()
+            }
+            check(temporary.renameTo(flowCopiedFile)) { "cannot record the copy" }
+        }
+        return done
+    }
+
+    /** Fetches the flow of packs that this phone has none of, from the copies in the place. Returns false when one is not there either. */
+    fun bringFlow(keepGoing: () -> Boolean = { true }): Boolean {
+        for (pack in synchronized(this) { flowAway.toList() }) {
+            if (!keepGoing()) return true
+            val frames = synchronized(this) { framesOf(pack) }
+            val parts = frames.filter { it.flowSize > 0 }.map { flowHere(it) ?: flowThere(it) ?: return false }
+            val temporary = File(flowDirectory.apply { mkdirs() }, flowName(pack) + ".tmp")
+            FileOutputStream(temporary).use { out ->
+                parts.forEach(out::write)
+                out.fd.sync()
+            }
+            synchronized(this) {
+                val before = flowFile(pack).length()
+                check(temporary.renameTo(flowFile(pack))) { "cannot keep the flow" }
+                flowBytes += flowFile(pack).length() - before
+                flowAway.remove(pack)
+            }
+        }
+        return true
+    }
 
     private fun record(index: Int): ByteArray = ByteArray(RECORD).also { bytes ->
         RandomAccessFile(catalogFile, "r").use {
@@ -308,38 +493,60 @@ class CloudArchive(
         }
     }
 
-    /** Sends one pack and reads it back. New frames can be added meanwhile, because a sealed pack does not change any more. */
-    private fun deliver(file: File, name: String, chunk: Int, keepFrom: Long): Boolean {
-        val total = file.length()
+    /**
+     * Sends one pack, makes sure that it arrived and only then lets it leave the phone.
+     *
+     * The file is compared with the catalog first, frame by frame, because the catalog is
+     * what decides which blocks Core may delete. Then the place has to hold that same
+     * file. Where it can say the SHA-256 of what it holds, that settles it, and only a
+     * piece is read to see that reading works. Everywhere else the whole file is read back.
+     */
+    private fun deliver(pack: Int, chunk: Int, keepFrom: Long) {
+        val file = packFile(pack)
+        val name = file.name
+        val frames = synchronized(this) { framesOf(pack) }
+        val total = end(frames.last())
+        val whole = MessageDigest.getInstance("SHA-256")
+        val probe = Random.nextLong(maxOf(1, total - LEAF))
+        var here = ByteArray(0)
         RandomAccessFile(file, "r").use { source ->
-            fun piece(offset: Long): ByteArray {
+            fun piece(offset: Long, length: Int): ByteArray {
                 source.seek(offset)
-                return ByteArray(minOf(chunk.toLong(), total - offset).toInt()).also(source::readFully)
+                return ByteArray(length).also(source::readFully)
             }
-            send(store, name, total, ::piece)
-            var checked = 0L
-            while (checked < total) {
-                val here = piece(checked)
-                if (!store.read(name, checked, here.size).contentEquals(here)) {
-                    // Without this the next attempt would find a finished file and fail the same way again.
-                    store.discard(name)
-                    throw PlaceException(PlaceProblem.DAMAGED, "$name came back different from the store; it stays on the phone")
-                }
-                checked += here.size
+            if (source.length() != total) throw IOException("$name is not as long as the catalog says; it stays on the phone")
+            compare(frames, "$name on this phone", chunk, "in the catalog", whole, ::piece)
+            // Afterwards the pack is of no use without it, and Core may delete the blocks.
+            for (entry in frames) if (entry.flowSize > 0 && flowHere(entry) == null) throw IOException("the flow of $name is damaged on this phone; the pack stays here")
+            here = piece(probe, minOf(LEAF.toLong(), total - probe).toInt())
+            send(store, name, total) { offset -> piece(offset, minOf(chunk.toLong(), total - offset).toInt()) }
+        }
+        try {
+            val theirs = store.sha256(name)
+            if (theirs == null) compare(frames, name, chunk, "on this phone") { offset, length -> store.read(name, offset, length) }
+            else if (!theirs.contentEquals(whole.digest()) || !store.read(name, probe, here.size).contentEquals(here)) {
+                throw PlaceException(PlaceProblem.DAMAGED, "$name is not the same in the store; it stays on the phone")
             }
+        } catch (error: PlaceException) {
+            // Without this the next attempt would find a finished file and fail the same way again.
+            if (error.problem == PlaceProblem.DAMAGED) store.discard(name)
+            throw error
         }
         synchronized(this) {
+            if (framesOf(pack).size != frames.size || file.length() != total) throw IOException("$name has grown while it was sent; it stays on the phone")
             val temporary = File(directory, "packs.uploaded.tmp")
             FileOutputStream(temporary).use {
-                it.write((uploadedPacks + 1).toString().toByteArray())
+                it.write((pack + 1).toString().toByteArray())
                 it.fd.sync()
             }
             check(temporary.renameTo(uploadedFile)) { "cannot record the upload" }
-            uploadedPacks++
-            if (topOf(uploadedPacks - 1) < keepFrom) drop(file)
+            uploadedPacks = pack + 1
+            if (topOf(pack) < keepFrom) drop(file)
         }
-        return true
     }
+
+    /** Nothing is added to this pack any more: it is full, or a later one has been begun. */
+    private fun isFinished(pack: Int): Boolean = entries.lastOrNull()?.let { it.pack > pack || (it.pack == pack && it.offset + it.size >= packBytes) } ?: false
 
     private val uploading = Any()
 
@@ -356,21 +563,52 @@ class CloudArchive(
 
     // ----------------------------------------------------------------- reading
 
+    /** The flow of a frame as it is on this phone, or null when it is not there or went bad. */
+    private fun flowHere(entry: Entry): ByteArray? {
+        val file = flowFile(entry.pack)
+        if (file.length() < flowEnd(entry)) return null
+        return RandomAccessFile(file, "r").use {
+            it.seek(entry.flowOffset)
+            ByteArray(entry.flowSize).also(it::readFully)
+        }.takeIf { sha256(it).contentEquals(entry.flowHash) }
+    }
+
+    /** The copy of it in the place, when there is one. */
+    private fun flowThere(entry: Entry): ByteArray? = try {
+        fetches++
+        fetchedBytes += entry.flowSize
+        store.read(flowName(entry.pack), entry.flowOffset, entry.flowSize).takeIf { sha256(it).contentEquals(entry.flowHash) }
+    } catch (error: PlaceException) {
+        // Everything else is a place that cannot be asked just now, and that is what the owner has to know.
+        if (error.problem == PlaceProblem.INCOMPLETE || error.problem == PlaceProblem.DAMAGED) null else throw error
+    }
+
+    /** A frame as [LeanFrame] made it: the flow, and behind it what is in the pack. */
     private inner class Frame(private val index: Int) : FrameSource {
         val entry = entries[index]
-        override val size = entry.size
+        override val size = entry.flowSize + entry.size
+        private val flow: ByteArray by lazy {
+            if (entry.flowSize == 0) ByteArray(0) else flowHere(entry) ?: flowThere(entry) ?: throw ArchiveFormatException(NO_FLOW)
+        }
         private val pieces = HashMap<Int, ByteArray>()
         private var hashes: ByteArray? = null
 
         val isHere: Boolean get() = packFile(entry.pack).isFile
-        val allPieces: IntRange get() = 0 until leaves(size)
-        fun piecesOf(offset: Int, length: Int): IntRange = if (length == 0) IntRange.EMPTY else offset / LEAF..(offset + length - 1) / LEAF
+        val allPieces: IntRange get() = 0 until leaves(entry.size)
+
+        /** The pieces in the pack that hold this part of the frame. */
+        fun piecesOf(offset: Int, length: Int): IntRange {
+            val from = maxOf(offset - entry.flowSize, 0)
+            val to = offset + length - entry.flowSize
+            return if (length == 0 || to <= 0) IntRange.EMPTY else from / LEAF..(to - 1) / LEAF
+        }
 
         private val saved: FrameMarks?
             get() = layout.get(index, entry.hash)?.takeIf {
                 it.structureEnd in 1..it.shortStart && it.shortStart + entry.newShort * 20L + entry.newLong * 32L <= size
             }
-        val isMarked: Boolean get() = saved != null
+        /** True when it takes no trip to find out. */
+        val isMarked: Boolean get() = entry.flowSize > 0 || saved != null
 
         /** From the phone, or from the start of the frame when the phone does not know. */
         val marks: FrameMarks
@@ -391,11 +629,12 @@ class CloudArchive(
         }
 
         /** What is not here yet of [wanted], and of the hashes it is checked against. */
-        fun gaps(wanted: Iterable<Int>): List<Gap> {
+        fun gaps(wanted: Iterable<Int>): List<Piece> {
+            if (wanted.none()) return emptyList()
             val gaps = wanted.filter { it !in pieces }.mapTo(ArrayList()) { piece ->
-                Gap(this, piece, entry.offset + piece * LEAF.toLong(), minOf(LEAF, size - piece * LEAF))
+                Piece(this, piece, entry.offset + piece * LEAF.toLong(), minOf(LEAF, entry.size - piece * LEAF))
             }
-            if (hashes == null) gaps.add(Gap(this, HASHES, entry.offset + size, leaves(size) * HASH))
+            if (hashes == null) gaps.add(Piece(this, HASHES, entry.offset + entry.size, leaves(entry.size) * HASH))
             return gaps
         }
 
@@ -435,8 +674,9 @@ class CloudArchive(
             val needed = piecesOf(offset, length)
             if (needed.any { it !in pieces }) bring(mapOf(this to needed))
             val out = ByteArray(length)
+            if (offset < entry.flowSize) System.arraycopy(flow, offset, out, 0, minOf(length, entry.flowSize - offset))
             for (piece in needed) {
-                val start = piece * LEAF
+                val start = entry.flowSize + piece * LEAF
                 val a = maxOf(offset, start)
                 val b = minOf(offset + length, start + LEAF)
                 System.arraycopy(pieces[piece]!!, a - start, out, a - offset, b - a)
@@ -446,10 +686,10 @@ class CloudArchive(
     }
 
     /** A piece of a frame, or its list of hashes, and where that is in the pack. */
-    private class Gap(val frame: Frame, val piece: Int, val at: Long, val length: Int)
+    private class Piece(val frame: Frame, val piece: Int, val at: Long, val length: Int)
 
     /** Neighbouring gaps that come in one request. */
-    private class Span(val pack: Int, val start: Long, var end: Long, val gaps: ArrayList<Gap>)
+    private class Span(val pack: Int, val start: Long, var end: Long, val gaps: ArrayList<Piece>)
 
     /** Makes sure that these pieces are here, with as few requests as is sensible and all of them at once. */
     private fun bring(wanted: Map<Frame, Iterable<Int>>) {
@@ -648,7 +888,8 @@ class CloudArchive(
         /** Size of the separately verified pieces of a frame. */
         const val LEAF = 32 shl 10
         private const val HASH = 32
-        private const val RECORD = 7 * 4 + 3 * 8 + HASH
+        private const val OLD_RECORD = 7 * 4 + 3 * 8 + HASH
+        private const val RECORD = OLD_RECORD + 2 * 4 + HASH
         /** A part of the list goes to the store after this many packs, about half a gigabyte. */
         private const val LISTED_PACKS = 8
         private const val CACHED_FRAMES = 16
@@ -660,6 +901,7 @@ class CloudArchive(
         private const val FRAMES_AHEAD = 8
         private const val OWNERS_AT_ONCE = 64
         private const val PARENTS_AT_ONCE = 8
+        private const val NO_FLOW = "the part of the archive that stays on the phone is missing for this block"
         private const val DAMAGED = "the stored data does not match the hash this phone kept"
 
         private fun leaves(size: Int) = (size + LEAF - 1) / LEAF

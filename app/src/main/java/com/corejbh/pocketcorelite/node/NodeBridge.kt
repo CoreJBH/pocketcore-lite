@@ -93,7 +93,7 @@ internal fun CoreState.toScreen(archive: ArchiveProgress) = NodeUiState(
     portNote = portNote,
     serviceError = serviceError,
     pulse = pulse.toScreen(),
-    thermal = ThermalStatus(thermal.enabled, thermal.reading.batteryCelsius, ThermalPhase.valueOf(thermal.state.phase.name)),
+    thermal = ThermalStatus(thermal.enabled, thermal.reading.batteryCelsius, thermal.load),
     archive = archive
 )
 

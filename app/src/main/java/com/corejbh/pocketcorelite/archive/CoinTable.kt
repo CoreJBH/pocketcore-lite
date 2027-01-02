@@ -538,7 +538,25 @@ internal object SipHash {
         var v1 = k1 xor 0x646f72616e646f6dL
         var v2 = k0 xor 0x6c7967656e657261L
         var v3 = k1 xor 0x7465646279746573L
-        fun round() {
+        val full = data.size / 8
+        // All rounds are written out in this loop. A function for one of them would have to keep the
+        // four words in objects, and this is asked several times for every address of the chain.
+        for (step in 0 until 2 * (full + 1) + 4) {
+            val block = step / 2
+            var word = 0L
+            if (block <= full) {
+                if (block == full) {
+                    word = data.size.toLong() shl 56
+                    for (i in 0 until data.size % 8) word = word or ((data[block * 8 + i].toLong() and 0xff) shl (8 * i))
+                } else {
+                    val at = block * 8
+                    word = (data[at].toLong() and 0xff) or ((data[at + 1].toLong() and 0xff) shl 8) or
+                        ((data[at + 2].toLong() and 0xff) shl 16) or ((data[at + 3].toLong() and 0xff) shl 24) or
+                        ((data[at + 4].toLong() and 0xff) shl 32) or ((data[at + 5].toLong() and 0xff) shl 40) or
+                        ((data[at + 6].toLong() and 0xff) shl 48) or ((data[at + 7].toLong() and 0xff) shl 56)
+                }
+                if (step % 2 == 0) v3 = v3 xor word
+            } else if (step == 2 * (full + 1)) v2 = v2 xor 0xff
             v0 += v1
             v1 = java.lang.Long.rotateLeft(v1, 13) xor v0
             v0 = java.lang.Long.rotateLeft(v0, 32)
@@ -549,20 +567,8 @@ internal object SipHash {
             v2 += v1
             v1 = java.lang.Long.rotateLeft(v1, 17) xor v2
             v2 = java.lang.Long.rotateLeft(v2, 32)
+            if (block <= full && step % 2 == 1) v0 = v0 xor word
         }
-        val full = data.size / 8
-        for (block in 0..full) {
-            var word = if (block == full) data.size.toLong() shl 56 else 0L
-            for (i in 0 until (if (block == full) data.size % 8 else 8)) {
-                word = word or ((data[block * 8 + i].toLong() and 0xff) shl (8 * i))
-            }
-            v3 = v3 xor word
-            round()
-            round()
-            v0 = v0 xor word
-        }
-        v2 = v2 xor 0xff
-        repeat(4) { round() }
         return v0 xor v1 xor v2 xor v3
     }
 }

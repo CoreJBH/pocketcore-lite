@@ -12,7 +12,9 @@ internal class ArchiveLink(
     private val client: RpcClient,
     private val dataDirectory: File,
     /** The network is shared with the thermal guard, so the controller decides. */
-    private val network: suspend (Boolean) -> Unit
+    private val network: suspend (Boolean) -> Unit,
+    /** And so is Core's share of the time. */
+    private val share: (Double) -> Unit
 ) : CoreLink {
     private val hashes = object : LinkedHashMap<Long, ByteArray>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, ByteArray>?) = size > REMEMBERED
@@ -51,6 +53,8 @@ internal class ArchiveLink(
     override fun writeCoins(): Boolean = ask { client.writeCoins() }
 
     override fun setNetwork(active: Boolean) = ask { network(active) }
+
+    override fun setShare(share: Double) = this.share.invoke(share)
 
     override fun otherBytes(): Long {
         shortenLog()

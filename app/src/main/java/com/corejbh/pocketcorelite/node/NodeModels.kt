@@ -135,5 +135,5 @@ data class NodeUiState(
     val isSyncing: Boolean
         get() = blockchain?.initialBlockDownload == true || status == NodeStatus.STARTING
     val snapshotActive: Boolean get() = chainStates.any { it.snapshot }
-    val thermalActive: Boolean get() = thermal.enabled && thermal.phase != ThermalPhase.NORMAL
+    val thermalActive: Boolean get() = thermal.enabled && thermal.load < 0.6
 }

@@ -125,8 +125,8 @@ that repeats of output addresses save (measured on the sample).
 ## In the cloud
 
 Packs of 64 MB, written once. `ObjectStore` is the whole interface: how much of an
-upload has arrived, continue it, read a range. A pack is deleted from the phone
-after it was read back unchanged.
+upload has arrived, continue it, read a range, and its SHA-256 where the store knows it.
+A pack is deleted from the phone after the store was seen to hold it unchanged.
 
 The store is not trusted. The phone keeps a hash for every frame, made when it
 encoded blocks it had validated itself. Data is checked in 32 KB pieces, so looking

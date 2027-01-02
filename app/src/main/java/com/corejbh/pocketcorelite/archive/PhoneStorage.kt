@@ -29,8 +29,8 @@ data class PhonePlan(
     val packBytes: Int = 64 shl 20,
     /** Room for remembering which addresses and keys the archive already holds. */
     val knownItemBytes: Long = 768L shl 20,
-    /** Leave out files and text embedded in witness data. */
-    val dropEmbeddedData: Boolean = true,
+    /** Leave out files and text embedded in witness data. Then the blocks do not get their original bytes back. */
+    val dropEmbeddedData: Boolean = false,
     /** Everything on the phone together stays below this. */
     val limitBytes: Long = 10_000_000_000,
     /** When room runs short, blocks are archived earlier, but these newest ones stay as they came. */
@@ -465,7 +465,8 @@ internal class KnownItems(file: File, bytes: Long) : Closeable {
     fun put(item: ByteArray, number: Long) = bucket(item) { map, at, hash ->
         // Worked out here and then written at once, so that the file never shows a step in between.
         val row = ByteArray(SUM)
-        if (isGood(map, at)) for (i in row.indices) row[i] = map.get(at + i)
+        read(map, at, row)
+        if (map.getLong(at) == 0L || sum(row) != map.getInt(at + SUM)) row.fill(0)
         val bucket = ByteBuffer.wrap(row)
         var end = SLOTS - 1
         for (slot in 0 until SLOTS) {
@@ -479,7 +480,8 @@ internal class KnownItems(file: File, bytes: Long) : Closeable {
         bucket.putLong(0, hash)
         bucket.putInt(8, number.toInt())
         bucket.put(12, (number ushr 32).toByte())
-        for (i in row.indices) map.put(at + i, row[i])
+        map.position(at)
+        map.put(row)
         map.putInt(at + SUM, sum(row))
         Unit
     }
@@ -489,8 +491,13 @@ internal class KnownItems(file: File, bytes: Long) : Closeable {
     private fun isGood(map: ByteBuffer, at: Int): Boolean {
         if (map.getLong(at) == 0L) return false
         val row = ByteArray(SUM)
-        for (i in row.indices) row[i] = map.get(at + i)
+        read(map, at, row)
         return sum(row) == map.getInt(at + SUM)
+    }
+
+    private fun read(map: ByteBuffer, at: Int, row: ByteArray) {
+        map.position(at)
+        map.get(row)
     }
 
     private fun number(map: ByteBuffer, at: Int): Long =

@@ -146,7 +146,8 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
             InfoRow("Kept in", current?.label ?: "not chosen yet", mono = false)
             InfoRow("Archive files there", status?.let { "${formatCount(it.packs.toLong())}, ${formatSize(it.bytes)}" } ?: "-")
             InfoRow("Free there", status?.freeBytes?.let(::formatSize) ?: "unknown")
-            InfoRow("Whole history needs", "about 334 GB (estimate)")
+            InfoRow("Whole history needs", "about 345 GB there (estimate)", mono = false)
+            InfoRow("And each year", "about 38 GB more (estimate)", mono = false)
             state.busy?.let {
                 SpacerH(6)
                 Muted("$it...", color = PocketColors.Accent, size = 11)
@@ -251,6 +252,10 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
                 SpacerH(10)
             }
             ActionButton(if (inDrive) "ANOTHER ACCOUNT" else "USE GOOGLE DRIVE", ::pickAccount, modifier = Modifier.fillMaxWidth(), enabled = idle)
+            if (inDrive) {
+                SpacerH(16)
+                DriveReserve(state)
+            }
         }
         SpacerH(12)
         val inFolder = current?.kind == PlaceKind.FOLDER
@@ -340,6 +345,20 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
     }
 }
 
+/** An account that holds photos and mail as well must not run full because of the archive. */
+@Composable
+private fun DriveReserve(state: PlacesState) {
+    SectionLabel("Keep free in Google Drive")
+    SpacerH(10)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (bytes in DRIVE_RESERVES) {
+            Chip("${bytes / 1_000_000_000} GB", state.driveReserve == bytes, { ArchivePlaces.chooseDriveReserve(bytes) }, Modifier.weight(1f))
+        }
+    }
+    SpacerH(8)
+    Muted("When only this much is free, the node stops taking blocks and says so. Nothing is deleted, and it goes on when there is room again.")
+}
+
 /** How much of the chain stays on the phone. The sizes are estimates for today's chain. */
 @Composable
 private fun PhoneCard(state: PlacesState) {
@@ -364,8 +383,8 @@ private fun PhoneCard(state: PlacesState) {
         if (state.limitBytes < PhoneBudget.least) {
             SpacerH(6)
             NoteBanner(
-                "This is enough for most of the way. Near the end Bitcoin Core's list of unspent coins alone is about 12 GB. " +
-                    "The node then stops taking blocks and says so, and continues when the limit is raised. Nothing is lost.",
+                "This is enough for most of the way. Near the end the node stops taking blocks and says so, and continues when the limit is raised. " +
+                    "Nothing is lost.",
                 PocketColors.Accent
             )
         } else if (state.history == PhoneHistory.MONTH && PhoneBudget.most(PhoneHistory.MONTH) > state.limitBytes) {
@@ -375,7 +394,13 @@ private fun PhoneCard(state: PlacesState) {
         }
         SpacerH(8)
         Muted(
-            "Older blocks go to the chosen place. Near the limit, copies of what is already there are deleted first, then blocks go there early. " +
+            "About 30 GB of it is the part of the archive that stays here: when, how much and from where to where. The rest of every older block goes to " +
+                "the chosen place, and neither part can be read without the other. While the place has plenty of room, a copy of this part lies there too. " +
+                "Uninstalling the app or clearing its data deletes what is here."
+        )
+        SpacerH(8)
+        Muted(
+            "Near the limit, copies of what is already there are deleted first, then blocks go there early. " +
                 "The newest two days always stay. If files cannot be moved off the phone, the node stops taking blocks; it deletes nothing to make room."
         )
     }

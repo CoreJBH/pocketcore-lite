@@ -59,7 +59,7 @@ object PlaceCheck {
                     blocks++
                 }
                 return PlaceCheckResult(
-                    blocks, storage.archive.originalBytes, storage.archive.archivedBytes, storage.archive.fetchedBytes,
+                    blocks, storage.archive.originalBytes, storage.archive.storedBytes, storage.archive.fetchedBytes,
                     (written - start) / 1_000_000, (System.nanoTime() - written) / 1_000_000
                 )
             }

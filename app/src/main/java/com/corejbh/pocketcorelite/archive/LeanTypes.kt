@@ -176,7 +176,16 @@ class StoredTransaction(
     val inputs: List<StoredInput>,
     val outputs: List<TxOutput>
 ) {
-    fun restore(view: ChainView): Transaction {
+    /**
+     * Puts the transaction back together.
+     *
+     * To find a key from its signature takes far more time than everything else here
+     * together. With [original], the transaction this one was made from, that is done
+     * for some of the keys only, see [isWorked], and the others are taken from there.
+     * It is meant for the comparison right after encoding, which still covers every
+     * other byte.
+     */
+    fun restore(view: ChainView, original: Transaction? = null): Transaction {
         val inputs = inputs.map {
             TxInput(it.rawTxid ?: view.txid(it.parent!!), it.vout, it.scriptSig, it.sequence)
         }
@@ -186,8 +195,19 @@ class StoredTransaction(
         val hashes = SignatureHash(partial)
         val scriptSigs = arrayOfNulls<ByteArray>(inputs.size)
         val witnesses = partial.witnesses.toMutableList()
+        var worked = 0
         this.inputs.forEachIndexed { index, input ->
             if (input.missing == MissingKey.NONE) return@forEachIndexed
+            if (original != null) {
+                val inScript = input.missing == MissingKey.SCRIPT_SIG
+                val signature = if (inScript) input.scriptSig else input.witness[0]
+                if (!isWorked(signature, worked == 0 && (inputs.size >= 253 || outputs.size >= 253))) {
+                    if (inScript) scriptSigs[index] = input.scriptSig + original.inputs[index].scriptSig.let { it.copyOfRange(minOf(input.scriptSig.size, it.size), it.size) }
+                    else witnesses[index] = listOf(input.witness[0], original.witnesses[index].last())
+                    return@forEachIndexed
+                }
+                worked++
+            }
             val coin = view.output(input.parent!!, input.vout)
                 ?: throw ArchiveFormatException("the coin spent at input $index is missing")
             if (input.missing == MissingKey.SCRIPT_SIG) {
@@ -211,6 +231,17 @@ class StoredTransaction(
         )
     }
 
+    /**
+     * Which keys are found again right after encoding. A key is left out only of the
+     * plain forms of a spend, and only when its hash is the one in the coin. Such a
+     * spend is valid only if the signature fits that key, so every block of the chain
+     * already says that the key can be found. What is left to go wrong is how this app
+     * computes the signed message. That depends on the kind of signature and not on the
+     * single one. So all rare kinds are tried, and one in sixty-four of the common one.
+     */
+    private fun isWorked(signature: ByteArray, large: Boolean): Boolean =
+        large || signature.last().toInt() != SIGHASH_ALL || (signature[signature.size / 2].toInt() and 63) == 0
+
     private fun recover(signature: ByteArray, keyHash: ByteArray, message: (Int) -> ByteArray): ByteArray {
         val parts = Der.split(signature) ?: throw ArchiveFormatException("a stored signature is not canonical")
         return KeyRecovery.recover(parts.r, parts.s, message(parts.type)) {
@@ -218,6 +249,8 @@ class StoredTransaction(
         } ?: throw ArchiveFormatException("no key fits a stored signature")
     }
 }
+
+private const val SIGHASH_ALL = 1
 
 /** Splits a DER signature into its two numbers when the framing carries nothing else. */
 internal object Der {

@@ -306,6 +306,8 @@ class BitcoindNode(private val context: Context) {
      */
     fun terminateGracefully(pids: List<Int>, seconds: Long): Boolean {
         if (pids.isEmpty()) return true
+        // One that is halted would not hear it.
+        pids.forEach(::resume)
         var signalled = false
         for (pid in pids) {
             if (!isAlivePid(pid)) continue
@@ -316,6 +318,14 @@ class BitcoindNode(private val context: Context) {
         }
         if (!signalled) return pids.none { isAlivePid(it) }
         return awaitPidExit(pids, seconds)
+    }
+
+    /** Halts a daemon of this app until [resume], see [CorePace]. */
+    fun halt(pid: Int): Boolean = isAlivePid(pid) && runCatching { android.system.Os.kill(pid, android.system.OsConstants.SIGSTOP) }.isSuccess
+
+    /** Lets a halted daemon go on. One that runs does not notice. */
+    fun resume(pid: Int) {
+        if (isAlivePid(pid)) runCatching { android.system.Os.kill(pid, android.system.OsConstants.SIGCONT) }
     }
 
     /**

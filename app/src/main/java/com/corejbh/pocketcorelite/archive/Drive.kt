@@ -356,6 +356,14 @@ class DriveStore(
     override fun read(name: String, offset: Long, length: Int): ByteArray =
         if (length == 0) ByteArray(0) else download(idOf(name), name, offset, length)
 
+    /** Drive works it out on its side, for every file it keeps. Right after an upload it can be missing for a moment. */
+    override fun sha256(name: String): ByteArray? {
+        val reply = call("GET", "$api/drive/v3/files/${encode(idOf(name))}?fields=sha256Checksum")
+        if (reply.code != 200) throw refused(reply, name)
+        val text = Json.fields(reply.body)["sha256Checksum"] as? String ?: return null
+        return if (text.matches(Regex("[0-9a-fA-F]{64}"))) ByteArray(32) { text.substring(2 * it, 2 * it + 2).toInt(16).toByte() } else null
+    }
+
     override fun readAll(parts: List<ObjectStore.Part>): List<ByteArray> {
         if (parts.size < 2) return parts.map { read(it.name, it.offset, it.length) }
         val ids = parts.map { idOf(it.name) }

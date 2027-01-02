@@ -34,6 +34,13 @@ interface ObjectStore {
      */
     fun readAll(parts: List<Part>): List<ByteArray> = parts.map { read(it.name, it.offset, it.length) }
 
+    /**
+     * The SHA-256 of a finished object as the store worked it out from what it holds,
+     * or null where it does not do that. With it, a file need not come all the way back
+     * to be compared. A store that passes calls on has to pass this one on as well.
+     */
+    fun sha256(name: String): ByteArray? = null
+
     /** Throws away an upload that went wrong, so that it starts again. Used only while the phone has the data. */
     fun discard(name: String) {}
 }

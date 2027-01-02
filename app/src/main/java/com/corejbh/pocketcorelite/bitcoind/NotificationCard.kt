@@ -44,6 +44,7 @@ data class NotificationCard(
             if (!archive.running || state.status != NodeStatus.RUNNING) return card
             val waits = when {
                 now.problem != null -> " - the archive's place cannot be reached"
+                now.hold == Hold.GAPS -> " - blocks are missing, see NODE"
                 now.hold == Hold.LIMIT -> " - the phone's limit is reached"
                 now.hold == Hold.BEHIND -> " - new blocks wait until the archive has caught up"
                 else -> ""
@@ -105,10 +106,7 @@ data class NotificationCard(
             }
             val peers = state.network?.connections ?: 0
             val caughtUp = !chain.initialBlockDownload && chain.verificationProgress >= 0.999
-            // A node whose network the thermal guard paused or is duty cycling
-            // says so on the card: a card stuck at the same height with no reason
-            // reads like a broken app, and this one line is the difference
-            // (versionCode 26).
+            // A height that rises slowly with no reason reads like a broken app.
             val thermal = ThermalGuard.cardSuffix(state.thermal)
             return when {
                 caughtUp -> NotificationCard(

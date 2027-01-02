@@ -37,6 +37,8 @@ interface CoreLink {
     fun writeCoins(): Boolean
     /** Stops or resumes talking to peers, and with it the arrival of new blocks. */
     fun setNetwork(active: Boolean)
+    /** Lets Core work for this part of the time only, from 0 to 1. */
+    fun setShare(share: Double)
     /** Bytes of everything Core keeps, apart from its block files. */
     fun otherBytes(): Long
 }
@@ -59,11 +61,16 @@ data class ArchiverPlan(
     val mostRawBytes: Long = 4_000_000_000,
     val frameBytes: Int = 6_000_000,
     val knownItemBytes: Long = 768L shl 20,
-    val dropEmbeddedData: Boolean = true,
+    /** Leave out files and text embedded in witness data. Such blocks cannot be given to other nodes. */
+    val dropEmbeddedData: Boolean = false,
     /** Frames that are checked at the same time. */
     val workers: Int = 2,
-    /** Core deletes and writes its coins after this many archived bytes. */
-    val pruneStepBytes: Long = 768L shl 20,
+    /**
+     * Core deletes and writes its coins after this many archived bytes. What it deletes reaches
+     * to where its coins were the time before, so about two such steps of blocks are always
+     * here, in Bitcoin's own format, which is two and a half times as large.
+     */
+    val pruneStepBytes: Long = 384L shl 20,
     val pruneAfter: Long = 100_000
 )
 
@@ -75,7 +82,9 @@ enum class Hold {
     /** The place cannot take packs now. */
     PLACE,
     /** Everything that can leave the phone has left it, and the limit is still reached. */
-    LIMIT
+    LIMIT,
+    /** Blocks are missing in the place, and the owner has not said yet what to do about it. */
+    GAPS
 }
 
 data class ArchiverState(
@@ -89,8 +98,14 @@ data class ArchiverState(
     val archivedBytes: Long = 0,
     val waitingBytes: Long = 0,
     val phoneBytes: Long = 0,
+    /** The part of the archive that stays on the phone. */
+    val flowBytes: Long = 0,
+    /** Of so many blocks that part is not here, so that they cannot be read. */
+    val withoutFlow: Long = 0,
     val coreBytes: Long = 0,
     val limitBytes: Long = 0,
+    /** Blocks that left the phone and are not in the place. */
+    val gaps: CloudArchive.Gaps? = null,
     val hold: Hold = Hold.NONE,
     val problem: PlaceProblem? = null,
     val message: String? = null
@@ -118,7 +133,15 @@ class ChainArchiver(
     val archive: CloudArchive,
     private val blocks: CoreBlockFiles,
     private val core: CoreLink,
-    plan: ArchiverPlan = ArchiverPlan()
+    plan: ArchiverPlan = ArchiverPlan(),
+    /** Names and sizes of the files in the place. Asked once, before the first pack is sent. */
+    private val inPlace: (() -> Map<String, Long>)? = null,
+    /** The owner knows that blocks are missing and wants to go on without them. */
+    private val goesOnWithGaps: () -> Boolean = { false },
+    /** The share of its full speed that the archiver may work at now, from 0 to 1. Asked before every frame. */
+    private val pace: () -> Double = { 1.0 },
+    /** The place has so much room that a copy of what stays on the phone may lie there as well. */
+    private val copiesFlow: () -> Boolean = { true }
 ) : Closeable {
     @Volatile
     var plan = plan
@@ -140,7 +163,15 @@ class ChainArchiver(
 
     @Volatile
     private var sendProblem: IOException? = null
+    @Volatile
+    private var gaps: CloudArchive.Gaps? = null
+    private var looked = false
+    private var lookedAt = 0L
+    private var askForFlowAt = System.nanoTime()
+    private val waitsForOwner: Boolean get() = gaps != null && !goesOnWithGaps()
     private var networkHeld = false
+    /** How large the blocks are that were archived last. */
+    private var blockBytes = 0.0
     /** What Core was last asked to delete. */
     private var askedToDelete = 0L
 
@@ -200,6 +231,13 @@ class ChainArchiver(
             mark(0)
             askedToDelete = 0
         }
+        // To add to an archive that has to be made again would be work for nothing. Core keeps what it has.
+        if (waitsForOwner) {
+            core.setNetwork(false)
+            networkHeld = true
+            use().let { (theirs, ours) -> publish(tip, theirs, ours, Hold.GAPS) }
+            return false
+        }
         val catchingUp = core.isCatchingUp()
         val use = use()
         val tight = use.first + use.second + plan.spareBytes > plan.limitBytes || directory.usableSpace < plan.spareBytes
@@ -212,7 +250,9 @@ class ChainArchiver(
         val waiting = archive.waitingBytes
         var moved = 0
         if (waiting < plan.mostWaitingBytes) {
+            val before = archive.originalBytes
             moved = archiveUpTo(tip - keep, keepGoing)
+            if (moved > 0) blockBytes = (archive.originalBytes - before).toDouble() / moved
             lookAgain(moved, tip - keep)
         }
         // Core writes its coins once an hour at most. Android can end it at any moment, and it would
@@ -222,7 +262,7 @@ class ChainArchiver(
             coinsWrittenAt = System.nanoTime()
         }
         prune(tip, keep, tight)
-        regulate(tip, tight, moved > 0)
+        regulate(tip, tip - keep, tight, moved > 0)
         return moved > 0
     }
 
@@ -257,7 +297,11 @@ class ChainArchiver(
             val started = System.nanoTime()
             var planned = next
             while (true) {
-                while (loading.size <= plan.workers && keepGoing() && System.nanoTime() - started < ROUND_NANOS) {
+                val before = System.nanoTime()
+                val share = pace()
+                // Half of the speed is about what one core does alone, and one core costs less heat than several.
+                val side = if (share > 0.5) plan.workers else 0
+                while (loading.size <= side && share > 0 && keepGoing() && System.nanoTime() - started < ROUND_NANOS) {
                     val heights = nextFrame(planned, oldest) ?: break
                     planned = heights.last + 1
                     loading.add(pool.submit(Callable { load(heights) }))
@@ -267,7 +311,8 @@ class ChainArchiver(
                 val encoded = encode(loaded)
                 ahead.add(Pair(encoded, pool.submit { verify(encoded) }))
                 next = loaded.heights.last + 1
-                while (ahead.size > plan.workers) moved += commit()
+                while (ahead.size > side) moved += commit()
+                rest(System.nanoTime() - before, if (side > 0) share else share * 2, keepGoing)
             }
             while (ahead.isNotEmpty()) moved += commit()
         } finally {
@@ -279,6 +324,13 @@ class ChainArchiver(
         }
         if (moved > 0) parents.tidy()
         return moved
+    }
+
+    /** After [busy] nanoseconds of work, as much rest as makes the work [share] of the whole. */
+    private fun rest(busy: Long, share: Double, keepGoing: () -> Boolean) {
+        if (share >= 1) return
+        val end = System.nanoTime() + minOf(MOST_REST_NANOS, (busy * (1 / share - 1)).toLong())
+        while (System.nanoTime() < end && keepGoing()) Thread.sleep(minOf(200L, (end - System.nanoTime()) / 1_000_000 + 1).coerceAtLeast(1))
     }
 
     private fun <T> get(future: Future<T>): T = try {
@@ -331,11 +383,12 @@ class ChainArchiver(
         return Encoded(loaded, frame, lean, view)
     }
 
-    /** Rebuilds the blocks from the frame, keys included, and compares them with what Core gave. */
+    /** Rebuilds the blocks from the frame and compares them with what Core gave. Of the left-out keys some are found again, see [com.corejbh.pocketcorelite.archive.StoredTransaction.restore]. */
     private fun verify(encoded: Encoded) {
         LeanFrame.decode(encoded.frame, encoded.view::item).forEachIndexed { index, stored ->
-            val rebuilt = Block(stored.header, stored.transactions.map { it.restore(encoded.view) })
             val lean = encoded.lean[index]
+            check(stored.transactions.size == lean.block.transactions.size) { "block ${stored.height} did not survive encoding; it stays as it is" }
+            val rebuilt = Block(stored.header, stored.transactions.mapIndexed { i, tx -> tx.restore(encoded.view, lean.block.transactions[i]) })
             check(rebuilt.serialize().contentEquals(lean.block.serialize()) && stored.cuts == lean.cuts) {
                 "block ${stored.height} did not survive encoding; it stays as it is"
             }
@@ -453,9 +506,11 @@ class ChainArchiver(
         // Core deletes nothing before this height (nPruneAfterHeight). Until then all blocks together are 120 MB.
         if (tip <= plan.pruneAfter) return
         // While no blocks arrive nothing is archived, so that step is never reached. Then every pack that has arrived counts.
-        val due = sincePruned >= (if (tight) plan.pruneStepBytes / 4 else plan.pruneStepBytes) ||
+        val due = sincePruned >= (if (tight || blocks.bytesOnDisk() > plan.mostRawBytes * 3 / 4) plan.pruneStepBytes / 4 else plan.pruneStepBytes) ||
             (networkHeld && minOf(stored - 1, tip - keep) > askedToDelete)
         if (stored <= 0 || !due) return
+        // The archiver waits for what follows, so a slow Core would only make it slower as well.
+        core.setShare(1.0)
         // Core deletes files before it writes the coins that were changed since. If it is killed in
         // between, it needs the blocks above the coins it has. So nothing above them is given up.
         val done = coinsWritten > 0 && delete(minOf(stored - 1, coinsWritten, tip - keep))
@@ -504,13 +559,27 @@ class ChainArchiver(
     )
 
     /**
-     * Stops the arrival of blocks when they come faster than they can leave, and resumes it.
+     * Archiving a block is more work than validating it, so Core would always run ahead until
+     * it has to be stopped. It gets less time the further ahead it is, and finds the speed at
+     * which both go on together. To stop it would drop its peers every time.
+     *
+     * What counts is what waits for the archiver or for the place. Blocks that only Core still
+     * needs are on the disk as well, and being slow would not make them fewer.
+     */
+    private fun shareForCore(oldest: Long): Double {
+        val ahead = (oldest + 1 - archive.nextHeight) * blockBytes / (plan.mostRawBytes * AHEAD)
+        val waiting = archive.waitingBytes.toDouble() / plan.mostWaitingBytes
+        return 1 - (1 - LEAST_CORE_SHARE) * ((maxOf(ahead, waiting) - SLOW_FROM) / (1 - SLOW_FROM)).coerceIn(0.0, 1.0)
+    }
+
+    /**
+     * Stops the arrival of blocks when they come faster than they can leave even so, and resumes it.
      *
      * While it is stopped nothing new happens by itself. So it may only stay stopped as long
      * as something can still leave the phone. When nothing can, waiting does not help: the
      * blocks go on, or the limit is really reached and the owner is told.
      */
-    private fun regulate(tip: Long, tight: Boolean, archiving: Boolean) {
+    private fun regulate(tip: Long, oldest: Long, tight: Boolean, archiving: Boolean) {
         val (theirs, ours) = use()
         val raw = blocks.bytesOnDisk()
         val problem = sendProblem
@@ -532,6 +601,7 @@ class ChainArchiver(
         wantsAll = tight && !leaving
         core.setNetwork(hold == Hold.NONE)
         networkHeld = hold != Hold.NONE
+        core.setShare(if (leaving && !networkHeld) shareForCore(oldest) else 1.0)
         publish(tip, theirs, ours, hold)
     }
 
@@ -540,7 +610,7 @@ class ChainArchiver(
         state = ArchiverState(
             tip = tip, archived = archive.nextHeight, stored = archive.storedHeight, storedBytes = archive.storedBytes,
             originalBytes = archive.originalBytes, archivedBytes = archive.archivedBytes, waitingBytes = archive.waitingBytes,
-            phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes, hold = hold,
+            phoneBytes = theirs + ours, flowBytes = archive.flowBytes, withoutFlow = archive.blocksWithoutFlow, coreBytes = theirs, limitBytes = plan.limitBytes, gaps = gaps, hold = hold,
             problem = problem?.let { (it as? PlaceException)?.problem ?: PlaceProblem.OFFLINE },
             message = problem?.message
         )
@@ -550,7 +620,22 @@ class ChainArchiver(
 
     /** Brings full packs to the place. Returns false when the place did not take them; the packs wait here then. */
     fun send(all: Boolean = false): Boolean = try {
-        archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
+        // Once, and again while something is missing, because a folder can come back out of the trash.
+        if (inPlace != null && (!looked || (waitsForOwner && System.nanoTime() - lookedAt > LOOK_NANOS))) {
+            gaps = if (archive.uploadedPackCount == 0) null else archive.gaps(inPlace.invoke())
+            looked = true
+            lookedAt = System.nanoTime()
+        }
+        if (!waitsForOwner) {
+            archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
+            sendProblem = null
+            // Behind the packs and never instead of them: blocks wait for packs, and for nothing else.
+            if (archive.flowCopies < archive.uploadedPackCount && copiesFlow()) archive.copyFlow(COPIES_AT_ONCE)
+            // After this phone took the archive of another one over.
+            if (archive.blocksWithoutFlow > 0 && System.nanoTime() > askForFlowAt) {
+                askForFlowAt = System.nanoTime() + (if (archive.bringFlow { archive.fullPackWaits.not() }) 0 else ASK_AGAIN_NANOS)
+            }
+        }
         sendProblem = null
         publish()
         true
@@ -563,13 +648,23 @@ class ChainArchiver(
     override fun close() {
         pool.shutdown()
         pool.awaitTermination(1, java.util.concurrent.TimeUnit.MINUTES)
+        core.setShare(1.0)
         parents.close()
         known.close()
     }
 
     private companion object {
-        /** After this long a round ends, so that the limit is looked at in between. */
+        const val MOST_REST_NANOS = 60_000_000_000L
+        const val LOOK_NANOS = 60_000_000_000L
+        const val ASK_AGAIN_NANOS = 30 * 60_000_000_000L
+        /** So few copies that the next pack does not wait long. */
+        const val COPIES_AT_ONCE = 8
         const val COINS_NANOS = 10 * 60_000_000_000L
+        /** This part of [ArchiverPlan.mostRawBytes] may wait for the archiver. The rest is for what Core keeps for itself. */
+        const val AHEAD = 0.3
+        const val SLOW_FROM = 1 / 3.0
+        const val LEAST_CORE_SHARE = 0.05
+        /** After this long a round ends, so that the limit is looked at in between. */
         const val ROUND_NANOS = 20_000_000_000L
         /** A request to a drive costs about a second, whatever its size. */
         const val CHUNK = 16 shl 20

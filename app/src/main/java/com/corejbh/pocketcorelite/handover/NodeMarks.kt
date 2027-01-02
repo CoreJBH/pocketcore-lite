@@ -30,6 +30,12 @@ class NodeMarks(directory: File) {
     /** This phone has still to say in the place that it adds to the archive from now on. */
     var addNext: Boolean by Mark("add-next", "false", String::toBoolean)
 
+    /** Blocks are missing in the archive's place. The owner knows and goes on without them. */
+    var goesOnWithGaps: Boolean by Mark("goes-on-with-gaps", "false", String::toBoolean)
+
+    /** The folder of the new archive, while the old one is being cleared from this phone. */
+    var startingOver: String? by Mark("starting-over", "") { it.ifEmpty { null } }
+
     private inner class Mark<T>(private val name: String, private val empty: String, private val read: (String) -> T) {
         operator fun getValue(owner: Any?, property: Any?): T = synchronized(saved) { read(saved.getProperty(name, empty)) }
         operator fun setValue(owner: Any?, property: Any?, value: T) = synchronized(saved) {

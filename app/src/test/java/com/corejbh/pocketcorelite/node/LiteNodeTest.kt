@@ -15,7 +15,7 @@ import com.corejbh.pocketcorelite.bitcoind.NodeUiState as CoreState
 import com.corejbh.pocketcorelite.bitcoind.PulseDirection as CoreDirection
 import com.corejbh.pocketcorelite.bitcoind.PulseEvent as CoreEvent
 import com.corejbh.pocketcorelite.bitcoind.PulseKind as CoreKind
-import com.corejbh.pocketcorelite.bitcoind.ThermalPhase as CorePhase
+import com.corejbh.pocketcorelite.bitcoind.ThermalGuard as CoreGuard
 
 /** The screens read copies of the node's values. A name that exists on one side only would crash them. */
 class LiteNodeTest {
@@ -24,7 +24,9 @@ class LiteNodeTest {
         CoreStatus.entries.forEach { assertEquals(it.name, CoreState(status = it).toScreen(ArchiveProgress()).status.name) }
         assertEquals(CoreStatus.entries.size, NodeStatus.entries.size)
         assertEquals(CoreNetwork.entries.map { it.name }, BitcoinNetwork.entries.map { it.name })
-        assertEquals(CorePhase.entries.map { it.name }, ThermalPhase.entries.map { it.name })
+        assertEquals(CoreGuard.FULL_CELSIUS, ThermalGuard.FULL_CELSIUS, 0.0)
+        assertEquals(CoreGuard.LEAST_CELSIUS, ThermalGuard.LEAST_CELSIUS, 0.0)
+        assertEquals(CoreGuard.percent(CoreGuard.LEAST), ThermalGuard.LEAST_PERCENT)
         assertEquals(CoreKind.entries.map { it.name }, PulseKind.entries.map { it.name })
         assertEquals(CoreDirection.entries.map { it.name }, PulseDirection.entries.map { it.name })
         com.corejbh.pocketcorelite.bitcoind.SyncProfile.entries.forEach {

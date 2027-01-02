@@ -34,6 +34,8 @@ enum class SyncProfile(
     val maxConnections: Int,
     val maxMempoolMb: Int,
     val blocksOnly: Boolean,
+    /** Frames that the archiver works on at the same time. */
+    val archiveWorkers: Int,
     /** One sentence for the settings card. */
     val summary: String
 ) {
@@ -44,6 +46,7 @@ enum class SyncProfile(
         maxConnections = 4,
         maxMempoolMb = 20,
         blocksOnly = true,
+        archiveWorkers = 1,
         summary = "One verification thread, a 64 MB cache, 4 peers and block-only " +
             "traffic. Slowest to sync and the coolest to hold; best on battery."
     ),
@@ -54,6 +57,7 @@ enum class SyncProfile(
         maxConnections = 8,
         maxMempoolMb = 50,
         blocksOnly = false,
+        archiveWorkers = 2,
         summary = "Four verification threads, a 128 MB cache and 8 peers - the " +
             "values PocketCore uses. A phone you " +
             "keep using while it syncs."
@@ -65,6 +69,7 @@ enum class SyncProfile(
         maxConnections = 12,
         maxMempoolMb = 100,
         blocksOnly = false,
+        archiveWorkers = 3,
         summary = "Eight verification threads, a 256 MB cache and 12 peers. Fastest " +
             "sync and the most heat; best while charging or on a phone kept for the node."
     );

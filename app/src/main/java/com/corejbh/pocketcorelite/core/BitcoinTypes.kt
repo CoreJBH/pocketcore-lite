@@ -12,8 +12,12 @@ import java.security.MessageDigest
  */
 
 object Hashes {
-    fun sha256(bytes: ByteArray): ByteArray =
-        MessageDigest.getInstance("SHA-256").digest(bytes)
+    /** Looking one up takes longer than hashing a short text with it. */
+    private val sha256 = object : ThreadLocal<MessageDigest>() {
+        override fun initialValue(): MessageDigest = MessageDigest.getInstance("SHA-256")
+    }
+
+    fun sha256(bytes: ByteArray): ByteArray = sha256.get()!!.digest(bytes)
 
     fun doubleSha256(bytes: ByteArray): ByteArray =
         sha256(sha256(bytes))
@@ -124,12 +128,18 @@ class MutableByteSink(initialCapacity: Int = 256) {
 
     fun writeIntLe(value: Int) {
         ensure(4)
-        for (i in 0 until 4) buffer[size++] = ((value ushr (8 * i)) and 0xff).toByte()
+        val to = buffer
+        val at = size
+        to[at] = value.toByte()
+        to[at + 1] = (value ushr 8).toByte()
+        to[at + 2] = (value ushr 16).toByte()
+        to[at + 3] = (value ushr 24).toByte()
+        size = at + 4
     }
 
     fun writeLongLe(value: Long) {
-        ensure(8)
-        for (i in 0 until 8) buffer[size++] = ((value ushr (8 * i)) and 0xff).toByte()
+        writeIntLe(value.toInt())
+        writeIntLe((value ushr 32).toInt())
     }
 
     fun writeCompactSize(value: Long) = CompactSize.write(this, value)
@@ -217,8 +227,10 @@ data class Transaction(
     /** Whether the wire form carried the marker/flag pair, even with empty stacks. */
     val witnessSerialization: Boolean
 ) {
-    fun serialize(includeWitness: Boolean = witnessSerialization): ByteArray {
-        val out = MutableByteSink(256)
+    fun serialize(includeWitness: Boolean = witnessSerialization): ByteArray =
+        MutableByteSink(64 + inputs.sumOf { it.scriptSig.size + 45 } + outputs.size * 36).also { write(it, includeWitness) }.toByteArray()
+
+    fun write(out: MutableByteSink, includeWitness: Boolean = witnessSerialization) {
         out.writeIntLe(version)
         if (includeWitness) {
             out.writeByte(0)
@@ -249,7 +261,6 @@ data class Transaction(
             }
         }
         out.writeIntLe(lockTime)
-        return out.toByteArray()
     }
 
     fun txid(): ByteArray = Hashes.doubleSha256(serialize(includeWitness = false))
@@ -333,10 +344,10 @@ data class BlockHeader(
 
 data class Block(val header: BlockHeader, val transactions: List<Transaction>) {
     fun serialize(): ByteArray {
-        val out = MutableByteSink(1024)
+        val out = MutableByteSink(1 shl 16)
         out.write(header.serialize())
         out.writeCompactSize(transactions.size.toLong())
-        for (transaction in transactions) out.write(transaction.serialize())
+        for (transaction in transactions) transaction.write(out)
         return out.toByteArray()
     }
 

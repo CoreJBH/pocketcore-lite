@@ -269,11 +269,9 @@ fun SettingsScreen(
             SpacerH(6)
             ToggleRow(
                 title = "Automatic thermal guard",
-                description = "Watch the battery temperature and Android's thermal status while the node " +
-                    "runs. From ${ThermalGuard.WARM_CELSIUS.toInt()} \u00b0C it syncs in bursts, and from " +
-                    "${ThermalGuard.HOT_CELSIUS.toInt()} \u00b0C it pauses the network until the phone " +
-                    "cools to ${ThermalGuard.COOL_CELSIUS.toInt()} \u00b0C. The node keeps running and " +
-                    "verifying what it already has.",
+                description = "The warmer the battery, the less the node and the archive do: everything up to " +
+                    "${ThermalGuard.FULL_CELSIUS.toInt()} \u00b0C, then steadily less, and ${ThermalGuard.LEAST_PERCENT}% from " +
+                    "${ThermalGuard.LEAST_CELSIUS.toInt()} \u00b0C on. They never stop for it, and the peers stay connected.",
                 checked = config.thermalGuard,
                 onCheckedChange = { value -> onChange { it.copy(thermalGuard = value) } }
             )
@@ -282,8 +280,7 @@ fun SettingsScreen(
             InfoRow("Guard", ThermalGuard.phaseLabel(state.thermal), mono = false)
             SpacerH(6)
             Muted(
-                "The guard only undoes its own pause. A node you stopped, or a network you switched " +
-                    "off yourself, is never turned back on by it.",
+                "Switched off, the node works at full speed however warm the phone is. Android may then slow the whole phone down.",
                 color = PocketColors.Faint
             )
         }
