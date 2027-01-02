@@ -1,0 +1,396 @@
+
+seed True Performing Streamed Install
+Success
+['PocketCore Archive', 'Mainnet full node', 'STOPPED', 'BLOCK HEIGHT', 'IDLE', '—', 'No chain data yet', '0.00%', 'waiting', '25.0 °C', 'ELECTRUM :50001', 'ESPLORA :3000', 'GUARD', 'Working at 100%', 'ENABLED', 'START', 'STOP', 'LIVE NODE PULSE', 'P2P THROUGHPUT', 'IN', '0.0 KB/s', '  ·  ', 'OUT', '0.0 KB/s', 'TX RATE', '0.0 TX/s', 'Start the node to see live traffic.', 'PEERS (0)', 'OFFLINE FLAGS', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+['BACK', 'Archive location', 'Where PocketCore Archive keeps the full history', 'ARCHIVE', 'NOT CHOSEN', 'Kept in', 'not chosen yet', 'Archive files there', '0, 0 B', 'Free there', 'unknown', 'Whole history needs', 'about 334 GB (estimate)', 'Choose a place first. START on the NODE tab then begins at the first block.', 'LOOK AGAIN', 'TEST', 'TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.', 'CHOOSE A PLACE', 'Google Drive', "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.", 'USE GOOGLE DRIVE', 'Folder or USB disk', 'A folder on this phone, a card, or a disk at the USB port. Android asks which one.', 'PICK A FOLDER']
+   OK   START without a place asks for one
+['BACK', 'Archive location', 'Where PocketCore Archive keeps the full history', 'The archive is kept here from now on: Phone storage / Bitcoin', 'ARCHIVE', 'READY', 'Kept in', 'Phone storage / Bitcoin', 'Archive files there', '0, 0 B', 'Free there', '8.9 GB', 'Whole history needs', 'about 334 GB (estimate)', 'The node brings every block here that it has validated, and reads it back before it deletes it on the phone.', 'LOOK AGAIN', 'TEST', 'TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.', 'FROM ANOTHER PHONE', 'A phone that has piled up the chain leaves the state of its node here once. This phone can go on from it instead of beginning at the first block. Bitcoin Core checks it here first, against a hash that is part of Bitcoin Core itself.', 'LOOK FOR ARCHIVES', 'CHOOSE A PLACE', 'Google Drive', "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB."]
+{'current.address': 'content\\://com.android.externalstorage.documents/tree/primary%3ABitcoin', 'current.label': 'Phone storage / Bitcoin', 'folder': 'pocketcore-archive-9f72be8f', 'current.kind': 'FOLDER'}
+#Sat Jan 02 10:23:30 UTC 2027
+current.address=content\://com.android.externalstorage.documents/tree/primary%3ABitcoin
+current.label=Phone storage / Bitcoin
+folder=pocketcore-archive-ee4c3bdb
+current.kind=FOLDER
+/data/data/com.corejbh.pocketcorelite.test/files/node:
+total 56
+drwx------ 4 u0_a141 u0_a141 4096 2027-01-02 10:23 .
+drwxrwx--x 3 u0_a141 u0_a141 4096 2027-01-02 10:22 ..
+drwx------ 2 u0_a141 u0_a141 4096 2027-01-02 08:16 archive
+-rw------- 1 u0_a141 u0_a141   75 2027-01-02 10:22 binary-version.txt
+drwx------ 2 u0_a141 u0_a141 4096 2027-01-02 07:50 parents
+-rw------- 1 u0_a141 u0_a141  211 2027-01-02 10:23 place.properties
+-rw------- 1 u0_a141 u0_a141  193 2027-01-02 10:22 settings.json
+
+/data/data/com.corejbh.pocketcorelite.test/files/node/archive:
+total 790908
+drwx------ 2 u0_a141 u0_a141      4096 2027-01-02 08:16 .
+drwx------ 4 u0_a141 u0_a141      4096 2027-01-02 10:23 ..
+-rw------- 1 u0_a141 u0_a141   4337137 2027-01-02 08:17 blocks-000010.pack
+-rw------- 1 u0_a141 u0_a141    162120 2027-01-02 08:17 frames.catalog
+-rw------- 1 u0_a141 u0_a141     23160 2027-01-02 08:17 frames.layout
+-rw------- 1 u0_a141 u0_a141 805310464 2027-01-02 08:17 items.known
+-rw------- 1 u0_a141 u0_a141         1 2027-01-02 08:13 packs.listed
+-rw------- 1 u0_a141 u0_a141         2 2027-01-02 08:16 packs.uploaded
+
+/sdcard/Bitcoin/pocketcore-archive-ee4c3bdb:
+total 58676
+-rw-rw---- 1 u0_a126 media_rw 8404908 2027-01-02 07:58 blocks-000000.pack
+-rw-rw---- 1 u0_a126 media_rw 8389923 2027-01-02 08:03 blocks-000001.pack
+-rw-rw---- 1 u0_a126 media_rw 8394951 2027-01-02 08:05 blocks-000002.pack
+-rw-rw---- 1 u0_a126 media_rw  187692 2027-01-02 08:05 blocks-000003.pack
+-rw-rw---- 1 u0_a126 media_rw 8418904 2027-01-02 08:08 blocks-000004.pack
+-rw-rw---- 1 u0_a126 media_rw 8524336 2027-01-02 08:11 blocks-000005.pack
+-rw-rw---- 1 u0_a126 media_rw  230653 2027-01-02 08:11 blocks-000006.pack
+-rw-rw---- 1 u0_a126 media_rw 8510226 2027-01-02 08:13 blocks-000007.pack
+-rw-rw---- 1 u0_a126 media_rw 8453015 2027-01-02 08:16 blocks-000008.pack
+-rw-rw---- 1 u0_a126 media_rw  342450 2027-01-02 08:16 blocks-000009.pack
+-rw-rw---- 1 u0_a126 media_rw  155456 2027-01-02 08:13 list-000000.part
+-rw-rw---- 1 u0_a126 media_rw      72 2027-01-02 07:58 writer-000001-8bc40bdfe4003784.claim
+seeded pocketcore-archive-ee4c3bdb 12 files pocketcore-archive-ee4c3bdb
+== gone-before-start
+    PocketCore Archive
+    Mainnet full node
+    STOPPED
+    BLOCK HEIGHT
+    IDLE
+    —
+    No chain data yet
+    0.00%
+    waiting
+    25.0 °C
+    ELECTRUM :50001
+    ESPLORA :3000
+    GUARD
+    Working at 100%
+    ENABLED
+    START
+    STOP
+    The archive is not in its place any more: none of its files is there. If its folder is in the trash, take it out, and the archive goes on by itself. Otherwise start over, with a new archive in a new folder.
+    START OVER
+    LIVE NODE PULSE
+    P2P THROUGHPUT
+    IN
+    0.0 KB/s
+      ·  
+    OUT
+    0.0 KB/s
+    TX RATE
+    0.0 TX/s
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+   OK   it is said before START
+   OK   START OVER is offered on the NODE tab
+== gone-running
+    PocketCore Archive
+    Mainnet full node
+    SYNCING
+    BLOCK HEIGHT
+    IBD
+    0
+    of 0 headers · 0 peers
+    0.00%
+    verifying blocks
+    293 B
+    25.0 °C
+    ELECTRUM :50001
+    ESPLORA :3000
+    GUARD
+    Working at 100%
+    ENABLED
+    START
+    STOP
+    The archive is not in its place any more: none of its files is there. If its folder is in the trash, take it out, and the archive goes on by itself. Otherwise start over, with a new archive in a new folder.
+    START OVER
+    GO ON WITHOUT
+    LIVE NODE PULSE
+    P2P THROUGHPUT
+    IN
+    0.0 KB/s
+      ·  
+    OUT
+    0.0 KB/s
+    TX RATE
+    0.0 TX/s
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+   OK   the running node asks
+   OK   nothing is archived meanwhile
+   OK   no new blocks meanwhile
+back
+   OK   a folder that is back is noticed
+[   289s] after 36 s
+   OK   GO ON WITHOUT brings new blocks again
+#Sat Jan 02 10:27:05 UTC 2027
+== short
+    PocketCore Archive
+    Mainnet full node
+    STOPPED
+    BLOCK HEIGHT
+    IDLE
+    —
+    No chain data yet
+    0.00%
+    waiting
+    25.0 °C
+    ELECTRUM :50001
+    ESPLORA :3000
+    GUARD
+    Working at 100%
+    ENABLED
+    START
+    STOP
+    2,240 blocks are missing from the archive, the first at block 80,960. Versions 0.3.0 and 0.3.1 could leave blocks out when they sent them. Every block was validated before, so the coins on this phone are right. But only an archive that is made again from the first block has all of them.
+    START OVER
+    LIVE NODE PULSE
+    P2P THROUGHPUT
+    IN
+    0.0 KB/s
+      ·  
+    OUT
+    0.0 KB/s
+    TX RATE
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+   OK   missing blocks are counted
+== short-sync
+    Sync
+    Initial block download and the archive
+    CHAIN STATES
+    NO STATE
+    No chain state reported. Start the node to see sync progress.
+    0.00%
+      ·  0 / 0 blocks
+    ARCHIVE
+    STOPPED
+    Each block that Bitcoin Core has validated here is compressed, rebuilt from the compressed form and compared, then brought to the archive's place. It leaves the phone after it was read back from there. Signatures are kept. Pictures and texts that were put into blocks are cut out.
+    ARCHIVED
+    0
+    blocks
+    IN PLACE
+    0 B
+    read back
+    PHONE
+    0 B
+    of 10.0 GB
+    Nothing archived yet
+    Choose the archive's place, then press START on the NODE tab. It begins at the first block.
+    2,240 blocks are missing from the archive, the first at block 80,960. Versions 0.3.0 and 0.3.1 could leave blocks out when they sent them. Every block was validated before, so the coins on this phone are right. But only an archive that is made again from the first block has all of them.
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+   OK   sync tab
+['Start over?', 'The node stops and deletes its blocks and coins from this phone. It then begins again by itself, at the first block, and archives into a new folder. The old folder is not touched. You can delete it yourself.', 'CANCEL', 'START OVER']
+   OK   CANCEL changes nothing
+== started-over
+    PocketCore Archive
+    Mainnet full node
+    SYNCING
+    BLOCK HEIGHT
+    IBD
+    0
+    of 0 headers · 4 peers
+    0.00%
+    verifying blocks
+    293 B
+    25.0 °C
+    ELECTRUM :50001
+    ESPLORA :3000
+    GUARD
+    Working at 100%
+    ENABLED
+    START
+    STOP
+    LIVE NODE PULSE
+    P2P THROUGHPUT
+    IN
+    1.9 MB/s
+      ·  
+    OUT
+    1.6 KB/s
+    TX RATE
+    0.0 TX/s
+    <>
+    PONG 141.229.127.57 · 199ms
+    <-
+    PING 141.229.127.57
+    ->
+    PING 141.229.127.57
+    <>
+    PONG 108.20.30.101 · 46ms
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+new folder pocketcore-archive-76a3fb4f ['pocketcore-archive-ee4c3bdb']
+   OK   a new folder
+[   426s] the new archive grows tip 0 archived 0 app 3624 core 4002 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   436s] the new archive grows tip 0 archived 0 app 3624 core 4002 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   447s] the new archive grows tip 0 archived 0 app 3624 core 4002 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   457s] the new archive grows tip 0 archived 0 app 3624 core 4002 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   467s] the new archive grows tip 0 archived 0 app 3624 core 4002 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   478s] the new archive grows tip 3707 archived 0 app 3624 core 4002 use 20M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   489s] the new archive grows tip 10373 archived 2496 app 3624 core 4002 use 23M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 10M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 52K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   500s] the new archive grows tip 15024 archived 6400 app 3624 core 4002 use 26M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 26M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 100K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   511s] the new archive grows tip 21468 archived 10368 app 3624 core 4002 use 30M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 41M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 144K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   522s] the new archive grows tip 30831 archived 13824 app 3624 core 4002 use 36M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 54M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 180K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   533s] the new archive grows tip 39676 archived 0 app 3624 core 4002 use 41M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 68M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 220K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   545s] the new archive grows tip 49283 archived 20992 app 3624 core 4002 use 48M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 82M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 264K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+   OK   the node started by itself
+   OK   the old folder is untouched
+folders ['pocketcore-archive-ee4c3bdb']
+== new-running
+    PocketCore Archive
+    Mainnet full node
+    SYNCING
+    BLOCK HEIGHT
+    IBD
+    57,071
+    of 982,754 headers · 6 peers
+    0.00%
+    verifying blocks
+    18.9 MB
+    25.0 °C
+    ELECTRUM :50001
+    ESPLORA :3000
+    GUARD
+    Working at 100%
+    ENABLED
+    START
+    STOP
+    LIVE NODE PULSE
+    P2P THROUGHPUT
+    IN
+    381.3 KB/s
+      ·  
+    OUT
+    46.4 KB/s
+    TX RATE
+    0.0 TX/s
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+   OK   the notice is gone
+== new-sync
+    Sync
+    Initial block download and the archive
+    CHAIN STATES
+    1 STATE
+    Validated chainstate
+    0.01%
+    93,628 blocks
+    0.01%
+      ·  93,628 / 982,754 blocks
+    ARCHIVE
+    WORKING
+    Each block that Bitcoin Core has validated here is compressed, rebuilt from the compressed form and compared, then brought to the archive's place. It leaves the phone after it was read back from there. Signatures are kept. Pictures and texts that were put into blocks are cut out.
+    ARCHIVED
+    46,528
+    blocks
+    IN PLACE
+    0 B
+    read back
+    PHONE
+    869 MB
+    of 10.0 GB
+    0 of 982,754 blocks are in their place
+    Place
+    Phone storage / Bitcoin
+    Validated here
+    93,628
+    Waiting to be sent
+    6.2 MB
+    Blocks as they came
+    11.0 MB
+    In the archive
+    6.2 MB (56%)
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+archive
+binary-version.txt
+bitcoin.conf
+bitcoind-output.log
+data
+handover.properties
+parents
+place.properties
+settings.json
+#Sat Jan 02 10:32:24 UTC 2027
+starting-over=
+goes-on-with-gaps=false
+ready=false
+add-next=false
+stepped-back=
+saving=
+saved-to=0
+   OK   clearing is finished at the next start
+[   668s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   679s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   689s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   700s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   711s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   721s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   732s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   742s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   752s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   763s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   773s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   784s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   794s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   804s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   814s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   825s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   835s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   846s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   856s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   866s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   877s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   887s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   897s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   908s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   918s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   928s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   939s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   949s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   959s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   970s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   980s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[   991s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1002s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1012s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1023s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1033s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1044s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1055s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1066s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1076s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1087s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1097s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1108s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1118s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1128s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1139s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1149s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1160s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1170s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1180s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1191s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1201s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1211s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1222s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1232s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1243s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1253s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+[  1263s] and it begins again tip 0 archived 0 app 4613 core 4654 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 56M	/sdcard/Bitcoin blk 1
+FAILS ['and it begins again took too long']
+
+

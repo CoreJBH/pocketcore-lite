@@ -1,0 +1,600 @@
+2027-01-02T10:40:07Z [net] more getheaders (from 00000000000000000020577b09c38f475429501faf958f860ca41c348124806d) to peer=0
+2027-01-02T10:40:07Z Pre-synchronizing blockheaders, height: 582000 (~59.51%)
+2027-01-02T10:40:08Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:08Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:08Z [net] more getheaders (from 000000000000000000100aa5235cc7379ff1039e87f9c6809c45e7773363af5b) to peer=0
+2027-01-02T10:40:08Z Pre-synchronizing blockheaders, height: 584000 (~59.70%)
+2027-01-02T10:40:10Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:10Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:10Z [net] more getheaders (from 0000000000000000001af4d13b3ba2102e2ad1ddf6bc3a5de6da8d820c9e2786) to peer=0
+2027-01-02T10:40:10Z Pre-synchronizing blockheaders, height: 586000 (~59.90%)
+2027-01-02T10:40:12Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:12Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:12Z [net] more getheaders (from 0000000000000000001ba243a2f33d2f4f560ffa40267d5715967c1af0d013d4) to peer=0
+2027-01-02T10:40:12Z Pre-synchronizing blockheaders, height: 588000 (~60.09%)
+2027-01-02T10:40:12Z [net] received: addrv2 (31 bytes) peer=1
+2027-01-02T10:40:12Z [net] Received addr: 2 addresses (2 processed, 0 rate-limited) from peer=1
+2027-01-02T10:40:13Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:13Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:13Z [net] more getheaders (from 000000000000000000061610767eaa0394cab83c70ff1c09dd6b2a2bdad5d1d1) to peer=0
+2027-01-02T10:40:13Z Pre-synchronizing blockheaders, height: 590000 (~60.29%)
+2027-01-02T10:40:15Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:15Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:15Z [net] more getheaders (from 000000000000000000156a2df5ee2b65f7d1684d74ee750219d2e0a83d095da2) to peer=0
+2027-01-02T10:40:15Z Pre-synchronizing blockheaders, height: 592000 (~60.49%)
+2027-01-02T10:40:16Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:16Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:16Z [net] more getheaders (from 000000000000000000180141fd29cbbe4aa40ea33e95752e3f1be6385184e430) to peer=0
+2027-01-02T10:40:16Z Pre-synchronizing blockheaders, height: 594000 (~60.69%)
+2027-01-02T10:40:18Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:18Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:18Z [net] more getheaders (from 0000000000000000000706f93dc673ca366c810f317e7cfe8d951c0107b65223) to peer=0
+2027-01-02T10:40:18Z Pre-synchronizing blockheaders, height: 596000 (~60.88%)
+2027-01-02T10:40:19Z [net] received: addrv2 (28 bytes) peer=9
+2027-01-02T10:40:19Z [net] Received addr: 1 addresses (1 processed, 0 rate-limited) from peer=9
+2027-01-02T10:40:19Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:19Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:19Z [net] more getheaders (from 0000000000000000000dd93b8fb5c622b9c903bf6f921ef48e266f0ead7faedb) to peer=0
+2027-01-02T10:40:19Z Pre-synchronizing blockheaders, height: 598000 (~61.08%)
+2027-01-02T10:40:21Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:21Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:21Z [net] more getheaders (from 00000000000000000007316856900e76b4f7a9139cfbfba89842c8d196cd5f91) to peer=0
+2027-01-02T10:40:21Z Pre-synchronizing blockheaders, height: 600000 (~61.28%)
+2027-01-02T10:40:23Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:23Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:23Z [net] more getheaders (from 0000000000000000000bcf39e01dcc3fa4f6b9aceb7e6d7e945113338b48ca53) to peer=0
+2027-01-02T10:40:23Z Pre-synchronizing blockheaders, height: 602000 (~61.49%)
+2027-01-02T10:40:24Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:24Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:24Z [net] more getheaders (from 0000000000000000000eb25bff33dee90a57c819bb1af7c26eba683250ffe301) to peer=0
+2027-01-02T10:40:24Z Pre-synchronizing blockheaders, height: 604000 (~61.69%)
+2027-01-02T10:40:26Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:26Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:26Z [net] more getheaders (from 0000000000000000000f7fbb3fca4b9f95bac99bf5fed0f1ed113efafed86de1) to peer=0
+2027-01-02T10:40:26Z Pre-synchronizing blockheaders, height: 606000 (~61.90%)
+2027-01-02T10:40:27Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:27Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:27Z [net] more getheaders (from 00000000000000000006b271c328120aa9e868fab18df6ffbc0c3f58baf4e0f3) to peer=0
+2027-01-02T10:40:27Z Pre-synchronizing blockheaders, height: 608000 (~62.10%)
+2027-01-02T10:40:29Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:29Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:29Z [net] more getheaders (from 0000000000000000000a6f607f74db48dae0a94022c10354536394c17672b7f7) to peer=0
+2027-01-02T10:40:29Z Pre-synchronizing blockheaders, height: 610000 (~62.30%)
+2027-01-02T10:40:30Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:30Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:30Z [net] more getheaders (from 000000000000000000103c2cffc3704b18ec98229b19d85f069bdbbfb13d0689) to peer=0
+2027-01-02T10:40:30Z Pre-synchronizing blockheaders, height: 612000 (~62.50%)
+2027-01-02T10:40:32Z [net] sending ping (8 bytes) peer=0
+2027-01-02T10:40:32Z [net] sending ping (8 bytes) peer=1
+2027-01-02T10:40:32Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:32Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:32Z [net] more getheaders (from 0000000000000000000d8735cad51a412f54c6a8e5ba4279054669c618df6664) to peer=0
+2027-01-02T10:40:32Z Pre-synchronizing blockheaders, height: 614000 (~62.70%)
+2027-01-02T10:40:32Z [net] received: ping (8 bytes) peer=1
+2027-01-02T10:40:32Z [net] sending pong (8 bytes) peer=1
+2027-01-02T10:40:32Z [net] received: ping (8 bytes) peer=0
+2027-01-02T10:40:32Z [net] sending pong (8 bytes) peer=0
+2027-01-02T10:40:32Z [net] received: pong (8 bytes) peer=0
+2027-01-02T10:40:32Z [net] received: pong (8 bytes) peer=1
+2027-01-02T10:40:33Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:33Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:33Z [net] more getheaders (from 0000000000000000000f27d904c8694af2ec1f4b5bab12331e32e52a5d80f33c) to peer=0
+2027-01-02T10:40:33Z Pre-synchronizing blockheaders, height: 616000 (~62.90%)
+2027-01-02T10:40:35Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:35Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:35Z [net] more getheaders (from 0000000000000000000aac08237dca044108f2eb6ca7ab6653eacec419a851a2) to peer=0
+2027-01-02T10:40:35Z Pre-synchronizing blockheaders, height: 618000 (~63.10%)
+2027-01-02T10:40:36Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:36Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:36Z [net] more getheaders (from 0000000000000000000a9fae27289c097e69ca79f54183cae5b52a5e5a3c4cfa) to peer=0
+2027-01-02T10:40:36Z Pre-synchronizing blockheaders, height: 620000 (~63.30%)
+2027-01-02T10:40:38Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:38Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:38Z [net] more getheaders (from 00000000000000000010891bb05219282d4b6cd4b280be7dffbbd7becf61448c) to peer=0
+2027-01-02T10:40:38Z Pre-synchronizing blockheaders, height: 622000 (~63.51%)
+2027-01-02T10:40:39Z [net] received: ping (8 bytes) peer=2
+2027-01-02T10:40:39Z [net] sending pong (8 bytes) peer=2
+2027-01-02T10:40:39Z [net] sending ping (8 bytes) peer=2
+2027-01-02T10:40:39Z [net] received: pong (8 bytes) peer=2
+2027-01-02T10:40:40Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:40Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:40Z [net] more getheaders (from 000000000000000000072bf128cf1265886a96219ad18ae2e8f143463d6ea2da) to peer=0
+2027-01-02T10:40:40Z Pre-synchronizing blockheaders, height: 624000 (~63.73%)
+2027-01-02T10:40:40Z [net] received: ping (8 bytes) peer=10
+2027-01-02T10:40:40Z [net] sending pong (8 bytes) peer=10
+2027-01-02T10:40:40Z [net] sending ping (8 bytes) peer=10
+2027-01-02T10:40:40Z [net] received: pong (8 bytes) peer=10
+2027-01-02T10:40:41Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:41Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:41Z [net] more getheaders (from 0000000000000000000e09ec3f893ebb850a4d9d8b4ecd443729f5024ddf6621) to peer=0
+2027-01-02T10:40:41Z Pre-synchronizing blockheaders, height: 626000 (~63.92%)
+2027-01-02T10:40:43Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:43Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:43Z [net] more getheaders (from 000000000000000000002ab2527a0ab890611cfc8d5c8e53f52565855c0e0ff3) to peer=0
+2027-01-02T10:40:43Z Pre-synchronizing blockheaders, height: 628000 (~64.12%)
+2027-01-02T10:40:44Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:44Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:44Z [net] more getheaders (from 000000000000000000024bead8df69990852c202db0e0097c1a12ea637d7e96d) to peer=0
+2027-01-02T10:40:44Z Pre-synchronizing blockheaders, height: 630000 (~64.32%)
+2027-01-02T10:40:46Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:46Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:46Z [net] more getheaders (from 00000000000000000010eb463f6a5042691b89abcebbf27ec06513a3ebcc76a8) to peer=0
+2027-01-02T10:40:46Z Pre-synchronizing blockheaders, height: 632000 (~64.55%)
+2027-01-02T10:40:47Z [net] received: addrv2 (118 bytes) peer=3
+2027-01-02T10:40:47Z [net] Received addr: 7 addresses (7 processed, 0 rate-limited) from peer=3
+2027-01-02T10:40:47Z [net] sending addrv2 (46 bytes) peer=2
+2027-01-02T10:40:47Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:47Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:47Z [net] more getheaders (from 0000000000000000000ba7121921ea8332243302a9d42bc063ac80840d83f86c) to peer=0
+2027-01-02T10:40:47Z Pre-synchronizing blockheaders, height: 634000 (~64.75%)
+2027-01-02T10:40:48Z [net] sending addrv2 (31 bytes) peer=3
+2027-01-02T10:40:49Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:49Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:49Z [net] more getheaders (from 00000000000000000009e26f3fd7977f8d67599ad02e106885adc25dcbc8bcb4) to peer=0
+2027-01-02T10:40:49Z Pre-synchronizing blockheaders, height: 636000 (~64.95%)
+2027-01-02T10:40:49Z [net] sending addrv2 (43 bytes) peer=0
+2027-01-02T10:40:50Z [net] sending addrv2 (31 bytes) peer=10
+2027-01-02T10:40:51Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:51Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:51Z [net] more getheaders (from 0000000000000000000b6fe138cf1e2b5d21160d6768dc3be6061a6e0abdd2df) to peer=0
+2027-01-02T10:40:51Z Pre-synchronizing blockheaders, height: 638000 (~65.14%)
+2027-01-02T10:40:51Z [net] sending ping (8 bytes) peer=3
+2027-01-02T10:40:51Z [net] received: pong (8 bytes) peer=3
+2027-01-02T10:40:51Z [net] received: ping (8 bytes) peer=3
+2027-01-02T10:40:51Z [net] sending pong (8 bytes) peer=3
+2027-01-02T10:40:51Z [net] sending ping (8 bytes) peer=4
+2027-01-02T10:40:51Z [net] received: ping (8 bytes) peer=4
+2027-01-02T10:40:51Z [net] sending pong (8 bytes) peer=4
+2027-01-02T10:40:52Z [net] received: pong (8 bytes) peer=4
+2027-01-02T10:40:52Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:52Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:52Z [net] more getheaders (from 0000000000000000000b3021a283b981dd08f4ccf318b684b214f995d102af43) to peer=0
+2027-01-02T10:40:52Z Pre-synchronizing blockheaders, height: 640000 (~65.34%)
+2027-01-02T10:40:54Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:54Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:54Z [net] more getheaders (from 00000000000000000008d02622c7a1b96735ed23bbbcdeb2d9fd04d2e4c71a73) to peer=0
+2027-01-02T10:40:54Z Pre-synchronizing blockheaders, height: 642000 (~65.55%)
+2027-01-02T10:40:55Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:55Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:55Z [net] more getheaders (from 000000000000000000050886dd33c984a06f3b6b9a063838a86c746fcd6aa060) to peer=0
+2027-01-02T10:40:55Z Pre-synchronizing blockheaders, height: 644000 (~65.75%)
+2027-01-02T10:40:57Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:57Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:57Z [net] more getheaders (from 00000000000000000001ef19be9c9879c6e9aa6241a096f543109e2a34397936) to peer=0
+2027-01-02T10:40:57Z Pre-synchronizing blockheaders, height: 646000 (~65.95%)
+2027-01-02T10:40:58Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:40:58Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:40:58Z [net] more getheaders (from 0000000000000000000f1418bf941254bb3413bf571aae9204deedc7fbc9bfa8) to peer=0
+2027-01-02T10:40:58Z Pre-synchronizing blockheaders, height: 648000 (~66.15%)
+2027-01-02T10:40:59Z [net] received: addrv2 (16 bytes) peer=4
+2027-01-02T10:40:59Z [net] Received addr: 1 addresses (1 processed, 0 rate-limited) from peer=4
+2027-01-02T10:41:00Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:00Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:00Z [net] more getheaders (from 0000000000000000000060e32d547b6ae2ded52aadbc6310808e4ae42b08cc6a) to peer=0
+2027-01-02T10:41:00Z Pre-synchronizing blockheaders, height: 650000 (~66.35%)
+2027-01-02T10:41:01Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:01Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:01Z [net] more getheaders (from 000000000000000000061d84de2f8e9b49dad69eca32f085988e790b9866f817) to peer=0
+2027-01-02T10:41:01Z Pre-synchronizing blockheaders, height: 652000 (~66.55%)
+2027-01-02T10:41:03Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:03Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:03Z [net] more getheaders (from 00000000000000000005d374b8e582162bf7afd6138f41fa6400c5aa11dc98c1) to peer=0
+2027-01-02T10:41:03Z Pre-synchronizing blockheaders, height: 654000 (~66.76%)
+2027-01-02T10:41:04Z [net] sending ping (8 bytes) peer=5
+2027-01-02T10:41:04Z [net] received: pong (8 bytes) peer=5
+2027-01-02T10:41:04Z [net] received: ping (8 bytes) peer=5
+2027-01-02T10:41:04Z [net] sending pong (8 bytes) peer=5
+2027-01-02T10:41:04Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:04Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:04Z [net] more getheaders (from 00000000000000000005095b27ccca5b9a1604a193a2a12092216dc3db6896c1) to peer=0
+2027-01-02T10:41:04Z Pre-synchronizing blockheaders, height: 656000 (~66.98%)
+2027-01-02T10:41:06Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:06Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:06Z [net] more getheaders (from 000000000000000000086ec6c62d2add3a905f02162a57959e97868c797d1921) to peer=0
+2027-01-02T10:41:06Z Pre-synchronizing blockheaders, height: 658000 (~67.18%)
+2027-01-02T10:41:08Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:08Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:08Z [net] more getheaders (from 00000000000000000008eddcaf078f12c69a439dde30dbb5aac3d9d94e9c18f6) to peer=0
+2027-01-02T10:41:08Z Pre-synchronizing blockheaders, height: 660000 (~67.38%)
+2027-01-02T10:41:09Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:09Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:09Z [net] more getheaders (from 0000000000000000000904a31dd71eb075c1488cb4168d2bc218babd0b2cc1c0) to peer=0
+2027-01-02T10:41:09Z Pre-synchronizing blockheaders, height: 662000 (~67.58%)
+2027-01-02T10:41:11Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:11Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:11Z [net] more getheaders (from 000000000000000000027ef2235237c2480275a4cad75b681e48ddaea5e7a6f8) to peer=0
+2027-01-02T10:41:11Z Pre-synchronizing blockheaders, height: 664000 (~67.78%)
+2027-01-02T10:41:12Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:12Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:12Z [net] more getheaders (from 000000000000000000073b4ed70ee4f281e6de38c34e453df0d6dcedd6f10b3b) to peer=0
+2027-01-02T10:41:12Z Pre-synchronizing blockheaders, height: 666000 (~67.97%)
+2027-01-02T10:41:13Z [net] sending addrv2 (16 bytes) peer=2
+2027-01-02T10:41:14Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:14Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:14Z [net] more getheaders (from 00000000000000000000f608724d1e152a875384e5ed06ae4a889c5a6c19c2f1) to peer=0
+2027-01-02T10:41:14Z Pre-synchronizing blockheaders, height: 668000 (~68.18%)
+2027-01-02T10:41:15Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:15Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:15Z [net] more getheaders (from 0000000000000000000411ab5253403532ca82aa6cfe164b4261829155a919f4) to peer=0
+2027-01-02T10:41:15Z Pre-synchronizing blockheaders, height: 670000 (~68.38%)
+2027-01-02T10:41:17Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:17Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:17Z [net] more getheaders (from 00000000000000000002afff8a043519b16d37789d103f56dfdddd725cfc4d48) to peer=0
+2027-01-02T10:41:17Z Pre-synchronizing blockheaders, height: 672000 (~68.58%)
+2027-01-02T10:41:19Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:19Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:19Z [net] more getheaders (from 000000000000000000068692d485230a9a06e0d6d08c04349ab38ab1bab9fc85) to peer=0
+2027-01-02T10:41:19Z Pre-synchronizing blockheaders, height: 674000 (~68.79%)
+2027-01-02T10:41:20Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:20Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:20Z [net] more getheaders (from 0000000000000000000021c6191406ac006832fb26e29f86decb399586848213) to peer=0
+2027-01-02T10:41:20Z Pre-synchronizing blockheaders, height: 676000 (~68.99%)
+2027-01-02T10:41:22Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:22Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:22Z [net] more getheaders (from 00000000000000000002319c18c35f0d3b450086b3971b48264fc9ad019a12ff) to peer=0
+2027-01-02T10:41:22Z Pre-synchronizing blockheaders, height: 678000 (~69.19%)
+2027-01-02T10:41:23Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:23Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:23Z [net] more getheaders (from 000000000000000000076c036ff5119e5a5a74df77abf64203473364509f7732) to peer=0
+2027-01-02T10:41:23Z Pre-synchronizing blockheaders, height: 680000 (~69.40%)
+2027-01-02T10:41:25Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:25Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:25Z [net] more getheaders (from 00000000000000000000e503af42d1b36a56fef7ed294a0cd3b073a5887a941b) to peer=0
+2027-01-02T10:41:25Z Pre-synchronizing blockheaders, height: 682000 (~69.60%)
+2027-01-02T10:41:26Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:26Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:26Z [net] more getheaders (from 00000000000000000004979f9901a762cf2accab2e70b7367f0ba6d000f7ad65) to peer=0
+2027-01-02T10:41:26Z Pre-synchronizing blockheaders, height: 684000 (~69.79%)
+2027-01-02T10:41:28Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:28Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:28Z [net] more getheaders (from 0000000000000000000c0a64392b7410ba990adc6af731ed57a2d7153f1ed23b) to peer=0
+2027-01-02T10:41:28Z Pre-synchronizing blockheaders, height: 686000 (~70.02%)
+2027-01-02T10:41:29Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:29Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:29Z [net] more getheaders (from 00000000000000000001526f8ec147535a7c4316e3375439a334c03b3e2605d3) to peer=0
+2027-01-02T10:41:29Z Pre-synchronizing blockheaders, height: 688000 (~70.24%)
+2027-01-02T10:41:31Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:31Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:31Z [net] more getheaders (from 00000000000000000002a23d6df20eecec15b21d32c75833cce28f113de888b7) to peer=0
+2027-01-02T10:41:31Z Pre-synchronizing blockheaders, height: 690000 (~70.50%)
+2027-01-02T10:41:33Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:33Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:33Z [net] more getheaders (from 000000000000000000054dab4b85860fcee5808ab7357eb2bb45114a25b77380) to peer=0
+2027-01-02T10:41:33Z Pre-synchronizing blockheaders, height: 692000 (~70.71%)
+2027-01-02T10:41:34Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:34Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:34Z [net] more getheaders (from 00000000000000000003f5acb5ec81df7c98c16bc8d89bdaadd4e8965729c018) to peer=0
+2027-01-02T10:41:34Z Pre-synchronizing blockheaders, height: 694000 (~70.90%)
+2027-01-02T10:41:36Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:36Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:36Z [net] more getheaders (from 0000000000000000000dfc81671ac5a22d8751f9c1506689d3eaceaef26470b9) to peer=0
+2027-01-02T10:41:36Z Pre-synchronizing blockheaders, height: 696000 (~71.09%)
+2027-01-02T10:41:37Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:37Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:37Z [net] more getheaders (from 0000000000000000000382258af779b93f114bde8680fb7770b25f8b2b8e53a0) to peer=0
+2027-01-02T10:41:37Z Pre-synchronizing blockheaders, height: 698000 (~71.28%)
+2027-01-02T10:41:39Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:39Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:39Z [net] more getheaders (from 0000000000000000000590fc0f3eba193a278534220b2b37e9849e1a770ca959) to peer=0
+2027-01-02T10:41:39Z Pre-synchronizing blockheaders, height: 700000 (~71.48%)
+2027-01-02T10:41:40Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:40Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:40Z [net] more getheaders (from 00000000000000000008c57991073a1dca7ca8b4159da30c4d20d099ecf83714) to peer=0
+2027-01-02T10:41:40Z Pre-synchronizing blockheaders, height: 702000 (~71.68%)
+2027-01-02T10:41:41Z [net] received: ping (8 bytes) peer=9
+2027-01-02T10:41:41Z [net] sending pong (8 bytes) peer=9
+2027-01-02T10:41:41Z [net] sending ping (8 bytes) peer=9
+2027-01-02T10:41:41Z [net] received: pong (8 bytes) peer=9
+2027-01-02T10:41:42Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:42Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:42Z [net] more getheaders (from 000000000000000000066efdce81a06ab64765c9800d3b0056921771f25605e0) to peer=0
+2027-01-02T10:41:42Z Pre-synchronizing blockheaders, height: 704000 (~71.88%)
+2027-01-02T10:41:42Z [net] sending addrv2 (76 bytes) peer=9
+2027-01-02T10:41:43Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:43Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:43Z [net] more getheaders (from 00000000000000000006cbc1e8d745703aea855d6d881d4d6675cb49039fa48a) to peer=0
+2027-01-02T10:41:43Z Pre-synchronizing blockheaders, height: 706000 (~72.08%)
+2027-01-02T10:41:45Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:45Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:45Z [net] more getheaders (from 000000000000000000095bb6079897eb77b52d422e519b4d554b14923727acea) to peer=0
+2027-01-02T10:41:45Z Pre-synchronizing blockheaders, height: 708000 (~72.27%)
+2027-01-02T10:41:46Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:46Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:46Z [net] more getheaders (from 00000000000000000007822e1ddba0bed6a55f0072aa1584c70a2f81c275f587) to peer=0
+2027-01-02T10:41:46Z Pre-synchronizing blockheaders, height: 710000 (~72.47%)
+2027-01-02T10:41:48Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:48Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:48Z [net] more getheaders (from 000000000000000000040dd6bdfc4bf9bdb4ee05580250c54ab1454bf19f9e75) to peer=0
+2027-01-02T10:41:48Z Pre-synchronizing blockheaders, height: 712000 (~72.68%)
+2027-01-02T10:41:49Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:49Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:50Z [net] more getheaders (from 0000000000000000000184f9b9da75c3ab764438f4f3ecd766637648a3a44d0d) to peer=0
+2027-01-02T10:41:50Z Pre-synchronizing blockheaders, height: 714000 (~72.87%)
+2027-01-02T10:41:51Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:51Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:51Z [net] more getheaders (from 00000000000000000003a911e9de2e568d31f065df7500a65804fdb192e5fe4e) to peer=0
+2027-01-02T10:41:51Z Pre-synchronizing blockheaders, height: 716000 (~73.08%)
+2027-01-02T10:41:52Z [net] sending addrv2 (31 bytes) peer=1
+2027-01-02T10:41:53Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:53Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:53Z [net] more getheaders (from 00000000000000000002de3192ab8ed5ec2a1d65aa47403a3c1525734cc5dbf5) to peer=0
+2027-01-02T10:41:53Z Pre-synchronizing blockheaders, height: 718000 (~73.28%)
+2027-01-02T10:41:54Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:54Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:54Z [net] more getheaders (from 00000000000000000000664d48a530c8a9047ae31f6ba81ff5c49c22072d4536) to peer=0
+2027-01-02T10:41:54Z Pre-synchronizing blockheaders, height: 720000 (~73.47%)
+2027-01-02T10:41:56Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:56Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:56Z [net] more getheaders (from 00000000000000000005b77c079d748d022b1bc9fead84b113243fea15af9dee) to peer=0
+2027-01-02T10:41:56Z Pre-synchronizing blockheaders, height: 722000 (~73.68%)
+2027-01-02T10:41:57Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:57Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:57Z [net] more getheaders (from 00000000000000000005ad760cac6df26550f75414b33fe91ffdfdc8fcc1ba51) to peer=0
+2027-01-02T10:41:57Z Pre-synchronizing blockheaders, height: 724000 (~73.87%)
+2027-01-02T10:41:59Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:41:59Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:41:59Z [net] more getheaders (from 0000000000000000000603a2ec061e1fa1d07a77c18457d962916c23ba502712) to peer=0
+2027-01-02T10:41:59Z Pre-synchronizing blockheaders, height: 726000 (~74.08%)
+2027-01-02T10:42:00Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:00Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:00Z [net] more getheaders (from 00000000000000000001b090122f97d34fe53fe26df734d7c0f6b6d527add5ca) to peer=0
+2027-01-02T10:42:00Z Pre-synchronizing blockheaders, height: 728000 (~74.28%)
+2027-01-02T10:42:02Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:02Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:02Z [net] more getheaders (from 0000000000000000000384f28cb3b9cf4377a39cfd6c29ae9466951de38c0529) to peer=0
+2027-01-02T10:42:02Z Pre-synchronizing blockheaders, height: 730000 (~74.48%)
+2027-01-02T10:42:03Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:03Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:03Z [net] more getheaders (from 00000000000000000002b68b1ee6f02d0ebeb5690ebe292ae324d3690cfd25f3) to peer=0
+2027-01-02T10:42:03Z Pre-synchronizing blockheaders, height: 732000 (~74.69%)
+2027-01-02T10:42:05Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:05Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:05Z [net] more getheaders (from 0000000000000000000895b3b213aab9f211f659d584c398d4364405b3814864) to peer=0
+2027-01-02T10:42:05Z Pre-synchronizing blockheaders, height: 734000 (~74.88%)
+2027-01-02T10:42:06Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:06Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:06Z [net] more getheaders (from 00000000000000000002d52d9816a419b45f1f0efe9a9df4f7b64161e508323d) to peer=0
+2027-01-02T10:42:06Z Pre-synchronizing blockheaders, height: 736000 (~75.08%)
+2027-01-02T10:42:07Z connect() to 127.0.0.1:9051 failed after wait: Connection refused (111)
+2027-01-02T10:42:07Z [warning] tor: Error connecting to address 127.0.0.1:9051
+2027-01-02T10:42:07Z [warning] tor: Initiating connection to Tor control port 127.0.0.1:9051 failed
+2027-01-02T10:42:08Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:08Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:08Z [net] more getheaders (from 0000000000000000000005fd0dbd14507a20f2394fdeac2df33573b128409045) to peer=0
+2027-01-02T10:42:08Z Pre-synchronizing blockheaders, height: 738000 (~75.29%)
+2027-01-02T10:42:10Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:10Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:10Z [net] more getheaders (from 00000000000000000005f28764680afdbd8375216ff8f30b17eeb26bd98aac63) to peer=0
+2027-01-02T10:42:10Z Pre-synchronizing blockheaders, height: 740000 (~75.49%)
+2027-01-02T10:42:11Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:11Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:11Z [net] more getheaders (from 00000000000000000005d6caa7a83ab999e4f53f999b8a9b132fd898c05f58ca) to peer=0
+2027-01-02T10:42:11Z Pre-synchronizing blockheaders, height: 742000 (~75.70%)
+2027-01-02T10:42:13Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:13Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:13Z [net] more getheaders (from 00000000000000000007b796179f5abb7eed59f736e3418eb8381c29eb78527a) to peer=0
+2027-01-02T10:42:13Z Pre-synchronizing blockheaders, height: 744000 (~75.91%)
+2027-01-02T10:42:14Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:14Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:14Z [net] more getheaders (from 0000000000000000000333cc7e0d35dac83e200e4838fa6df0c0b23afd97d5aa) to peer=0
+2027-01-02T10:42:14Z Pre-synchronizing blockheaders, height: 746000 (~76.12%)
+2027-01-02T10:42:16Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:16Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:16Z [net] more getheaders (from 00000000000000000003e962df90bd8ac7af10ac872796b9184caa14efb41eec) to peer=0
+2027-01-02T10:42:16Z Pre-synchronizing blockheaders, height: 748000 (~76.32%)
+2027-01-02T10:42:17Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:17Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:17Z [net] more getheaders (from 0000000000000000000592a974b1b9f087cb77628bb4a097d5c2c11b3476a58e) to peer=0
+2027-01-02T10:42:17Z Pre-synchronizing blockheaders, height: 750000 (~76.53%)
+2027-01-02T10:42:19Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:19Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:19Z [net] more getheaders (from 0000000000000000000132ee31e946e9aaed4b488f38626bff1c3c309db3bfc3) to peer=0
+2027-01-02T10:42:19Z Pre-synchronizing blockheaders, height: 752000 (~76.72%)
+2027-01-02T10:42:20Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:20Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:20Z [net] more getheaders (from 00000000000000000000baef22531a82fa61749c7d354dbe47dbc25770931063) to peer=0
+2027-01-02T10:42:20Z Pre-synchronizing blockheaders, height: 754000 (~76.92%)
+2027-01-02T10:42:22Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:22Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:22Z [net] more getheaders (from 000000000000000000073cdaa0c1e5f91707f7b3217a4b3265d2e783f2fa83db) to peer=0
+2027-01-02T10:42:22Z Pre-synchronizing blockheaders, height: 756000 (~77.12%)
+2027-01-02T10:42:23Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:23Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:23Z [net] more getheaders (from 00000000000000000004d70d2fb15f406887046220cea70f69225c451251d998) to peer=0
+2027-01-02T10:42:23Z Pre-synchronizing blockheaders, height: 758000 (~77.31%)
+2027-01-02T10:42:25Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:25Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:25Z [net] more getheaders (from 00000000000000000003e1d91b245eb32787afb10afe49b61621375361221c38) to peer=0
+2027-01-02T10:42:25Z Pre-synchronizing blockheaders, height: 760000 (~77.51%)
+2027-01-02T10:42:27Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:27Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:27Z [net] more getheaders (from 000000000000000000003fbade2fa5cb292c7d92a0333cdf2ddc8dab7e1fbe4b) to peer=0
+2027-01-02T10:42:27Z Pre-synchronizing blockheaders, height: 762000 (~77.71%)
+2027-01-02T10:42:28Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:28Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:28Z [net] more getheaders (from 00000000000000000006f2fe502d3d4dd7c8479ee735ced4e24cbc91fd874a95) to peer=0
+2027-01-02T10:42:28Z Pre-synchronizing blockheaders, height: 764000 (~77.91%)
+2027-01-02T10:42:30Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:30Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:30Z [net] more getheaders (from 00000000000000000006f493912152702c2c21d251f357aed0f5f16d8c873728) to peer=0
+2027-01-02T10:42:30Z Pre-synchronizing blockheaders, height: 766000 (~78.13%)
+2027-01-02T10:42:31Z [net] received: addrv2 (86 bytes) peer=1
+2027-01-02T10:42:31Z [net] Received addr: 3 addresses (3 processed, 0 rate-limited) from peer=1
+2027-01-02T10:42:31Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:31Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:31Z [net] more getheaders (from 00000000000000000007b9957a95c85e1c144d9758361e2d43b6fefe1459392c) to peer=0
+2027-01-02T10:42:31Z Pre-synchronizing blockheaders, height: 768000 (~78.33%)
+2027-01-02T10:42:32Z [net] sending ping (8 bytes) peer=0
+2027-01-02T10:42:32Z [net] sending ping (8 bytes) peer=1
+2027-01-02T10:42:32Z [net] received: ping (8 bytes) peer=1
+2027-01-02T10:42:32Z [net] sending pong (8 bytes) peer=1
+2027-01-02T10:42:32Z [net] received: pong (8 bytes) peer=1
+2027-01-02T10:42:33Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:33Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:33Z [net] more getheaders (from 00000000000000000004ea65f5ffe55bfc0adbc001d3a8e154cc9f19da959ba8) to peer=0
+2027-01-02T10:42:33Z Pre-synchronizing blockheaders, height: 770000 (~78.54%)
+2027-01-02T10:42:33Z [net] received: ping (8 bytes) peer=0
+2027-01-02T10:42:33Z [net] sending pong (8 bytes) peer=0
+2027-01-02T10:42:33Z [net] received: pong (8 bytes) peer=0
+2027-01-02T10:42:34Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:34Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:34Z [net] more getheaders (from 000000000000000000008b7c38e6f73802f6f15bacdc6c5d86743394570ac6e7) to peer=0
+2027-01-02T10:42:34Z Pre-synchronizing blockheaders, height: 772000 (~78.73%)
+2027-01-02T10:42:36Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:36Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:36Z [net] more getheaders (from 000000000000000000001343920452d53e18f5aee8d75b8e37e3f19a26403d5a) to peer=0
+2027-01-02T10:42:36Z Pre-synchronizing blockheaders, height: 774000 (~78.93%)
+2027-01-02T10:42:38Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:38Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:38Z [net] more getheaders (from 000000000000000000040c4ef9303e058ab43e084ec3992423ce8ff821b43a59) to peer=0
+2027-01-02T10:42:38Z Pre-synchronizing blockheaders, height: 776000 (~79.13%)
+2027-01-02T10:42:39Z [net] received: ping (8 bytes) peer=2
+2027-01-02T10:42:39Z [net] sending pong (8 bytes) peer=2
+2027-01-02T10:42:39Z [net] sending ping (8 bytes) peer=2
+2027-01-02T10:42:39Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:39Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:39Z [net] more getheaders (from 00000000000000000007029401b13dea6bb3a282ca953d8cbc9c9f548f0f1339) to peer=0
+2027-01-02T10:42:39Z Pre-synchronizing blockheaders, height: 778000 (~79.32%)
+2027-01-02T10:42:39Z [net] received: pong (8 bytes) peer=2
+2027-01-02T10:42:39Z [net] received: addrv2 (31 bytes) peer=2
+2027-01-02T10:42:39Z [net] Received addr: 2 addresses (2 processed, 0 rate-limited) from peer=2
+2027-01-02T10:42:40Z [net] received: ping (8 bytes) peer=10
+2027-01-02T10:42:40Z [net] sending pong (8 bytes) peer=10
+2027-01-02T10:42:40Z [net] sending ping (8 bytes) peer=10
+2027-01-02T10:42:40Z [net] received: pong (8 bytes) peer=10
+2027-01-02T10:42:41Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:41Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:41Z [net] more getheaders (from 00000000000000000000b0e5e00e6cd256aa03b58f01454ebe2f2c63c750a421) to peer=0
+2027-01-02T10:42:41Z Pre-synchronizing blockheaders, height: 780000 (~79.52%)
+2027-01-02T10:42:42Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:42Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:42Z [net] more getheaders (from 0000000000000000000250b6a2fd88974e8a623e1bbbc3929edc78740cd283be) to peer=0
+2027-01-02T10:42:42Z Pre-synchronizing blockheaders, height: 782000 (~79.72%)
+2027-01-02T10:42:43Z [net] portmap: gateway [IPv4]: 10.0.2.2
+2027-01-02T10:42:43Z [net] pcp: Requesting port mapping for addr 0.0.0.0 port 8333 from gateway 10.0.2.2
+2027-01-02T10:42:43Z [net] pcp: Internal address after connect: 10.0.2.16
+2027-01-02T10:42:43Z [net] sending addrv2 (16 bytes) peer=2
+2027-01-02T10:42:44Z [net] pcp: Timeout
+2027-01-02T10:42:44Z [net] pcp: Retrying (1)
+2027-01-02T10:42:44Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:44Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:44Z [net] more getheaders (from 000000000000000000035c3f0d31e71a5ee24c5aaf3354689f65bd7b07dee632) to peer=0
+2027-01-02T10:42:44Z Pre-synchronizing blockheaders, height: 784000 (~79.92%)
+2027-01-02T10:42:45Z [net] pcp: Timeout
+2027-01-02T10:42:45Z [net] pcp: Retrying (2)
+2027-01-02T10:42:45Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:45Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:45Z [net] more getheaders (from 0000000000000000000454bc0c2b24c93b359d5eba2cf98d0108e5c748771ef7) to peer=0
+2027-01-02T10:42:45Z Pre-synchronizing blockheaders, height: 786000 (~80.12%)
+2027-01-02T10:42:46Z [net] sending addrv2 (43 bytes) peer=3
+2027-01-02T10:42:46Z [net] pcp: Timeout
+2027-01-02T10:42:46Z [net] pcp: Giving up after 3 tries
+2027-01-02T10:42:46Z [net] portmap: gateway [IPv6]: fe80::2%16
+2027-01-02T10:42:46Z [net] pcp: Requesting port mapping for addr fec0::14ac:1213:fb71:116f port 8333 from gateway fe80::2%16
+2027-01-02T10:42:46Z [net] pcp: Internal address after connect: fec0::14ac:1213:fb71:116f
+2027-01-02T10:42:47Z [net] pcp: Timeout
+2027-01-02T10:42:47Z [net] pcp: Retrying (1)
+2027-01-02T10:42:47Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:47Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:47Z [net] more getheaders (from 00000000000000000001f3fa1b4c03c877740778f56b0d5456b18dd88f7f695e) to peer=0
+2027-01-02T10:42:47Z Pre-synchronizing blockheaders, height: 788000 (~80.32%)
+2027-01-02T10:42:48Z [net] pcp: Timeout
+2027-01-02T10:42:48Z [net] pcp: Retrying (2)
+2027-01-02T10:42:48Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:48Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:48Z [net] more getheaders (from 00000000000000000001ba9dc00c25c451516958a640a0c4c556a291bbf9d63e) to peer=0
+2027-01-02T10:42:48Z Pre-synchronizing blockheaders, height: 790000 (~80.52%)
+2027-01-02T10:42:49Z [net] pcp: Timeout
+2027-01-02T10:42:49Z [net] pcp: Giving up after 3 tries
+2027-01-02T10:42:49Z [net] pcp: Requesting port mapping for addr fec0::fb43:bfc0:2167:c53 port 8333 from gateway fe80::2%16
+2027-01-02T10:42:49Z [net] pcp: Internal address after connect: fec0::fb43:bfc0:2167:c53
+2027-01-02T10:42:50Z [net] pcp: Timeout
+2027-01-02T10:42:50Z [net] pcp: Retrying (1)
+2027-01-02T10:42:50Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:50Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:50Z [net] more getheaders (from 000000000000000000023822e5bb37fb885f90b05bf00b308c77241aa8f0c6af) to peer=0
+2027-01-02T10:42:50Z Pre-synchronizing blockheaders, height: 792000 (~80.72%)
+2027-01-02T10:42:51Z [net] sending ping (8 bytes) peer=3
+2027-01-02T10:42:51Z [net] received: addrv2 (102 bytes) peer=10
+2027-01-02T10:42:51Z [net] Received addr: 3 addresses (3 processed, 0 rate-limited) from peer=10
+2027-01-02T10:42:51Z [net] received: pong (8 bytes) peer=3
+2027-01-02T10:42:51Z [net] pcp: Timeout
+2027-01-02T10:42:51Z [net] pcp: Retrying (2)
+2027-01-02T10:42:51Z [net] received: ping (8 bytes) peer=3
+2027-01-02T10:42:51Z [net] sending pong (8 bytes) peer=3
+2027-01-02T10:42:51Z [net] sending ping (8 bytes) peer=4
+2027-01-02T10:42:51Z [net] received: ping (8 bytes) peer=4
+2027-01-02T10:42:51Z [net] sending pong (8 bytes) peer=4
+2027-01-02T10:42:51Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:52Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:52Z [net] more getheaders (from 000000000000000000041a6f8136a9755dbf9f55a1c44757073eb1065db20b0a) to peer=0
+2027-01-02T10:42:52Z Pre-synchronizing blockheaders, height: 794000 (~80.92%)
+2027-01-02T10:42:52Z [net] received: pong (8 bytes) peer=4
+2027-01-02T10:42:52Z [net] pcp: Timeout
+2027-01-02T10:42:52Z [net] pcp: Giving up after 3 tries
+2027-01-02T10:42:53Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:42:53Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:42:53Z [net] more getheaders (from 0000000000000000000234a41837fed06bb7ef0e56dc1d4868cea7475e747cd0) to peer=0
+2027-01-02T10:42:53Z Pre-synchronizing blockheaders, height: 796000 (~81.13%)
+2027-01-02T10:42:55Z [net] sending addrv2 (16 bytes) peer=5
+2027-01-02T10:42:56Z [net] received: addrv2 (50 bytes) peer=4
+2027-01-02T10:42:56Z [net] Received addr: 3 addresses (3 processed, 0 rate-limited) from peer=4
+2027-01-02T10:42:59Z [net] sending addrv2 (101 bytes) peer=0
+2027-01-02T10:42:59Z [net] sending addrv2 (61 bytes) peer=9
+2027-01-02T10:43:00Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:00Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:00Z [net] more getheaders (from 00000000000000000000daed1a59b29fabad520bedd6018d84969d704632342e) to peer=0
+2027-01-02T10:43:00Z Pre-synchronizing blockheaders, height: 798000 (~81.32%)
+2027-01-02T10:43:02Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:02Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:02Z [net] more getheaders (from 00000000000000000002a7c4c1e48d76c5a37902165a270156b7a8d72728a054) to peer=0
+2027-01-02T10:43:02Z Pre-synchronizing blockheaders, height: 800000 (~81.53%)
+2027-01-02T10:43:03Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:03Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:03Z [net] more getheaders (from 0000000000000000000311b41f1d611f977b024b947568c1dd760704360f148a) to peer=0
+2027-01-02T10:43:03Z Pre-synchronizing blockheaders, height: 802000 (~81.74%)
+2027-01-02T10:43:04Z [net] sending ping (8 bytes) peer=5
+2027-01-02T10:43:04Z [net] received: ping (8 bytes) peer=5
+2027-01-02T10:43:04Z [net] sending pong (8 bytes) peer=5
+2027-01-02T10:43:04Z [net] received: pong (8 bytes) peer=5
+2027-01-02T10:43:05Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:05Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:05Z [net] more getheaders (from 00000000000000000001a0a448d6cf2546b06801389cc030b2b18c6491266815) to peer=0
+2027-01-02T10:43:05Z Pre-synchronizing blockheaders, height: 804000 (~81.93%)
+2027-01-02T10:43:07Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:07Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:07Z [net] more getheaders (from 000000000000000000047c45fecacb5b55d47a589ce0725d6363bb1ed3ec5798) to peer=0
+2027-01-02T10:43:07Z Pre-synchronizing blockheaders, height: 806000 (~82.14%)
+2027-01-02T10:43:08Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:08Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:08Z [net] more getheaders (from 00000000000000000002fdc15bd221434fe7c88bcabdca5485342005f95f6d1b) to peer=0
+2027-01-02T10:43:08Z Pre-synchronizing blockheaders, height: 808000 (~82.34%)
+2027-01-02T10:43:08Z [net] sending addrv2 (18 bytes) peer=2
+2027-01-02T10:43:10Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:10Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:10Z [net] more getheaders (from 000000000000000000028028ca82b6aa81ce789e4eb9e0321b74c3cbaf405dd1) to peer=0
+2027-01-02T10:43:10Z Pre-synchronizing blockheaders, height: 810000 (~82.54%)
+2027-01-02T10:43:11Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:11Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:11Z [net] more getheaders (from 00000000000000000000ebd093127365a54c5c9332362757426c8b9fac719e40) to peer=0
+2027-01-02T10:43:11Z Pre-synchronizing blockheaders, height: 812000 (~82.73%)
+2027-01-02T10:43:13Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:13Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:13Z [net] more getheaders (from 000000000000000000016ba5a2db8973460ee6bc55bc1b081507fadcb4fc85c4) to peer=0
+2027-01-02T10:43:13Z Pre-synchronizing blockheaders, height: 814000 (~82.93%)
+2027-01-02T10:43:14Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:14Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:14Z [net] more getheaders (from 00000000000000000000494d396d3d3fa15283d00199c481a9894951e19f6bc9) to peer=0
+2027-01-02T10:43:14Z Pre-synchronizing blockheaders, height: 816000 (~83.13%)
+2027-01-02T10:43:16Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:16Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:16Z [net] more getheaders (from 000000000000000000036a42de09466d9f35ea6771d66966cf134d3160ce13ad) to peer=0
+2027-01-02T10:43:16Z Pre-synchronizing blockheaders, height: 818000 (~83.33%)
+2027-01-02T10:43:17Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:17Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:17Z [net] more getheaders (from 00000000000000000000ba232574c32b4f0cd023e133c05125310625626d6571) to peer=0
+2027-01-02T10:43:17Z Pre-synchronizing blockheaders, height: 820000 (~83.53%)
+2027-01-02T10:43:19Z [net] received: headers (162003 bytes) peer=0
+2027-01-02T10:43:19Z [net] sending getheaders (101 bytes) peer=0
+2027-01-02T10:43:19Z [net] more getheaders (from 00000000000000000001a7a89f966825d10f6ec073a9a7f61da4cf39213bb4ad) to peer=0
+2027-01-02T10:43:19Z Pre-synchronizing blockheaders, height: 822000 (~83.73%)
