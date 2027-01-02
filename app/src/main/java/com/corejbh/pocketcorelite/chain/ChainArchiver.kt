@@ -1,6 +1,7 @@
 package com.corejbh.pocketcorelite.chain
 
 import com.corejbh.pocketcorelite.archive.ArchiveFormatException
+import com.corejbh.pocketcorelite.archive.BlockOutline
 import com.corejbh.pocketcorelite.archive.ChainView
 import com.corejbh.pocketcorelite.archive.CloudArchive
 import com.corejbh.pocketcorelite.archive.EmbeddedData
@@ -31,6 +32,8 @@ interface CoreLink {
     /** True while Core is still far behind the network. */
     fun isCatchingUp(): Boolean
     fun hashAt(height: Long): ByteArray
+    /** Hashes of blocks that may still be replaced by others, so nothing is remembered. */
+    fun newestHashes(heights: LongRange): List<ByteArray>
     /** Lets Core delete files that hold nothing above [height]. It does so itself only when asked, because it runs with `prune=1`. */
     fun prune(height: Long)
     /** Makes Core write its coins to the disk, and returns true when it has. False when it cannot be asked just now. */
@@ -91,6 +94,11 @@ data class ArchiverState(
     val phoneBytes: Long = 0,
     val coreBytes: Long = 0,
     val limitBytes: Long = 0,
+    /** Archived blocks that can be looked at without the place, and what that takes on the phone. */
+    val outlined: Long = 0,
+    val outlineBytes: Long = 0,
+    /** Outlines of older blocks are missing, and the phone's limit leaves no room for them. */
+    val outlinesNeedRoom: Boolean = false,
     val hold: Hold = Hold.NONE,
     val problem: PlaceProblem? = null,
     val message: String? = null
@@ -118,7 +126,9 @@ class ChainArchiver(
     val archive: CloudArchive,
     private val blocks: CoreBlockFiles,
     private val core: CoreLink,
-    plan: ArchiverPlan = ArchiverPlan()
+    plan: ArchiverPlan = ArchiverPlan(),
+    /** The registered wallet's transactions, which stay here whole. */
+    private val own: OwnTransactions? = null
 ) : Closeable {
     @Volatile
     var plan = plan
@@ -173,7 +183,11 @@ class ChainArchiver(
     /** Everything about the blocks of a frame that can be read without knowing older frames. */
     private class Loaded(val heights: LongRange, val blocks: List<Block>, val sizes: List<Int>, val txids: List<List<ByteArray>>, val spent: List<List<List<SpentCoin>>>)
 
-    private class Encoded(val loaded: Loaded, val frame: ByteArray, val lean: List<LeanBlock>, val view: View)
+    private class Encoded(val loaded: Loaded, val frame: ByteArray, val lean: List<LeanBlock>, val view: View) {
+        /** Made from the frame as it was decoded again, so it says what the frame says. */
+        @Volatile
+        lateinit var outline: ByteArray
+    }
 
     /** Frames that are encoded but not in the catalog yet, newest last. Later frames already refer to them. */
     private val ahead = ArrayDeque<Pair<Encoded, Future<*>>>()
@@ -194,6 +208,7 @@ class ChainArchiver(
      */
     fun work(keepGoing: () -> Boolean = { true }): Boolean {
         blocks.refresh()
+        own?.begin(archive.nextHeight)
         val tip = core.tip()
         // Core started over from the first block, so the coins it once wrote are gone.
         if (coinsWritten > tip) {
@@ -201,19 +216,27 @@ class ChainArchiver(
             askedToDelete = 0
         }
         val catchingUp = core.isCatchingUp()
-        val use = use()
-        val tight = use.first + use.second + plan.spareBytes > plan.limitBytes || directory.usableSpace < plan.spareBytes
+        fun isTight() = use().let { it.first + it.second } + plan.spareBytes > plan.limitBytes || directory.usableSpace < plan.spareBytes
+        // Outlines can be had again, so the oldest of them go before anything waits for room.
+        if (!catchingUp) outlinesDropped = false
+        while (isTight() && archive.dropOldestOutlines()) outlinesDropped = true
+        val tight = isTight()
         // While catching up there is no recent history to keep, only blocks that Core may still need.
         val keep = if (catchingUp || tight) plan.leastRecentBlocks else plan.recentBlocks
         copyFrom = if (catchingUp || plan.copiedBlocks == 0) Long.MAX_VALUE else tip - plan.copiedBlocks + 1
         archive.dropCopiesBelow(copyFrom)
-        // Copies are the first thing that goes when there is no room.
+        // Copies are the next thing that goes when there is no room.
         while (tight && use().let { it.first + it.second } + plan.spareBytes > plan.limitBytes && archive.dropOldestCopy()) continue
         val waiting = archive.waitingBytes
         var moved = 0
         if (waiting < plan.mostWaitingBytes) {
             moved = archiveUpTo(tip - keep, keepGoing)
             lookAgain(moved, tip - keep)
+        }
+        // Only this thread may ask the table of parents. It knows every transaction that still has a coin.
+        if (own != null && toFetch.isEmpty()) own.missing().forEach { coin ->
+            val index = parents.find(coin.height, coin.txid)
+            toFetch.add(Pair(coin, if (index < 0) null else TxRef(coin.height, index)))
         }
         // Core writes its coins once an hour at most. Android can end it at any moment, and it would
         // then validate everything since a second time.
@@ -222,8 +245,31 @@ class ChainArchiver(
             coinsWrittenAt = System.nanoTime()
         }
         prune(tip, keep, tight)
+        if (!catchingUp) lookAtNewest(tip)
         regulate(tip, tight, moved > 0)
         return moved > 0
+    }
+
+    /** The registered wallet's part of the blocks that are not archived yet. Those that are replaced are taken back. */
+    private fun lookAtNewest(tip: Long) {
+        if (own == null || own.isEmpty()) return
+        while (true) {
+            val (height, hash) = own.newest() ?: break
+            if (height <= tip && core.newestHashes(height..height)[0].contentEquals(hash)) break
+            own.dropNewest()
+        }
+        val first = maxOf(archive.nextHeight, (own.newest()?.first ?: -1) + 1)
+        val heights = first..minOf(tip, first + NEWEST_AT_ONCE - 1)
+        if (!heights.isEmpty()) {
+            for ((height, hash) in heights.zip(core.newestHashes(heights))) {
+                val bytes = blocks.block(hash) ?: break
+                val block = Block.parse(bytes)
+                val spent = if (height == 0L) emptyList() else blocks.spent(hash, block.header.prevHash, height, block.transactions.size - 1) ?: break
+                // Where a coin was made is not looked up for these. That comes when the block is archived.
+                own.look(height, block.header.time.toLong() and 0xffffffffL, block.transactions, block.transactions.map { it.txid() }, spent, { null }, hash)
+            }
+        }
+        own.keep()
     }
 
     /**
@@ -333,13 +379,17 @@ class ChainArchiver(
 
     /** Rebuilds the blocks from the frame, keys included, and compares them with what Core gave. */
     private fun verify(encoded: Encoded) {
-        LeanFrame.decode(encoded.frame, encoded.view::item).forEachIndexed { index, stored ->
+        val decoded = LeanFrame.decode(encoded.frame, encoded.view::item)
+        decoded.forEachIndexed { index, stored ->
             val rebuilt = Block(stored.header, stored.transactions.map { it.restore(encoded.view) })
             val lean = encoded.lean[index]
             check(rebuilt.serialize().contentEquals(lean.block.serialize()) && stored.cuts == lean.cuts) {
                 "block ${stored.height} did not survive encoding; it stays as it is"
             }
         }
+        val outline = decoded.map(BlockOutline::of)
+        encoded.outline = BlockOutline.encode(outline)
+        check(BlockOutline.decode(encoded.outline, outline[0].height, outline.size) == outline) { "the outline of block ${outline[0].height} did not survive encoding" }
     }
 
     /** Waits for the oldest frame's check and makes the frame count. */
@@ -359,13 +409,19 @@ class ChainArchiver(
                 }
             }
         }
+        if (own != null && !own.isEmpty()) {
+            loaded.blocks.forEachIndexed { b, block ->
+                own.look(first + b, block.header.time.toLong() and 0xffffffffL, block.transactions, loaded.txids[b], loaded.spent[b], encoded.view::find)
+            }
+            own.keep()
+        }
         // The table first: what the catalog does not confirm is dropped when it is opened again.
         parents.add(first, loaded.txids.mapIndexed { b, ids -> ParentTable.Added(ids, left[b]) }, outside)
         val short = archive.shortItems
         val long = archive.longItems
         val bytes = loaded.sizes.sumOf { it.toLong() }
         val near = if (copyFrom == Long.MAX_VALUE) null else NearData.encode(loaded.blocks, encoded.view, encoded.view.used.map { Pair(it.key.bytes, it.value) })
-        archive.append(encoded.frame, first, loaded.blocks.size, bytes, near)
+        archive.append(encoded.frame, first, loaded.blocks.size, bytes, near, encoded.outline)
         LeanFrame.newItems(encoded.frame, 20).forEachIndexed { i, item -> remember(item, short + i) }
         LeanFrame.newItems(encoded.frame, 32).forEachIndexed { i, item -> remember(item, long + i) }
         encoded.view.used.forEach { (item, number) -> known.put(item.bytes, number) }
@@ -539,10 +595,76 @@ class ChainArchiver(
         val problem = sendProblem
         state = ArchiverState(
             tip = tip, archived = archive.nextHeight, stored = archive.storedHeight, storedBytes = archive.storedBytes,
+            outlined = archive.outlinedBlocks, outlineBytes = archive.outlineBytes, outlinesNeedRoom = outlinesNeedRoom,
             originalBytes = archive.originalBytes, archivedBytes = archive.archivedBytes, waitingBytes = archive.waitingBytes,
             phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes, hold = hold,
             problem = problem?.let { (it as? PlaceException)?.problem ?: PlaceProblem.OFFLINE },
             message = problem?.message
+        )
+    }
+
+    // ---------------------------------------------------------------- outlines
+
+    @Volatile
+    private var outlinesNeedRoom = false
+
+    /** Some had to go. While Core catches up, when the use goes up and down by gigabytes, they are not fetched again. */
+    @Volatile
+    private var outlinesDropped = false
+
+    /** Places in the archive of what [OwnTransactions.missing] asks for. */
+    private val toFetch = java.util.concurrent.ConcurrentLinkedQueue<Pair<OwnCoin, TxRef?>>()
+
+    /**
+     * Gets one pack's outlines that are not on this phone: of what an older version
+     * archived, or another phone. Meant for a thread of its own. Returns false when
+     * there is nothing more to do for now; fails when the place cannot be reached, or
+     * when a pack is damaged there, and then goes on with the next one.
+     */
+    fun catchUp(keepGoing: () -> Boolean = { true }): Boolean {
+        val coin = toFetch.peek()
+        if (coin != null) {
+            own!!.fetched(coin.first, coin.second?.let { unlessDamaged { fetchOwn(coin.first, it) } })
+            toFetch.poll()
+            return true
+        }
+        val pack = archive.packsWithoutOutlines().firstOrNull { it !in damaged }
+        // The last one seen may not have been published yet, so some room is left.
+        val needed = archive.packSize(pack ?: return false) / OUTLINE_SHARE + 2 * plan.spareBytes
+        outlinesNeedRoom = outlinesDropped || state.phoneBytes + needed > plan.limitBytes || directory.usableSpace < needed
+        if (outlinesNeedRoom) return false
+        val filled = try {
+            archive.fillOutlines(pack, keepGoing)
+        } catch (failure: Exception) {
+            // What is wrong with one pack is looked at once in every run, and does not keep the others waiting.
+            if (!isPlaceAway(failure)) damaged.add(pack)
+            throw failure
+        }
+        publish()
+        return filled
+    }
+
+    private val damaged = HashSet<Int>()
+
+    /** True when nothing can be read just now, and false when it is about this one file. */
+    private fun isPlaceAway(failure: Exception) = failure is IOException &&
+        (failure as? PlaceException)?.problem.let { it != PlaceProblem.DAMAGED && it != PlaceProblem.INCOMPLETE }
+
+    private fun <T> unlessDamaged(block: () -> T): T? = try {
+        block()
+    } catch (_: ArchiveFormatException) {
+        null
+    } catch (_: IllegalStateException) {
+        // It did not survive its own check. The others may.
+        null
+    }
+
+    private fun fetchOwn(coin: OwnCoin, place: TxRef): OwnTransaction {
+        val stored = archive.transaction(place.height, place.txIndex)
+        val coins = archive.spentCoins(stored)
+        return OwnTransaction(
+            place, coin.txid, 0, stored.version, stored.lockTime, 0, 0,
+            stored.inputs.mapIndexed { i, input -> OwnInput(input.parent, null, input.vout, coins[i]) }, stored.outputs
         )
     }
 
@@ -569,6 +691,9 @@ class ChainArchiver(
 
     private companion object {
         /** After this long a round ends, so that the limit is looked at in between. */
+        /** An outline takes less than a twelfth of its frame. */
+        const val OUTLINE_SHARE = 12
+        const val NEWEST_AT_ONCE = 24L
         const val COINS_NANOS = 10 * 60_000_000_000L
         const val ROUND_NANOS = 20_000_000_000L
         /** A request to a drive costs about a second, whatever its size. */

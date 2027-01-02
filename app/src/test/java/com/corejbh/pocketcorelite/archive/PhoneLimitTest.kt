@@ -221,6 +221,9 @@ class PhoneLimitTest {
         assertTrue(PhoneBudget.most(PhoneHistory.MONTH) < PhoneBudget.LIMITS[2])
         assertEquals(30..30, PhoneBudget.days(PhoneBudget.LIMITS[2]))
         assertTrue(PhoneBudget.days(PhoneBudget.LIMITS[1]).let { it.first in 7..30 && it.last in 20..30 })
+        // What nobody chose is enough for a week and for every outline, with room for some growth.
+        assertTrue(PhoneBudget.USUAL_LIMIT in PhoneBudget.LIMITS)
+        assertTrue(PhoneBudget.most(PhoneHistory.WEEK) + PhoneBudget.OUTLINES < PhoneBudget.USUAL_LIMIT)
         assertEquals(1008, PhoneBudget.plan(PhoneHistory.WEEK, 10_000_000_000).recentBlocks)
         assertEquals(4320, PhoneBudget.plan(PhoneHistory.MONTH, 12_000_000_000).copiedBlocks)
     }

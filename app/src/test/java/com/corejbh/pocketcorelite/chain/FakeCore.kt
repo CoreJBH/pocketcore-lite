@@ -146,6 +146,8 @@ class FakeCore(private val directory: File, private val chain: List<Block>, priv
         return chain[height.toInt()].blockHash()
     }
 
+    override fun newestHashes(heights: LongRange) = heights.map(::hashAt)
+
     override fun prune(height: Long) {
         asked()
         val gone = highest.filter { (number, top) -> number != file && top <= minOf(height, tip - keep) }.keys.toList()

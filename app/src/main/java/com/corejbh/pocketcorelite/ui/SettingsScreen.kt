@@ -603,6 +603,17 @@ private fun DescriptorCard(scan: DescriptorState, state: NodeUiState) {
             }
         }
 
+        if (saved != null && !scan.busy) {
+            SpacerH(10)
+            ActionButton("FORGET THE DESCRIPTOR", onClick = { LiteNode.actions.forgetDescriptor() }, modifier = Modifier.fillMaxWidth())
+            SpacerH(6)
+            Muted(
+                "While it is saved, its transactions stay on the phone whole and are listed on EXPLORE. Forgetting it deletes them from the phone. " +
+                    "The chain and the archive do not change.",
+                color = PocketColors.Faint
+            )
+        }
+
         if (scan.busy) {
             SpacerH(10)
             ProgressLine(scan.progress)

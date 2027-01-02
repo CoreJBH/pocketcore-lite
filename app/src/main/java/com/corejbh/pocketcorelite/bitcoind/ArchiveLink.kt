@@ -44,6 +44,9 @@ internal class ArchiveLink(
         }
     }
 
+    override fun newestHashes(heights: LongRange): List<ByteArray> =
+        ask { client.blockHashes(heights) }.map { Hashes.fromHex(it).reversedArray() }
+
     override fun prune(height: Long) {
         ask { client.pruneBlockchain(height) }
     }

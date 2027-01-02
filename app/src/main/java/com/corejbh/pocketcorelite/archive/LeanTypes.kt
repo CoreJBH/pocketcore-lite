@@ -174,7 +174,8 @@ class StoredTransaction(
     val lockTime: Int,
     val hasWitness: Boolean,
     val inputs: List<StoredInput>,
-    val outputs: List<TxOutput>
+    val outputs: List<TxOutput>,
+    val kinds: List<CoinKind>
 ) {
     fun restore(view: ChainView): Transaction {
         val inputs = inputs.map {

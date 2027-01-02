@@ -23,6 +23,8 @@ asks for it. Signet and Testnet4 are not archived; they keep their newest blocks
    its merkle root and the checksum of the undo data are compared.
 4. `ChainArchiver` encodes up to 64 blocks into a frame
    ([lean-archive.md](lean-archive.md)), decodes the frame again and compares.
+   What the phone keeps of these blocks for itself is made here too, see
+   [What can be seen without the place](#what-can-be-seen-without-the-place).
 5. Full packs go to the chosen place and are read back from there.
 6. Core is asked to delete files whose blocks are all below three heights: what the place
    has confirmed, the two days or the week of step 2, and the coins Core has on its disk.
@@ -55,8 +57,52 @@ compares the archive with the chain byte for byte.
 | Core's list of unspent coins | 11.5 to 13 GB, as measured on phones with PocketCore |
 | The newest week of blocks | about 1.8 GB (estimate) |
 | The archiver's own lists | about 1.4 GB (estimate) |
+| The outlines of all older blocks | about 19 GB (estimate), 1.7 GB more every year |
 
-So a limit of 10 GB is enough for most of the way and not for the end.
+The limit is 40 GB when nobody has chosen one. Below that not all outlines fit at the
+end. The oldest ones are deleted first, and the node goes on. With 10 GB it stops near
+the end, because Core alone needs more.
+
+## What can be seen without the place
+
+Of every archived block the phone keeps an outline (`BlockOutline.kt`): its
+transactions, which coins each of them spent, and how much it paid to what kind of
+script. Times come from the headers, which Core always has. So EXPLORE shows when how
+much moved from which transaction to which, with the place out of reach.
+
+Only the place has the addresses, scripts and signatures. EXPLORE fetches the addresses
+of the transaction on the screen when the place answers, and says so when it does not.
+
+The archive has no txids of old transactions, neither here nor in the place, because
+each follows from those of its parents, back to the first block. A table of all of them
+would take 48 GB. An old transaction is therefore named by its place: `57043:1` is
+number 1 in block 57,043, counted from 0.
+
+An outline follows from the structure of a frame, which is its first part. So an
+archive that an older version made, or another phone, is not made again. The phone
+fetches the structures, checks them against the hashes it has, and keeps the outlines.
+That is about a tenth of the archive once, the newest first, in a thread of its own.
+
+Measured with the archive that version 0.3.1 made of blocks 0 to 189,689 (811 MB):
+142 MB were fetched in 1,179 requests, and the outlines take 47 MB. All 5,066,568
+transactions in them have the amounts, parents and order of the real blocks. The 19 GB
+for the whole chain are estimated from the 975 blocks in
+[lean-archive.md](lean-archive.md), by adding up what these fields cost there.
+
+## The registered descriptor's transactions
+
+While a descriptor is saved in SETTINGS, its transactions stay on the phone whole, with
+addresses and txids (`OwnTransactions.kt`). Core derives the scripts, for the first
+1,000 addresses of each branch. Every block is looked through before it is archived, and
+the newest ones once Core has caught up. What a replaced block held is taken back.
+
+Blocks that were archived before the descriptor was saved are not looked through. A scan
+finds the coins that are still unspent, and their transactions are fetched from the
+place. Older ones whose coins are all spent are not found. Their txids, apart from
+that of the transaction itself, are not known.
+
+The list lies in the app's own folder like the chain, not encrypted. FORGET THE
+DESCRIPTOR deletes it.
 
 ## Measured
 
@@ -96,5 +142,4 @@ chooses who it is while taking over. The other phone can only go on without addi
 ## Not there yet
 
 * Taking over works from a height Core knows. Before the first phone is there, there is nothing to take over.
-* EXPLORE asks Core. It shows only the header of a block that has left the phone.
 * The wallet servers of PocketCore.

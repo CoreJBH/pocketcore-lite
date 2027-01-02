@@ -7,7 +7,8 @@ import kotlin.concurrent.withLock
 
 /**
  * Keeps a [ChainArchiver] working for as long as Bitcoin Core runs: one thread
- * archives, another one brings the packs to the chosen place.
+ * archives, another one brings the packs to the chosen place, and a third one gets
+ * what should be on the phone and is only in the place.
  *
  * When something goes wrong, the archiver is closed and opened again from what is
  * on the disk. That is the same path as after the app was killed, so there is only
@@ -21,6 +22,8 @@ class ArchiveRunner(
     private val publish: (ArchiverState) -> Unit,
     /** What stopped the archiver, or null when it goes on. */
     private val failed: (Exception?) -> Unit,
+    /** Why something that should be on the phone could not be fetched. It is tried again. */
+    private val missed: (Exception) -> Unit = {},
     private val restMillis: Long = 5_000
 ) {
     private val lock = ReentrantLock()
@@ -72,13 +75,29 @@ class ArchiveRunner(
     }
 
     private fun drive(archiver: ChainArchiver) {
-        var sending = true
+        val running = java.util.concurrent.atomic.AtomicBoolean(true)
         val sender = thread(name = "archive-send", isDaemon = true) {
             var refusals = 0
-            while (sending && keepGoing()) {
+            while (running.get() && keepGoing()) {
                 refusals = if (archiver.send(archiver.wantsAll)) 0 else refusals + 1
                 publish(archiver.state)
                 if (!rest(if (refusals == 0) restMillis else minOf(MOST_REST, restMillis shl minOf(refusals, 10)))) break
+            }
+        }
+        // On its own, so that neither new blocks nor their way to the place wait for it.
+        val reader = thread(name = "archive-catch-up", isDaemon = true, priority = Thread.MIN_PRIORITY) {
+            var failures = 0
+            while (running.get() && keepGoing()) {
+                val more = try {
+                    archiver.catchUp { running.get() && keepGoing() }.also { failures = 0 }
+                } catch (failure: Exception) {
+                    missed(failure)
+                    // The place is out of reach, which the sender reports, or what it holds is damaged.
+                    failures++
+                    false
+                }
+                publish(archiver.state)
+                if (!more && !rest(minOf(MOST_REST, restMillis shl minOf(failures + 1, 10)))) break
             }
         }
         try {
@@ -90,9 +109,10 @@ class ArchiveRunner(
                 if (!more) rest(restMillis)
             }
         } finally {
-            sending = false
+            running.set(false)
             // A request that is under way ends by itself. The next archiver must not send beside it.
             sender.join()
+            reader.join()
         }
     }
 

@@ -14,6 +14,7 @@ import com.corejbh.pocketcorelite.archive.FolderStore
 import com.corejbh.pocketcorelite.archive.ManagedStore
 import com.corejbh.pocketcorelite.archive.MoveProgress
 import com.corejbh.pocketcorelite.archive.PhoneBudget
+import com.corejbh.pocketcorelite.chain.OwnTransactions
 import com.corejbh.pocketcorelite.archive.PhoneHistory
 import com.corejbh.pocketcorelite.archive.PhonePlan
 import com.corejbh.pocketcorelite.archive.Place
@@ -66,7 +67,7 @@ data class PlacesState(
     /** Google's page for the owner's consent, waiting to be opened. */
     val consent: Consent? = null,
     val history: PhoneHistory = PhoneHistory.WEEK,
-    val limitBytes: Long = PhoneBudget.LIMITS.first()
+    val limitBytes: Long = PhoneBudget.USUAL_LIMIT
 )
 
 /** An archive of another phone. [offer] is the state of its node that this phone can check and use, or null when there is none yet. */
@@ -93,7 +94,15 @@ object ArchivePlaces {
         private set
     lateinit var vault: ArchiveVault
         private set
+    @Volatile
     private var archive: CloudArchive? = null
+
+    /** For looking at old blocks. Null before the node has run. Does not wait for what the screen is doing with the place. */
+    val opened: CloudArchive? get() = archive
+
+    /** The registered wallet's transactions. */
+    lateinit var own: OwnTransactions
+        private set
 
     @Volatile
     private var stopMoving = false
@@ -108,6 +117,7 @@ object ArchivePlaces {
         context = anyContext.applicationContext
         directory = File(context.filesDir, "node")
         vault = ArchiveVault(directory, ::open)
+        own = OwnTransactions(File(directory, "own"))
         readBudget()
     }
 
@@ -405,7 +415,7 @@ object ArchivePlaces {
 
     private fun readBudget() {
         val history = PhoneHistory.entries.firstOrNull { it.name == preferences.getString("history", null) } ?: PhoneHistory.WEEK
-        val limit = preferences.getLong("limit", 0).takeIf { it in PhoneBudget.LIMITS } ?: PhoneBudget.LIMITS.first()
+        val limit = preferences.getLong("limit", 0).takeIf { it in PhoneBudget.LIMITS } ?: PhoneBudget.USUAL_LIMIT
         _state.update { it.copy(history = history, limitBytes = limit) }
     }
 

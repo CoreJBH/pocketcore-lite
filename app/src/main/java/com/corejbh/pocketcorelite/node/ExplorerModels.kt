@@ -18,14 +18,31 @@ data class BlockInfo(
     val weight: Long?,
     val txCount: Int,
     val headerOnly: Boolean,
-    val transactions: List<TxSummary>
+    val transactions: List<TxSummary>,
+    /** It has left Bitcoin Core: what is shown is what the phone keeps of every archived block. */
+    val archived: Boolean = false
 )
+
+/** A transaction's block and its number there, counted from 0. */
+data class TxPlace(val height: Long, val index: Int)
+
+/** Whether the addresses of an archived transaction are on the screen, or still in the archive's place. */
+enum class Addresses { HERE, LOADING, AWAY, ASK }
+
+/** One of the registered descriptor's transactions. */
+data class OwnTx(val place: TxPlace, val txid: String, val time: Long, val changeSats: Long)
+
+data class OwnTxs(val registered: Boolean = false, val since: Long = -1, val entries: List<OwnTx> = emptyList())
 
 data class TxInput(
     val prevTxid: String,
     val address: String?,
     val valueSats: Long?,
-    val coinbase: Boolean
+    val coinbase: Boolean,
+    /** Output [vout] of the transaction at [from], when the place is what is known of it. */
+    val from: TxPlace? = null,
+    val vout: Int = -1,
+    val type: String? = null
 )
 
 data class TxOutput(
@@ -49,7 +66,9 @@ data class TxSummary(
     val inputs: List<TxInput>,
     val outputs: List<TxOutput>,
     val totalOutSats: Long,
-    val feeSats: Long?
+    val feeSats: Long?,
+    val place: TxPlace? = null,
+    val complete: Boolean = true
 ) {
     val inputCount: Int get() = inputs.size
     val outputCount: Int get() = outputs.size
@@ -76,6 +95,8 @@ data class ExplorerState(
     val tx: TxSummary? = null,
     val txError: String? = null,
     val txNote: String? = null,
+    val txAddresses: Addresses = Addresses.HERE,
+    val own: OwnTxs = OwnTxs(),
     val broadcastInput: String = "",
     val broadcastBusy: Boolean = false,
     val broadcastReview: BroadcastReview? = null,

@@ -122,6 +122,9 @@ stored a second time. It has room for about 60 million items, roughly seven week
 at today's rate (estimated). Holding the last two months misses about 1.1 GB of the 24 GB
 that repeats of output addresses save (measured on the sample).
 
+What can be seen of old blocks without the cloud lies on the phone as well, about 19 GB
+for the whole chain. See [node.md](node.md#what-can-be-seen-without-the-place).
+
 ## In the cloud
 
 Packs of 64 MB, written once. `ObjectStore` is the whole interface: how much of an
