@@ -66,7 +66,8 @@ fun ChainArchiveCard(state: NodeUiState) {
         Muted(
             "Each block that Bitcoin Core has validated here is compressed, rebuilt from the compressed form and compared, " +
                 "then brought to the archive's place. It leaves the phone after it was read back from there. " +
-                "Signatures are kept. Pictures and texts that were put into blocks are cut out."
+                "Nothing is left out: every block can be given back exactly as it was. Signatures, addresses, pictures and texts are in the place. " +
+                "When, how much and from where to where stays on this phone."
         )
         SpacerH(12)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,6 +92,7 @@ fun ChainArchiveCard(state: NodeUiState) {
         SpacerH(10)
         InfoRow("Place", place?.label ?: "not chosen yet", mono = false, truncate = true)
         InfoRow("Validated here", if (state.blockchain != null) formatCount(state.blocks) else "-")
+        InfoRow("Stays on this phone", formatSize(now?.flowBytes ?: 0L))
         InfoRow("Waiting to be sent", formatSize(now?.waitingBytes ?: 0L))
         InfoRow("Blocks as they came", formatSize(now?.originalBytes ?: 0L))
         InfoRow("In the archive", archivedSize(now))
@@ -175,6 +177,13 @@ private fun note(state: NodeUiState, now: ArchiverState?, limit: Long): Pair<Str
     if (problem != null) {
         val waiting = if (now.hold == Hold.PLACE) " No new blocks are taken until then." else " It is tried again by itself."
         return Pair("${now.message ?: "The place cannot be reached"}. ${adviceFor(problem)}$waiting", true)
+    }
+    if (now != null && now.withoutFlow > 0) {
+        return Pair(
+            "${formatCount(now.withoutFlow)} old blocks cannot be read here: the part of the archive that stays on a phone is not on this one. If there are " +
+                "copies of it in the archive's place, they are fetched by themselves. New blocks are validated and archived all the same.",
+            true
+        )
     }
     return when (now?.hold) {
         Hold.LIMIT -> Pair(

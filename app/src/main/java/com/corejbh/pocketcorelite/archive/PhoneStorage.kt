@@ -29,8 +29,8 @@ data class PhonePlan(
     val packBytes: Int = 64 shl 20,
     /** Room for remembering which addresses and keys the archive already holds. */
     val knownItemBytes: Long = 768L shl 20,
-    /** Leave out files and text embedded in witness data. */
-    val dropEmbeddedData: Boolean = true,
+    /** Leave out files and text embedded in witness data. Then the blocks do not get their original bytes back. */
+    val dropEmbeddedData: Boolean = false,
     /** Everything on the phone together stays below this. */
     val limitBytes: Long = 10_000_000_000,
     /** When room runs short, blocks are archived earlier, but these newest ones stay as they came. */

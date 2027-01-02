@@ -309,7 +309,7 @@ class ChainArchiverTest {
         assertTrue(parts.size > 1)
         assertEquals(0, parts.first().first)
         parts.zipWithNext { a, b -> assertEquals(a.end, b.first) }
-        val catalog = File(folder.root, "phone/archive/frames.catalog").readBytes()
+        val catalog = File(folder.root, "phone/archive/frames.index").readBytes()
         assertArrayEquals(catalog, parts.flatMap { it.records }.fold(ByteArray(0)) { all, record -> all + record })
         val damaged = File(folder.root, "place/" + ArchiveList.name(0)).readBytes().also { it[40]++ }
         assertThrows(ArchiveFormatException::class.java) { ArchiveList.decode(damaged) }
@@ -475,11 +475,79 @@ class ChainArchiverTest {
         assertTrue("$least", least < 0.9)
     }
 
+    /** What happened stays on the phone, and the place has the rest and a copy of it. Each part alone is of no use. */
+    @Test
+    fun theFlowStaysHereAndItsCopyBringsALostPhoneBack() {
+        var whole = 0L
+        archiver().use {
+            core.connect(200)
+            drive(it)
+            it.send(all = true)
+            while (it.archive.flowCopies < it.archive.uploadedPackCount) assertTrue(it.send())
+            whole = it.archive.nextHeight
+        }
+        val phone = File(folder.root, "phone/archive")
+        val flow = File(phone, "flow").listFiles()!!.sortedBy { it.name }
+        assertTrue(flow.size > 3)
+        check(whole)
+        // Another phone that has the catalog and nothing else.
+        val other = folder.newFolder("other")
+        fun lose() {
+            other.listFiles()!!.forEach { it.deleteRecursively() }
+            listOf("frames.index", "packs.uploaded").forEach { File(phone, it).copyTo(File(other, it)) }
+        }
+        fun replay(archive: CloudArchive): Int {
+            var blocks = 0
+            ArchiveReplay(archive).run { height, stored -> assertArrayEquals(chain[height.toInt()].serialize(), stored.block.serialize()); blocks++ }
+            return blocks
+        }
+        lose()
+        CloudArchive(other, place, PACK).let {
+            assertEquals(whole, it.blocksWithoutFlow)
+            assertEquals(0L, it.flowBytes)
+            assertEquals(whole.toInt(), replay(it))
+            assertTrue(it.bringFlow())
+            assertEquals(0L, it.blocksWithoutFlow)
+            assertEquals(flow.sumOf { file -> file.length() }, it.flowBytes)
+        }
+        for (file in flow) assertArrayEquals(file.readBytes(), File(other, "flow/${file.name}").readBytes())
+        // A flow that went bad here is noticed, and the copy is used.
+        val bad = File(other, "flow/${flow[1].name}")
+        bad.writeBytes(bad.readBytes().also { it[it.size / 2]++ })
+        assertEquals(whole.toInt(), replay(CloudArchive(other, place, PACK)))
+        // Without the copies there is no way back, and that is said.
+        File(folder.root, "place").listFiles { file -> file.name.startsWith("flow-") }!!.forEach { it.delete() }
+        assertThrows(ArchiveFormatException::class.java) { replay(CloudArchive(other, place, PACK)) }
+        lose()
+        CloudArchive(other, place, PACK).let {
+            assertFalse(it.bringFlow())
+            assertThrows(ArchiveFormatException::class.java) { it.frameBlocks(0) }
+        }
+        check(whole)
+    }
+
+    /** A pack whose flow went bad must not leave, because Core would delete the blocks then. */
+    @Test
+    fun aPackIsNotSentWithoutItsFlow() {
+        archiver(plan.copy(pruneStepBytes = 1)).use {
+            core.connect(60)
+            it.work()
+            val flow = File(folder.root, "phone/archive/flow/flow-000000.pack")
+            val good = flow.readBytes()
+            flow.writeBytes(good.copyOf().also { bytes -> bytes[9]++ })
+            assertFalse(it.send())
+            assertEquals(0, it.archive.uploadedPackCount)
+            flow.writeBytes(good)
+            assertTrue(it.send())
+            assertTrue(it.archive.uploadedPackCount > 0)
+        }
+    }
+
     /** And here it waited for a pack that was not full and that nothing could fill any more. */
     @Test
     fun blocksGoOnArrivingAfterTheLimitWasNear() {
         val small = plan.copy(pruneStepBytes = 60_000, spareBytes = 30_000)
-        val stuck = listOf(1_250_000L, 1_300_000L, 1_350_000L).flatMap { limit -> listOf(3, 10).mapNotNull { every -> slowPlace(small.copy(limitBytes = limit), every, 5) } }
+        val stuck = listOf(1_320_000L, 1_360_000L, 1_400_000L).flatMap { limit -> listOf(3, 10).mapNotNull { every -> slowPlace(small.copy(limitBytes = limit), every, 5) } }
         assertTrue("${stuck.size} of 6 are stuck\n" + stuck.joinToString("\n"), stuck.isEmpty())
     }
 

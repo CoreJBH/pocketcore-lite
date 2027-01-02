@@ -30,6 +30,9 @@ interface FrameSource {
 /** Sizes of the parts of one frame, for reports and for the item numbering. */
 data class FrameParts(
     val structure: Int,
+    /** Free-form bytes that were worth predicting, and those that were not, such as pictures. */
+    val text: Int,
+    val blobs: Int,
     val loose: Int,
     val short: Int,
     val long: Int,
@@ -55,6 +58,9 @@ data class FrameMarks(val structureEnd: Int, val shortStart: Int)
  *  - What is left of the structure goes through [RangeCoder]. Hashes, keys and
  *    signatures are random, so they are stored as they are, each kind in its own
  *    section.
+ *  - Free-form bytes (pictures and texts in witness scripts, notes in outputs, coinbase
+ *    scripts) have sections of their own. So the structure holds nothing but what
+ *    happened: when, how much, and from which transaction to which.
  *
  * Whatever does not have the expected shape is stored literally: an unknown script
  * is an operation list, and bytes that are not even that are plain bytes. So a new
@@ -69,6 +75,9 @@ class LeanFrame private constructor(
     private val firstHeight: Long,
     private val shortBase: Long,
     private val longBase: Long,
+    /** Null in frames of version 1, which have free-form bytes in their structure. */
+    private val text: Text?,
+    private val blobs: Section,
     private val loose: Section,
     private val short: Section,
     private val long: Section,
@@ -96,6 +105,33 @@ class LeanFrame private constructor(
         fun bytes(): ByteArray = sink.toByteArray()
     }
 
+    /** Free-form bytes with a coder of their own, which is not started before somebody wants some. */
+    private class Text(private val source: FrameSource?, private val start: Int = 0, private val length: Int = 0) {
+        private val coder by lazy { if (source == null) RangeCoder.encoder() else RangeCoder.decoder(source.read(start, length)) }
+        private val passed = ArrayList<IntArray>()
+
+        fun put(context: Int, value: ByteArray) {
+            coder.bytes(context, value, value.size)
+        }
+
+        /** The statistics depend on everything before, so that is read first when something is wanted. */
+        fun take(context: Int, size: Int, reading: Boolean, rehearsing: Boolean): ByteArray {
+            if (!reading) {
+                passed.add(intArrayOf(context, size))
+                return ByteArray(size)
+            }
+            if (rehearsing) {
+                source!!.read(start, length)
+                return ByteArray(size)
+            }
+            for ((before, bytes) in passed) coder.bytes(before, NOTHING, bytes)
+            passed.clear()
+            return coder.bytes(context, NOTHING, size)
+        }
+
+        fun bytes(): ByteArray = coder.finish()
+    }
+
     /** An item that may not have been read yet: bytes at hand, a place in this frame, or a number. */
     private class Slot(private var bytes: ByteArray?, val size: Int, private val load: (() -> ByteArray)?) {
         fun get(): ByteArray = bytes ?: load!!().also { bytes = it }
@@ -111,6 +147,16 @@ class LeanFrame private constructor(
         }
         val at = section.skip(size)
         return if (reading) section.at(at, size) else ByteArray(size)
+    }
+
+    /** Free-form bytes. Those that look random cost time in a coder and gain nothing, so they are stored as they are. */
+    private fun content(context: Int, value: ByteArray, size: Int): ByteArray {
+        if (text == null) return coder.bytes(context, value, size)
+        if (size == 0) return NOTHING
+        if (size >= LEAST_BLOB && coder.flag(C_BLOB, encoding && looksRandom(value))) return move(blobs, value, size)
+        if (!encoding) return text.take(context, size, reading, rehearsing)
+        text.put(context, value)
+        return value
     }
 
     private class Item(val bytes: ByteArray) {
@@ -289,7 +335,7 @@ class LeanFrame private constructor(
         val source = input?.scriptSig ?: NOTHING
         if (!coder.flag(C_EMPTY_SCRIPT + (if (hasWitness) 2 else 0) + minOf(index, 1), source.isEmpty())) {
             if (coinbase) {
-                scriptSig = coder.bytes(C_COINBASE, source, coder.int(C_COINBASE, source.size))
+                scriptSig = content(C_COINBASE, source, coder.int(C_COINBASE, source.size))
             } else {
                 val spend = if (encoding) keyHashSpend(source, coin(parent, vout)) else null
                 if (coder.flag(C_KEY_LEFT_OUT + minOf(index, 1), spend != null)) {
@@ -344,7 +390,7 @@ class LeanFrame private constructor(
                             }
                             sink.toByteArray()
                         }
-                        I_DATA -> coder.bytes(C_DATA, part, coder.int(C_DATA, part.size))
+                        I_DATA -> content(C_DATA, part, coder.int(C_DATA, part.size))
                         else -> throw ArchiveFormatException("unknown witness item kind $kind")
                     }
                 )
@@ -537,7 +583,7 @@ class LeanFrame private constructor(
     private fun script(role: Int, source: ByteArray, nests: Boolean): ByteArray {
         val operations = if (encoding) operations(source, nests) else null
         if (!coder.flag(C_SCRIPT + role, operations != null)) {
-            return coder.bytes(C_SCRIPT + role, source, coder.int(C_SCRIPT + role, source.size))
+            return content(C_SCRIPT + role, source, coder.int(C_SCRIPT + role, source.size))
         }
         val out = MutableByteSink(64)
         var last = 0
@@ -569,7 +615,7 @@ class LeanFrame private constructor(
                 S_NESTED -> push(out, script(role + 1, data, false))
                 S_DATA -> {
                     val form = coder.symbol(C_PUSH + role, 2, operation?.code ?: 0)
-                    val bytes = coder.bytes(C_PUSH + role, data, coder.int(C_PUSH + role, data.size))
+                    val bytes = content(C_PUSH + role, data, coder.int(C_PUSH + role, data.size))
                     when (form) {
                         1 -> out.writeByte(76)
                         2 -> out.writeByte(77)
@@ -654,13 +700,31 @@ class LeanFrame private constructor(
         KeyRecovery.decompress(key.copyOfRange(1, 33), key[64].toInt() and 1 == 1)?.contentEquals(key.copyOfRange(33, 65)) == true
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val MAX_BLOCKS = 64
         private val MAGIC = byteArrayOf(0x50, 0x4c, 0x46) // "PLF"
         private val NOTHING = ByteArray(0)
         private val NESTED = ByteArray(1)
         private val SEQUENCES = intArrayOf(-1, -2, -3, 0, 1, -4)
         private const val RECENT_AMOUNTS = 64
+        // The sections behind the structure, in their order.
+        private const val TEXT = 1
+        private const val BLOBS = 2
+        private const val LOOSE = 3
+        private const val SHORT = 4
+        private const val LONG = 5
+        private const val SIGNATURES = 6
+        /** Shorter pieces are always worth a try. A script can push 520 bytes at once, and most pictures come in such pieces. */
+        private const val LEAST_BLOB = 256
+
+        /** Whether the values of the bytes are spread as evenly as in compressed or encrypted data. */
+        private fun looksRandom(value: ByteArray): Boolean {
+            val counts = IntArray(256)
+            for (byte in value) counts[byte.toInt() and 0xff]++
+            // The sum of squares is near n + n²/256 for random bytes. Text is at three times that and more.
+            val n = value.size.toDouble()
+            return counts.sumOf { it.toLong() * it } < 1.35 * (n + n * n / 256)
+        }
 
         /**
          * Encodes consecutive [blocks]. [shortBase] and [longBase] are the numbers
@@ -669,13 +733,15 @@ class LeanFrame private constructor(
         fun encode(firstHeight: Long, blocks: List<LeanBlock>, view: ChainView, shortBase: Long = 0, longBase: Long = 0): ByteArray {
             require(blocks.size in 1..MAX_BLOCKS) { "a frame holds 1 to $MAX_BLOCKS blocks" }
             val coder = RangeCoder.encoder()
-            val sections = List(4) { Section(null) }
+            val text = Text(null)
+            val sections = List(5) { Section(null) }
             val encoder = LeanFrame(
-                coder, view, view::item, firstHeight, shortBase, longBase, sections[0], sections[1], sections[2], sections[3]
+                coder, view, view::item, firstHeight, shortBase, longBase, text, sections[0], sections[1], sections[2], sections[3], sections[4]
             )
             blocks.forEachIndexed { index, block -> encoder.block(index, block, null) }
             val structure = coder.finish()
-            val out = MutableByteSink(structure.size + sections.sumOf { it.size } + 64)
+            val words = text.bytes()
+            val out = MutableByteSink(structure.size + words.size + sections.sumOf { it.size } + 64)
             out.write(MAGIC)
             out.writeByte(VERSION)
             out.writeByte(blocks.size)
@@ -683,8 +749,10 @@ class LeanFrame private constructor(
             out.writeCompactSize(shortBase)
             out.writeCompactSize(longBase)
             out.writeCompactSize(structure.size.toLong())
+            out.writeCompactSize(words.size.toLong())
             sections.forEach { out.writeCompactSize(it.size.toLong()) }
             out.write(structure)
+            out.write(words)
             sections.forEach { out.write(it.bytes()) }
             return out.toByteArray()
         }
@@ -697,18 +765,21 @@ class LeanFrame private constructor(
             val longBase: Long
             val parts: FrameParts
             val size: Int
+            val hasText: Boolean
 
             init {
                 val cursor = ByteCursor(source.read(0, minOf(HEAD_BYTES, source.size)))
                 if (!cursor.readBytes(3).contentEquals(MAGIC)) throw ArchiveFormatException("not a lean frame")
                 val version = cursor.readByte()
-                if (version != VERSION) throw ArchiveFormatException("frame version $version is newer than this app")
+                if (version !in 1..VERSION) throw ArchiveFormatException("frame version $version is newer than this app")
                 count = cursor.readByte()
                 firstHeight = cursor.readCompactSize()
                 shortBase = cursor.readCompactSize()
                 longBase = cursor.readCompactSize()
-                val sizes = List(5) { cursor.readCount(1 shl 30) }
-                parts = FrameParts(sizes[0], sizes[1], sizes[2], sizes[3], sizes[4])
+                hasText = version > 1
+                val sizes = List(if (hasText) 7 else 5) { cursor.readCount(1 shl 30) }
+                parts = if (hasText) FrameParts(sizes[0], sizes[1], sizes[2], sizes[3], sizes[4], sizes[5], sizes[6])
+                else FrameParts(sizes[0], 0, 0, sizes[1], sizes[2], sizes[3], sizes[4])
                 size = cursor.offset
                 if (size.toLong() + sizes.sumOf { it.toLong() } != source.size.toLong()) {
                     throw ArchiveFormatException("frame size does not match its header")
@@ -716,14 +787,14 @@ class LeanFrame private constructor(
             }
 
             fun start(section: Int): Int {
-                val sizes = listOf(parts.structure, parts.loose, parts.short, parts.long, parts.signatures)
+                val sizes = listOf(parts.structure, parts.text, parts.blobs, parts.loose, parts.short, parts.long, parts.signatures)
                 return size + sizes.take(section).sum()
             }
         }
 
         fun parts(frame: ByteArray): FrameParts = Head(FrameSource.of(frame)).parts
 
-        fun marks(source: FrameSource): FrameMarks = Head(source).let { FrameMarks(it.start(1), it.start(2)) }
+        fun marks(source: FrameSource): FrameMarks = Head(source).let { FrameMarks(it.start(TEXT), it.start(SHORT)) }
 
         /**
          * Reads a frame. With [wanted], only the chosen transactions are complete;
@@ -773,10 +844,12 @@ class LeanFrame private constructor(
             val structure = source.read(head.size, parts.structure)
             val reader = LeanFrame(
                 RangeCoder.decoder(structure), null, items, head.firstHeight, head.shortBase, head.longBase,
-                Section(source, head.start(1), parts.loose),
-                Section(source, head.start(2), parts.short),
-                Section(source, head.start(3), parts.long),
-                Section(source, head.start(4), parts.signatures),
+                if (head.hasText) Text(source, head.start(TEXT), parts.text) else null,
+                Section(source, head.start(BLOBS), parts.blobs),
+                Section(source, head.start(LOOSE), parts.loose),
+                Section(source, head.start(SHORT), parts.short),
+                Section(source, head.start(LONG), parts.long),
+                Section(source, head.start(SIGNATURES), parts.signatures),
                 rehearsing
             )
             return (0 until head.count).map { reader.block(it, null, wanted) }
@@ -788,12 +861,12 @@ class LeanFrame private constructor(
         /** The new items of a frame, in the order they are numbered. */
         fun newItems(frame: ByteArray, size: Int): List<ByteArray> {
             val head = Head(FrameSource.of(frame))
-            val at = head.start(if (size == 20) 2 else 3)
+            val at = head.start(if (size == 20) SHORT else LONG)
             val count = if (size == 20) head.parts.shortItems else head.parts.longItems
             return List(count) { frame.copyOfRange(at + it * size, at + (it + 1) * size) }
         }
 
-        private const val HEAD_BYTES = 5 + 9 * 8
+        private const val HEAD_BYTES = 5 + 11 * 8
 
         internal fun typeOf(script: ByteArray): Int = when {
             script.size == 25 && script[0].toInt() == 0x76 && script[1] == 0xa9.toByte() && script[2].toInt() == 20 &&
@@ -866,6 +939,7 @@ class LeanFrame private constructor(
         private const val C_CUT = 0x0b300
         private const val C_SIGHASH = 0x0b400
         private const val C_ODD = 0x0b500
+        private const val C_BLOB = 0x0b600
         private const val C_OUTPUT_TYPE = 0x0c000
         private const val C_ZERO = 0x0d000
         private const val C_RECENT_AMOUNT = 0x0d100

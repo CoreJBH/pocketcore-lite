@@ -61,7 +61,8 @@ data class ArchiverPlan(
     val mostRawBytes: Long = 4_000_000_000,
     val frameBytes: Int = 6_000_000,
     val knownItemBytes: Long = 768L shl 20,
-    val dropEmbeddedData: Boolean = true,
+    /** Leave out files and text embedded in witness data. Such blocks cannot be given to other nodes. */
+    val dropEmbeddedData: Boolean = false,
     /** Frames that are checked at the same time. */
     val workers: Int = 2,
     /**
@@ -97,6 +98,10 @@ data class ArchiverState(
     val archivedBytes: Long = 0,
     val waitingBytes: Long = 0,
     val phoneBytes: Long = 0,
+    /** The part of the archive that stays on the phone. */
+    val flowBytes: Long = 0,
+    /** Of so many blocks that part is not here, so that they cannot be read. */
+    val withoutFlow: Long = 0,
     val coreBytes: Long = 0,
     val limitBytes: Long = 0,
     /** Blocks that left the phone and are not in the place. */
@@ -134,7 +139,9 @@ class ChainArchiver(
     /** The owner knows that blocks are missing and wants to go on without them. */
     private val goesOnWithGaps: () -> Boolean = { false },
     /** The share of its full speed that the archiver may work at now, from 0 to 1. Asked before every frame. */
-    private val pace: () -> Double = { 1.0 }
+    private val pace: () -> Double = { 1.0 },
+    /** The place has so much room that a copy of what stays on the phone may lie there as well. */
+    private val copiesFlow: () -> Boolean = { true }
 ) : Closeable {
     @Volatile
     var plan = plan
@@ -160,6 +167,7 @@ class ChainArchiver(
     private var gaps: CloudArchive.Gaps? = null
     private var looked = false
     private var lookedAt = 0L
+    private var askForFlowAt = System.nanoTime()
     private val waitsForOwner: Boolean get() = gaps != null && !goesOnWithGaps()
     private var networkHeld = false
     /** How large the blocks are that were archived last. */
@@ -602,7 +610,7 @@ class ChainArchiver(
         state = ArchiverState(
             tip = tip, archived = archive.nextHeight, stored = archive.storedHeight, storedBytes = archive.storedBytes,
             originalBytes = archive.originalBytes, archivedBytes = archive.archivedBytes, waitingBytes = archive.waitingBytes,
-            phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes, gaps = gaps, hold = hold,
+            phoneBytes = theirs + ours, flowBytes = archive.flowBytes, withoutFlow = archive.blocksWithoutFlow, coreBytes = theirs, limitBytes = plan.limitBytes, gaps = gaps, hold = hold,
             problem = problem?.let { (it as? PlaceException)?.problem ?: PlaceProblem.OFFLINE },
             message = problem?.message
         )
@@ -618,7 +626,16 @@ class ChainArchiver(
             looked = true
             lookedAt = System.nanoTime()
         }
-        if (!waitsForOwner) archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
+        if (!waitsForOwner) {
+            archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
+            sendProblem = null
+            // Behind the packs and never instead of them: blocks wait for packs, and for nothing else.
+            if (archive.flowCopies < archive.uploadedPackCount && copiesFlow()) archive.copyFlow(COPIES_AT_ONCE)
+            // After this phone took the archive of another one over.
+            if (archive.blocksWithoutFlow > 0 && System.nanoTime() > askForFlowAt) {
+                askForFlowAt = System.nanoTime() + (if (archive.bringFlow { archive.fullPackWaits.not() }) 0 else ASK_AGAIN_NANOS)
+            }
+        }
         sendProblem = null
         publish()
         true
@@ -639,6 +656,9 @@ class ChainArchiver(
     private companion object {
         const val MOST_REST_NANOS = 60_000_000_000L
         const val LOOK_NANOS = 60_000_000_000L
+        const val ASK_AGAIN_NANOS = 30 * 60_000_000_000L
+        /** So few copies that the next pack does not wait long. */
+        const val COPIES_AT_ONCE = 8
         const val COINS_NANOS = 10 * 60_000_000_000L
         /** This part of [ArchiverPlan.mostRawBytes] may wait for the archiver. The rest is for what Core keeps for itself. */
         const val AHEAD = 0.3

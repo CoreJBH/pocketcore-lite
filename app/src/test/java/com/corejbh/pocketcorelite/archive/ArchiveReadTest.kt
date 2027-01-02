@@ -4,6 +4,7 @@ import com.corejbh.pocketcorelite.core.Hashes
 import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Before
@@ -103,7 +104,7 @@ class ArchiveReadTest {
             val archive = storage.archive
             val (_, requests) = store.count { ArchiveReplay(archive).run { _, _ -> } }
             assertTrue("$requests requests", requests <= 2 * archive.uploadedPackCount + archive.frameCount / 8)
-            assertEquals("nothing twice", archive.archivedBytes, archive.fetchedBytes)
+            assertEquals("nothing twice", archive.storedBytes, archive.fetchedBytes)
         }
     }
 
@@ -135,5 +136,46 @@ class ArchiveReadTest {
         layout.writeBytes(written.clone().also { it[2]++; it[17]++; it[35]++ }.copyOf(written.size - 5))
         open().use { compare(it.archive) }
         assertArrayEquals(written, layout.readBytes())
+    }
+
+    /** An archive that version 0.3.1 made from the first 320 blocks is still read, and is added to in the new way. */
+    @Test
+    fun anArchiveFromBeforeTheFlowIsStillRead() {
+        val root = folder.newFolder("old")
+        java.util.zip.ZipInputStream(javaClass.getResourceAsStream("/archive/made-by-0.3.1.zip")!!).use { zip ->
+            generateSequence { zip.nextEntry }.forEach { File(root, it.name).apply { parentFile!!.mkdirs() }.writeBytes(zip.readBytes()) }
+        }
+        val originals = java.io.DataInputStream(java.util.zip.GZIPInputStream(File("src/main/assets/blocks/mainnet-first-1000.packed").inputStream())).use { input ->
+            input.readInt()
+            List(330) { ByteArray(input.readInt()).also(input::readFully) }
+        }
+        val old = File(root, "phone/archive/frames.catalog")
+        fun archive() = CloudArchive(File(root, "phone/archive"), FolderStore(File(root, "place")), 16_000)
+        fun check(archive: CloudArchive, upTo: Int) {
+            var next = 0
+            ArchiveReplay(archive).run { height, stored ->
+                assertEquals(next.toLong(), height)
+                assertArrayEquals(originals[next++], stored.block.serialize())
+            }
+            assertEquals(upTo, next)
+        }
+        assertTrue(old.isFile)
+        check(archive(), 320)
+        assertFalse(old.exists())
+        check(archive(), 320)
+        val view = object : ChainView {
+            override fun find(txid: ByteArray): com.corejbh.pocketcorelite.core.TxRef? = null
+            override fun txid(ref: com.corejbh.pocketcorelite.core.TxRef) = throw IllegalStateException()
+            override fun output(ref: com.corejbh.pocketcorelite.core.TxRef, vout: Int) = throw IllegalStateException()
+            override fun itemNumber(item: ByteArray) = -1L
+            override fun item(number: Long, size: Int) = throw IllegalStateException()
+        }
+        archive().let {
+            val more = originals.subList(320, 330).map { bytes -> LeanBlock(com.corejbh.pocketcorelite.core.Block.parse(bytes), emptyList()) }
+            it.append(LeanFrame.encode(320, more, view, it.shortItems, it.longItems), 320, 10, 2_160)
+            assertEquals(0L, it.blocksWithoutFlow)
+            it.upload(all = true)
+        }
+        check(archive(), 330)
     }
 }

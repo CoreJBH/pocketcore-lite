@@ -89,7 +89,7 @@ class StateList(
 
         /** Paths come from outside. None may lead out of the folder, and only known places may be filled. */
         internal fun safe(path: String): String {
-            require(path.matches(Regex("(data/chainstate|data/blocks|data/blocks/index|archive|parents)/[A-Za-z0-9._-]+|archiver\\.properties")))
+            require(path.matches(Regex("(data/chainstate|data/blocks|data/blocks/index|archive|archive/flow|parents)/[A-Za-z0-9._-]+|archiver\\.properties")))
             require(path.split('/').none { it == "." || it == ".." })
             return path
         }
@@ -105,7 +105,9 @@ internal fun stateFiles(node: File): List<StateList.Entry> {
     val table: (String) -> Boolean = { it == "CURRENT" || it.startsWith("MANIFEST-") || it.endsWith(".ldb") || it.endsWith(".log") }
     return list("data/chainstate", table) + list("data/blocks/index", table) +
         list("data/blocks") { it == "xor.dat" || (it.endsWith(".dat") && (it.startsWith("blk") || it.startsWith("rev"))) } +
-        list("archive") { it == "frames.catalog" || it == "packs.uploaded" || it.endsWith(".pack") } +
+        list("archive") { it == "frames.index" || it == "packs.uploaded" || it.endsWith(".pack") } +
+        // What these packs need. That of all others is too much for here; its copies lie beside the packs.
+        list("archive/flow") { File(node, "archive/" + it.replace("flow-", "blocks-")).isFile } +
         list("parents") { true } +
         listOf("archiver.properties").filter { File(node, it).isFile }.map { StateList.Entry(it, File(node, it).length()) }
 }

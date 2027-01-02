@@ -3,10 +3,11 @@
 Bitcoin full node on your phone, at about half the storage.
 
 - Every block is validated on the phone. Old ones leave it only after they arrived in the archive.
-- **Lean archive** — the full history in a cloud folder, about 16 GB on the phone.
-  Blocks 0–982,478 are 794 GB; the archive is estimated at about 334 GB without
-  the pictures and text embedded in witness data, and about 376 GB with them.
-  Every signature is kept. Estimates come from 975 real blocks, see
+- **Lean archive** — the full history, every block byte for byte. Blocks 0–982,478 are
+  794 GB. The archive needs about 345 GB in a place you choose, for signatures,
+  addresses and pictures, and about 30 GB on the phone for what happened: when, how
+  much, and from which transaction to which. With Bitcoin Core's own files the phone
+  needs about 45 GB. These estimates come from 975 real blocks, see
   [docs/lean-archive.md](docs/lean-archive.md).
 - No bridge nodes. No trusted third parties. Verify, don't trust.
 

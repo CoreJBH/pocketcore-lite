@@ -66,8 +66,13 @@ data class PlacesState(
     /** Google's page for the owner's consent, waiting to be opened. */
     val consent: Consent? = null,
     val history: PhoneHistory = PhoneHistory.WEEK,
-    val limitBytes: Long = PhoneBudget.LIMITS.first()
+    val limitBytes: Long = PhoneBudget.LIMITS.first(),
+    /** What stays free in Google Drive, whatever the archive needs. */
+    val driveReserve: Long = DRIVE_RESERVES[1]
 )
+
+/** What an owner can choose to keep free in Google Drive, which holds photos and mail as well. */
+val DRIVE_RESERVES = listOf(5_000_000_000, 20_000_000_000, 50_000_000_000)
 
 /** An archive of another phone. [offer] is the state of its node that this phone can check and use, or null when there is none yet. */
 class OtherArchive(val folder: String, val offer: StateTaker.Offer?)
@@ -107,7 +112,7 @@ object ArchivePlaces {
         if (::context.isInitialized) return
         context = anyContext.applicationContext
         directory = File(context.filesDir, "node")
-        vault = ArchiveVault(directory, ::open)
+        vault = ArchiveVault(directory, { _state.value.driveReserve }, ::open)
         readBudget()
     }
 
@@ -335,6 +340,9 @@ object ArchivePlaces {
         marks.takenFrom = null
     }
 
+    /** Whether copies of what stays on the phone may lie in the place as well. */
+    fun hasRoomForCopies(): Boolean = vault.hasRoomForCopies()
+
     /** Names and sizes of the files in the chosen place. */
     fun sizesInPlace(): Map<String, Long> = vault.inPlace { it.objects() }
 
@@ -450,7 +458,14 @@ object ArchivePlaces {
     private fun readBudget() {
         val history = PhoneHistory.entries.firstOrNull { it.name == preferences.getString("history", null) } ?: PhoneHistory.WEEK
         val limit = preferences.getLong("limit", 0).takeIf { it in PhoneBudget.LIMITS } ?: PhoneBudget.LIMITS.first()
-        _state.update { it.copy(history = history, limitBytes = limit) }
+        val reserve = preferences.getLong("drive-reserve", 0).takeIf { it in DRIVE_RESERVES } ?: DRIVE_RESERVES[1]
+        _state.update { it.copy(history = history, limitBytes = limit, driveReserve = reserve) }
+    }
+
+    fun chooseDriveReserve(bytes: Long) {
+        require(bytes in DRIVE_RESERVES)
+        preferences.edit().putLong("drive-reserve", bytes).apply()
+        _state.update { it.copy(driveReserve = bytes) }
     }
 
     /** What a node gives to its [com.corejbh.pocketcorelite.archive.PhoneStorage]. */

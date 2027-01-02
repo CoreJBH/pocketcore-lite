@@ -60,6 +60,8 @@ sealed interface Choice {
  */
 class ArchiveVault(
     private val directory: File,
+    /** Room that the owner wants to keep free in an account that is used for other things as well. */
+    private val reserve: () -> Long = { 0 },
     private val opener: (place: Place, folder: String) -> ManagedStore
 ) : ObjectStore {
     private val file = File(directory, "place.properties")
@@ -176,9 +178,21 @@ class ArchiveVault(
 
     override fun discard(name: String) = store().delete(name)
 
-    private fun requireRoom(store: ManagedStore, bytes: Long) {
+    private fun requireRoom(store: ManagedStore, bytes: Long, kind: PlaceKind? = current?.kind) {
         val free = store.freeBytes() ?: return
         if (free < bytes + SPARE) throw PlaceException(PlaceProblem.FULL, "There is not enough room left")
+        if (kind == PlaceKind.DRIVE && free < bytes + reserve()) {
+            throw PlaceException(PlaceProblem.FULL, "Only the room is left that you want to keep free")
+        }
+    }
+
+    /**
+     * Whether there is so much room that copies of the flow can lie there as well. They must
+     * not take the room that the packs need until the chain's end.
+     */
+    fun hasRoomForCopies(): Boolean {
+        val free = store().freeBytes() ?: return true
+        return free > ROOM_FOR_COPIES + (if (current?.kind == PlaceKind.DRIVE) reserve() else 0)
     }
 
     // ---------------------------------------------------------------- looking
@@ -209,12 +223,12 @@ class ArchiveVault(
      * Writes a small file in two steps, reads it back and removes it. A place
      * that fails here cannot hold the archive, whatever its name promises.
      */
-    fun test(place: Place) = test(open(place))
+    fun test(place: Place) = test(open(place), place.kind)
 
-    private fun test(store: ManagedStore) {
+    private fun test(store: ManagedStore, kind: PlaceKind) {
         val name = "check-" + randomHex(6)
         val bytes = ByteArray(TEST_PIECE + 1000).also(SecureRandom()::nextBytes)
-        requireRoom(store, bytes.size.toLong())
+        requireRoom(store, bytes.size.toLong(), kind)
         var failure: Throwable? = null
         try {
             send(store, name, bytes.size.toLong()) { offset ->
@@ -258,7 +272,7 @@ class ArchiveVault(
      */
     fun choose(place: Place, archive: CloudArchive): Choice {
         val store = open(place)
-        test(store)
+        test(store, place.kind)
         return archive.still {
             val packs = archive.uploadedPacks()
             val there = if (packs.isEmpty()) emptyMap() else store.objects()
@@ -323,7 +337,7 @@ class ArchiveVault(
         }
         val first = archive.uploadedPacks()
         val there = to.objects()
-        requireRoom(to, first.sumOf { maxOf(0, it.bytes - (there[it.name] ?: 0)) })
+        requireRoom(to, first.sumOf { maxOf(0, it.bytes - (there[it.name] ?: 0)) }, place.kind)
         var done = 0
         var bytes = 0L
         while (true) {
@@ -412,8 +426,9 @@ class ArchiveVault(
     private companion object {
         /** Room that is never used, so that a disk does not run completely full. */
         const val SPARE = 32L shl 20
+        const val ROOM_FOR_COPIES = 110_000_000_000L
         /** What lies beside the packs. */
-        val OWN = listOf("list-", "state-", "writer-")
+        val OWN = listOf("list-", "state-", "writer-", "flow-")
         const val TEST_PIECE = 1 shl 20
         const val PIECE = 8 shl 20
         val PACK_NAME = Regex("blocks-[0-9]{6}\\.pack")

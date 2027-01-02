@@ -111,10 +111,11 @@ compares the archive with the chain byte for byte.
 | | At today's height |
 |---|---|
 | Core's list of unspent coins | 11.5 to 13 GB, as measured on phones with PocketCore |
+| The part of the archive that stays on the phone | about 30 GB (estimate), 2.6 GB more each year |
 | The newest week of blocks | about 1.8 GB (estimate) |
 | The archiver's own lists | about 1.4 GB (estimate) |
 
-So a limit of 10 GB is enough for most of the way and not for the end.
+Together about 45 GB, and 48 GB while Core tidies its coins. The smallest limit is 55 GB.
 
 ## Measured
 

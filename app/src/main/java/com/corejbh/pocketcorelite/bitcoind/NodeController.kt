@@ -427,6 +427,7 @@ object NodeController {
                     ArchivePlaces.directory, cloud, CoreBlockFiles(File(data, "blocks")),
                     ArchiveLink(client, data, network = { archiveNetwork(client, it) }, share = { shareForArchive = it }), now,
                     inPlace = ArchivePlaces::sizesInPlace, goesOnWithGaps = marks::goesOnWithGaps,
+                    copiesFlow = ArchivePlaces::hasRoomForCopies,
                     pace = { _state.value.thermal.let { if (it.enabled) it.load else 1.0 } }
                 )
             },
