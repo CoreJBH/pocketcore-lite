@@ -22,13 +22,60 @@ asks for it. Signet and Testnet4 are not archived; they keep their newest blocks
    Core writes that second file only for blocks that it has validated. The block's hash,
    its merkle root and the checksum of the undo data are compared.
 4. `ChainArchiver` encodes up to 64 blocks into a frame
-   ([lean-archive.md](lean-archive.md)), decodes the frame again and compares.
-5. Full packs go to the chosen place and are read back from there.
+   ([lean-archive.md](lean-archive.md)), decodes the frame again and compares. Of the
+   keys that the archive leaves out, some are found again at this point, see below.
+5. A pack goes to the chosen place only when it is full, so nothing is added to it any
+   more. Every frame that the catalog lists for it has to be in the file. Then the place
+   has to hold that same file: Google Drive tells the SHA-256 of what it stores, and a
+   piece is read to see that reading works. From every other place the whole file is
+   read back and compared with the catalog.
 6. Core is asked to delete files whose blocks are all below three heights: what the place
    has confirmed, the two days or the week of step 2, and the coins Core has on its disk.
 
 The last one matters because Core deletes files before it writes its coins. Killed in
 between, it starts from the older coins and needs the blocks after them again.
+
+### What is checked once and not twice
+
+Finding a left-out key from its signature took three quarters of the archiver's work. A
+key is left out only of the plain forms of a spend, and only when its hash is the one in
+the coin. Such a spend is valid only when the signature fits that key, so a block of the
+chain already says that the key can be found. What could go wrong is how this app
+computes the signed message, and that depends on the kind of signature. So keys are found
+again for every rare kind, for the first input of every very large transaction, and for
+one in sixty-four of the rest. Every other byte of every block is compared.
+
+Core keeps all its own checks and its own default for `assumevalid`.
+
+### What went wrong in 0.3.0 and 0.3.1
+
+While a full pack was on its way, the next one was begun. The sender then took that one as
+well, although it was still being filled. What was added to it during its upload was
+neither sent nor kept, the catalog had it all the same, and Core deleted the blocks. The
+pack was compared after the upload, but with what had been sent and not with the catalog.
+The tests that compared 189,696 rebuilt blocks wrote to a folder on the same disk. An
+upload took no time there, so nothing was ever added during one. `ChainArchiverTest` now
+adds blocks in the middle of uploads.
+
+The app looks for such files when it starts. When blocks are missing, or the whole
+folder is, it stops adding and says so, and the owner chooses: START OVER begins at the
+first block with a new folder and does not touch the old one, GO ON WITHOUT leaves them
+missing.
+
+## Heat
+
+`ThermalGuard` looks every five seconds at the battery's temperature, Android's thermal
+status and its forecast (`getThermalHeadroom`).
+
+| | The archiver | New blocks |
+|---|---|---|
+| Cool | several frames at once | arrive |
+| 38 °C, or headroom 0.8 | one thing at a time | arrive |
+| 40 °C, status MODERATE, or headroom 0.9 | the same, and rests as long as it works | a minute on, a minute off |
+| 43 °C, status SEVERE, or headroom 1.0 | rests | paused until it is cool again |
+
+The sync profile in SETTINGS sets how much is done at once on a cool phone. The steps
+were tested with made-up temperatures. How warm a phone gets was not measured yet.
 
 ## What can be interrupted
 

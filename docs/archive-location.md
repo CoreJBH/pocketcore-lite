@@ -17,7 +17,7 @@ compares each one.
 
 ## What happens to the data
 
-The archive's files are deleted in one place only after another copy was read back
+The archive's files are deleted in one place only after another copy was there in full
 and matched the hashes on the phone.
 
 * **Changing the place** when files exist: every file is copied, read back and
@@ -43,6 +43,9 @@ The phone keeps the list of what the files contain, with the hashes. A copy of i
 put beside them every few files. Another phone goes on from the saved state of the
 node, see [node.md](node.md).
 
+* **The files are gone,** or some end too early: nothing is added until the owner has
+  chosen between START OVER and GO ON WITHOUT. A folder that comes back out of the trash
+  is noticed within a minute.
 * **The permission for Google Drive ends** or is withdrawn: the screen says
   CONNECT AGAIN. Nothing is lost, and uploads continue where they were.
 

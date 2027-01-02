@@ -20,7 +20,7 @@ internal class RangeCoder private constructor(private val input: ByteArray?, pri
     private var code = 0
     private var output = ByteArray(if (input == null) 1 shl 16 else 0)
     private var size = 0
-    private val table = IntArray(1 shl TABLE_BITS) { HALF }
+    private val table = IntArray(1 shl TABLE_BITS).also { it.fill(HALF) }
 
     init {
         if (input != null) repeat(4) { code = (code shl 8) or next() }
