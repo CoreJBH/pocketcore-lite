@@ -1,0 +1,146 @@
+T 0 headers 0 blocks 0 archived 0 raw 0 out 0 corecpu 0 javacpu 0 held 0 conns 2 phone 0 core 0
+T 60 headers 0 blocks 0 archived 0 raw 0 out 0 corecpu 1 javacpu 0 held 0 conns 7 phone 822111221 core 16800757
+T 120 headers 0 blocks 0 archived 0 raw 0 out 0 corecpu 2 javacpu 1 held 0 conns 8 phone 822123065 core 16812601
+T 180 headers 520600 blocks 0 archived 0 raw 0 out 0 corecpu 5 javacpu 1 held 0 conns 8 phone 822142684 core 16832220
+T 240 headers 982744 blocks 11115 archived 6912 raw 1548361 out 865831 corecpu 8 javacpu 4 held 0 conns 8 phone 825847566 core 19581285
+T 300 headers 982744 blocks 65907 archived 65536 raw 18674635 out 10061989 corecpu 16 javacpu 13 held 0 conns 8 phone 869736215 core 53353042
+T 360 headers 982744 blocks 115183 archived 114368 raw 103099501 out 43460440 corecpu 26 javacpu 22 held 0 conns 8 phone 1014162114 core 161481473
+coins written in 2406 ms
+T 420 headers 982745 blocks 153916 archived 150144 raw 690206702 out 264826448 corecpu 59 javacpu 71 held 0 conns 7 phone 1843085797 core 880751813
+T 480 headers 982745 blocks 184099 archived 183283 raw 1622365785 out 605060861 corecpu 107 javacpu 163 held 0 conns 8 phone 2877167983 core 1892112197
+T 540 headers 982746 blocks 197873 archived 194907 raw 2679928371 out 990289929 corecpu 165 javacpu 285 held 0 conns 7 phone 3296866143 core 2301218975
+T 600 headers 982747 blocks 209158 archived 207052 raw 3800670477 out 1396199877 corecpu 224 javacpu 409 held 0 conns 8 phone 2688612968 core 1672304464
+coins written in 601 ms
+T 661 headers 982747 blocks 219487 archived 217188 raw 5032928798 out 1834325633 corecpu 291 javacpu 536 held 0 conns 8 phone 3061050777 core 2025542808
+T 721 headers 982748 blocks 228445 archived 225354 raw 6334506666 out 2291262039 corecpu 354 javacpu 668 held 0 conns 8 phone 3696001770 core 2614720121
+T 781 headers 982748 blocks 240567 archived 232162 raw 7416573275 out 2683930196 corecpu 428 javacpu 793 held 0 conns 8 phone 4933083682 core 3826098129
+T 841 headers 982748 blocks 255546 archived 238834 raw 8530925269 out 3082724635 corecpu 494 javacpu 921 held 0 conns 8 phone 4512704014 core 3606888125
+T 901 headers 982748 blocks 269294 archived 248004 raw 9592850685 out 3474554586 corecpu 565 javacpu 1040 held 0 conns 8 phone 4969727305 core 4017953000
+T 961 headers 982748 blocks 273240 archived 258352 raw 10914233130 out 3973433084 corecpu 600 javacpu 1183 held 22 conns 8 phone 5071399945 core 4104879586
+T 1021 headers 982748 blocks 281868 archived 266676 raw 12000825167 out 4384139025 corecpu 663 javacpu 1303 held 22 conns 0 phone 6337321182 core 5319981318
+T 1081 headers 982748 blocks 284047 archived 273654 raw 13306847151 out 4900585433 corecpu 683 javacpu 1448 held 45 conns 2 phone 4485399536 core 3376815656
+T 1141 headers 982749 blocks 289698 archived 280434 raw 14433963738 out 5344148009 corecpu 734 javacpu 1582 held 45 conns 4 phone 4547057619 core 3431168415
+T 1201 headers 982749 blocks 294554 archived 286347 raw 15545502336 out 5778455831 corecpu 781 javacpu 1717 held 45 conns 4 phone 4371172590 core 3423570969
+coins written in 903 ms
+T 1261 headers 982749 blocks 301651 archived 290586 raw 16585076142 out 6190131085 corecpu 846 javacpu 1842 held 45 conns 6 phone 5078220453 core 4097273801
+T 1321 headers 982749 blocks 307336 archived 296250 raw 17792800829 out 6666294611 corecpu 897 javacpu 1979 held 45 conns 0 phone 6658316654 core 5692536515
+T 1381 headers 982749 blocks 309612 archived 302278 raw 19143530834 out 7194603311 corecpu 920 javacpu 2127 held 68 conns 2 phone 4291852187 core 3209532770
+T 1441 headers 982749 blocks 314576 archived 307546 raw 20291310327 out 7648256677 corecpu 970 javacpu 2258 held 68 conns 3 phone 4861045751 core 3713591523
+T 1501 headers 982749 blocks 319915 archived 312279 raw 21400794418 out 8086255597 corecpu 1024 javacpu 2387 held 68 conns 5 phone 4571694637 core 3653862993
+T 1561 headers 982749 blocks 324452 archived 316962 raw 22549868106 out 8540635691 corecpu 1078 javacpu 2518 held 68 conns 8 phone 4918563370 core 3918215340
+T 1621 headers 982749 blocks 329107 archived 321193 raw 23598853091 out 8956453706 corecpu 1134 javacpu 2645 held 68 conns 8 phone 5278527251 core 4263201631
+T 1682 headers 982749 blocks 332823 archived 325159 raw 24708090482 out 9393085853 corecpu 1189 javacpu 2775 held 68 conns 7 phone 6037935724 core 4962364977
+T 1742 headers 982749 blocks 335115 archived 329349 raw 25978888015 out 9897643606 corecpu 1224 javacpu 2920 held 90 conns 5 phone 5481497378 core 4377819905
+T 1802 headers 982749 blocks 339116 archived 332587 raw 27089395219 out 10337709846 corecpu 1278 javacpu 3053 held 90 conns 0 phone 6424627759 core 5283280075
+coins written in 1204 ms
+T 1862 headers 982749 blocks 342416 archived 335600 raw 28214051061 out 10787209980 corecpu 1327 javacpu 3187 held 114 conns 3 phone 5388487226 core 4423347279
+T 1922 headers 982749 blocks 346378 archived 338768 raw 29197832627 out 11183606697 corecpu 1398 javacpu 3308 held 114 conns 0 phone 6620318045 core 5631061582
+T 1982 headers 982749 blocks 347145 archived 342367 raw 30490076182 out 11710574649 corecpu 1415 javacpu 3457 held 137 conns 0 phone 5067375454 core 3985364291
+T 2042 headers 982749 blocks 350124 archived 345281 raw 31631128391 out 12170510429 corecpu 1464 javacpu 3594 held 137 conns 2 phone 4808835986 core 3764240119
+T 2102 headers 982749 blocks 353771 archived 347815 raw 32647213320 out 12587283345 corecpu 1529 javacpu 3718 held 137 conns 6 phone 5572933791 core 4490115786
+T 2162 headers 982749 blocks 355458 archived 350802 raw 33774268086 out 13051074379 corecpu 1565 javacpu 3858 held 161 conns 0 phone 5339467501 core 4419433443
+T 2222 headers 982749 blocks 356595 archived 354033 raw 35078540971 out 13591868037 corecpu 1581 javacpu 4010 held 161 conns 5 phone 4442275276 core 3424653861
+T 2282 headers 982749 blocks 360495 archived 356433 raw 36022674229 out 13986339360 corecpu 1654 javacpu 4133 held 161 conns 5 phone 4834766880 core 3768227419
+T 2342 headers 982749 blocks 363929 archived 358618 raw 36895919019 out 14350669867 corecpu 1733 javacpu 4255 held 161 conns 8 phone 5424038084 core 4390146937
+T 2402 headers 982749 blocks 364888 archived 361063 raw 37922737467 out 14783346958 corecpu 1783 javacpu 4392 held 183 conns 1 phone 5868926045 core 4693260434
+coins written in 603 ms
+T 2462 headers 982749 blocks 366479 archived 362975 raw 38838608069 out 15164008671 corecpu 1859 javacpu 4511 held 183 conns 8 phone 5804631747 core 4681449641
+T 2522 headers 982749 blocks 368429 archived 364659 raw 39783429761 out 15526269601 corecpu 1937 javacpu 4625 held 183 conns 0 phone 7165983080 core 6193664642
+T 2582 headers 982749 blocks 371549 archived 366074 raw 40768784886 out 15910541732 corecpu 2013 javacpu 4751 held 206 conns 4 phone 7060387258 core 6006807426
+T 2642 headers 982749 blocks 373383 archived 367966 raw 41811090657 out 16295736893 corecpu 2063 javacpu 4881 held 206 conns 0 phone 6845654008 core 5739402092
+T 2702 headers 982749 blocks 374055 archived 370470 raw 43042951243 out 16775463237 corecpu 2091 javacpu 5026 held 249 conns 3 phone 6148704834 core 5060617445
+T 2763 headers 982749 blocks 375679 archived 372829 raw 44077493636 out 17198078268 corecpu 2154 javacpu 5159 held 249 conns 5 phone 6587544487 core 5417492147
+T 2823 headers 982749 blocks 377845 archived 374585 raw 45113460143 out 17653657147 corecpu 2211 javacpu 5284 held 249 conns 8 phone 5622108220 core 4661185506
+T 2883 headers 982749 blocks 380078 archived 376334 raw 46047160239 out 18063130616 corecpu 2282 javacpu 5409 held 249 conns 8 phone 6379393926 core 5374923327
+T 2943 headers 982749 blocks 381538 archived 378561 raw 47205281945 out 18564001832 corecpu 2325 javacpu 5551 held 249 conns 0 phone 7463647340 core 6409015222
+Exception in thread "Thread-0" java.lang.OutOfMemoryError: Java heap space
+	at kotlin.io.FilesKt__FileReadWriteKt.readBytes(FileReadWrite.kt:74)
+	at Live$Passing.sha256(Live.kt:13)
+	at com.corejbh.pocketcorelite.archive.CloudArchive.deliver(CloudArchive.kt:386)
+	at com.corejbh.pocketcorelite.archive.CloudArchive.upload(CloudArchive.kt:305)
+	at com.corejbh.pocketcorelite.chain.ChainArchiver.send(ChainArchiver.kt:597)
+	at Live.main$lambda$2(Live.kt:28)
+	at Live$$Lambda$13/0x00007f5a18009800.run(Unknown Source)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+T 3003 headers 982749 blocks 383786 archived 380350 raw 48204833224 out 18996695322 corecpu 2391 javacpu 5675 held 273 conns 5 phone 7264300136 core 6070549885
+coins written in 601 ms
+T 3063 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2439 javacpu 5792 held 273 conns 0 phone 8709350960 core 6974661198
+T 3123 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2439 javacpu 5793 held 273 conns 0 phone 8709350960 core 6974661198
+T 3183 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2439 javacpu 5793 held 273 conns 0 phone 8709350960 core 6974661198
+T 3243 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709350960 core 6974661198
+T 3303 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709350960 core 6974661198
+T 3363 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709350960 core 6974661198
+T 3423 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709350960 core 6974661198
+T 3483 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709350960 core 6974661198
+T 3543 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709350960 core 6974661198
+T 3603 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709662086 core 6974972324
+T 3663 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709662086 core 6974972324
+T 3723 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5793 held 273 conns 0 phone 8709662086 core 6974972324
+T 3783 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2440 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 3843 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 3903 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 3963 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 4023 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 4083 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 4143 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 4203 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 4263 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 4323 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2441 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 4383 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5794 held 273 conns 0 phone 8709662086 core 6974972324
+T 4443 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4503 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4563 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4623 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4683 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4743 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4803 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4863 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4923 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2442 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 4983 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 5043 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 5103 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5795 held 273 conns 0 phone 8709662086 core 6974972324
+T 5163 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5223 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5283 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5343 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5403 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5463 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5523 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2443 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5583 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5643 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5703 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5763 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5796 held 273 conns 0 phone 8709662086 core 6974972324
+T 5823 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 5883 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 5943 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 6003 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 6063 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 6123 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2444 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 6183 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 6243 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 6303 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 6363 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5797 held 273 conns 0 phone 8709662086 core 6974972324
+T 6423 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6483 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6543 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6603 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6663 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6723 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2445 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6783 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2446 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6843 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2446 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6903 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2446 javacpu 5798 held 273 conns 0 phone 8709662086 core 6974972324
+T 6963 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2446 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7023 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2446 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7083 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2446 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7143 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2446 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7203 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7263 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7323 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7383 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7443 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5799 held 273 conns 0 phone 8709662086 core 6974972324
+T 7504 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5800 held 273 conns 0 phone 8709662086 core 6974972324
+T 7564 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5800 held 273 conns 0 phone 8709662086 core 6974972324
+T 7624 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5800 held 273 conns 0 phone 8709662086 core 6974972324
+T 7684 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2447 javacpu 5800 held 273 conns 0 phone 8709662086 core 6974972324
+T 7744 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2448 javacpu 5800 held 273 conns 0 phone 8709662086 core 6974972324
+T 7804 headers 982749 blocks 385548 archived 382018 raw 49161299518 out 19412531765 corecpu 2448 javacpu 5800 held 273 conns 0 phone 8709662086 core 6974972324

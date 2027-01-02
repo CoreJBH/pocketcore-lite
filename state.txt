@@ -1,0 +1,10 @@
+2027-01-02T10:01:51Z SetNetworkActive: false
+2027-01-02T10:01:51Z UpdateTip: new best=000000000000000006b2eca16e12338406d20317cd9f73a4758cf34e79cdd4ae height=385545 version=0x00000004 log2_work=83.655669 tx=94441376 date='2015-11-27T04:03:08Z' progress=0.062413 cache=20.6MiB(155725txo)
+2027-01-02T10:01:51Z UpdateTip: new best=00000000000000000ad2a035c02b4c89b896ea334708750e0ac0df08f0728d9c height=385546 version=0x00000004 log2_work=83.655699 tx=94442117 date='2015-11-27T04:06:29Z' progress=0.062413 cache=20.8MiB(159477txo)
+2027-01-02T10:01:51Z UpdateTip: new best=0000000000000000026e0822da53c10b74fab153d1101dd083bce96c36b5d4ae height=385547 version=0x00000004 log2_work=83.655729 tx=94442479 date='2015-11-27T04:09:38Z' progress=0.062413 cache=21.1MiB(160598txo)
+2027-01-02T10:01:51Z UpdateTip: new best=00000000000000000a210b5d6eab1997d822a2c9a86e18f98a48452a3b962917 height=385548 version=0x00000003 log2_work=83.655758 tx=94443705 date='2015-11-27T04:21:12Z' progress=0.062414 cache=21.3MiB(162457txo)
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   53G   93G  37% /
+               total        used        free      shared  buff/cache   available
+Mem:           15700        2489        2853          49       10742       13210
+Swap:           3071           0        3071
