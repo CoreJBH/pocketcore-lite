@@ -170,6 +170,12 @@ class FakeCore(private val directory: File, private val chain: List<Block>, priv
         return true
     }
 
+    var share = 1.0
+        private set
+    override fun setShare(share: Double) {
+        this.share = share
+    }
+
     override fun setNetwork(active: Boolean) {
         asked()
         network = active

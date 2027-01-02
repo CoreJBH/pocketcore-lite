@@ -70,7 +70,7 @@ The warmer the battery, the less the app does. Up to 25 °C it works at full spe
 speed does not jump. The NODE tab and the notification show the temperature and the share.
 
 * **Bitcoin Core** has no setting for this. `CorePace` halts it for the rest of every
-  second with SIGSTOP and lets it go on with SIGCONT. Its peers stay connected.
+  quarter of a second with SIGSTOP and lets it go on with SIGCONT. Its peers stay connected.
 * **The archiver** rests after each frame in proportion to the time it took. Below half
   of the speed it does one thing at a time.
 * **Nothing stops because of the battery's temperature.** When Android itself says

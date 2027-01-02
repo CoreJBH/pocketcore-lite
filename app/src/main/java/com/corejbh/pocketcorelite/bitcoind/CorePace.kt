@@ -3,12 +3,12 @@ package com.corejbh.pocketcorelite.bitcoind
 import kotlin.concurrent.thread
 
 /**
- * Lets Bitcoin Core work for a part of every second only.
+ * Lets Bitcoin Core work for a part of every quarter of a second only.
  *
  * Core has no setting for that, and the one thing an app can ask of it, switching the
- * network off, drops its peers. So it is halted for the rest of the second with SIGSTOP and
- * goes on with SIGCONT. To its peers that is a connection that is now and then a second
- * slower. It keeps what it was doing, and nothing in its files can be left half done that
+ * network off, drops its peers. So it is halted for the rest of it with SIGSTOP and
+ * goes on with SIGCONT. To its peers, and to the app that asks
+ * it something, that is an answer that takes a moment longer. It keeps what it was doing, and nothing in its files can be left half done that
  * would not also be after an ordinary pause of the scheduler.
  *
  * A Core that is halted must never be left alone: every way out of [run] ends with SIGCONT,
@@ -64,9 +64,9 @@ class CorePace(
     }
 
     private companion object {
-        const val PERIOD_MS = 1_000L
+        const val PERIOD_MS = 250L
         /** Also while everything else rests: Core has to answer, and its peers would leave. */
         const val LEAST = 0.05
-        const val SHORTEST_MS = 20L
+        const val SHORTEST_MS = 5L
     }
 }

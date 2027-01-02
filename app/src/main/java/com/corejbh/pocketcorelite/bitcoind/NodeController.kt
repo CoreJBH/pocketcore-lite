@@ -329,11 +329,14 @@ object NodeController {
             core = { _state.value.let { if (it.status == NodeStatus.RUNNING) it.pid else null } },
             share = {
                 val now = _state.value
-                minOf(if (now.thermal.enabled) now.thermal.load else 1.0, _archive.value.takeIf { it.running }?.state?.coreShare ?: 1.0)
+                minOf(if (now.thermal.enabled) now.thermal.load else 1.0, shareForArchive)
             },
             halt = node::halt, resume = node::resume
         )
     }
+
+    /** What the archiver lets Core do, so that not more blocks arrive than can leave. */
+    @Volatile private var shareForArchive = 1.0
 
     private var pulseTail: DebugLogTail? = null
     /** When the log-category change was last asked for, monotonic. */
@@ -422,7 +425,7 @@ object NodeController {
                 val cloud = runBlocking { ArchivePlaces.openForNode() }
                 ChainArchiver(
                     ArchivePlaces.directory, cloud, CoreBlockFiles(File(data, "blocks")),
-                    ArchiveLink(client, data) { active -> archiveNetwork(client, active) }, now,
+                    ArchiveLink(client, data, network = { archiveNetwork(client, it) }, share = { shareForArchive = it }), now,
                     inPlace = ArchivePlaces::sizesInPlace, goesOnWithGaps = marks::goesOnWithGaps,
                     pace = { _state.value.thermal.let { if (it.enabled) it.load else 1.0 } }
                 )
@@ -441,6 +444,7 @@ object NodeController {
         if (!ending.stop(ARCHIVER_END_SECONDS)) Log.w(TAG, "The archiver is still busy; what it did last is repeated at the next start.")
         runner = null
         ended = ending
+        shareForArchive = 1.0
         _archive.update { it.copy(running = false) }
     }
 

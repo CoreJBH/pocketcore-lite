@@ -37,6 +37,8 @@ interface CoreLink {
     fun writeCoins(): Boolean
     /** Stops or resumes talking to peers, and with it the arrival of new blocks. */
     fun setNetwork(active: Boolean)
+    /** Lets Core work for this part of the time only, from 0 to 1. */
+    fun setShare(share: Double)
     /** Bytes of everything Core keeps, apart from its block files. */
     fun otherBytes(): Long
 }
@@ -100,8 +102,6 @@ data class ArchiverState(
     /** Blocks that left the phone and are not in the place. */
     val gaps: CloudArchive.Gaps? = null,
     val hold: Hold = Hold.NONE,
-    /** The share of its full speed at which Core brings no more blocks than can leave. */
-    val coreShare: Double = 1.0,
     val problem: PlaceProblem? = null,
     val message: String? = null
 )
@@ -162,7 +162,6 @@ class ChainArchiver(
     private var lookedAt = 0L
     private val waitsForOwner: Boolean get() = gaps != null && !goesOnWithGaps()
     private var networkHeld = false
-    private var coreShare = 1.0
     /** How large the blocks are that were archived last. */
     private var blockBytes = 0.0
     /** What Core was last asked to delete. */
@@ -502,6 +501,8 @@ class ChainArchiver(
         val due = sincePruned >= (if (tight || blocks.bytesOnDisk() > plan.mostRawBytes * 3 / 4) plan.pruneStepBytes / 4 else plan.pruneStepBytes) ||
             (networkHeld && minOf(stored - 1, tip - keep) > askedToDelete)
         if (stored <= 0 || !due) return
+        // The archiver waits for what follows, so a slow Core would only make it slower as well.
+        core.setShare(1.0)
         // Core deletes files before it writes the coins that were changed since. If it is killed in
         // between, it needs the blocks above the coins it has. So nothing above them is given up.
         val done = coinsWritten > 0 && delete(minOf(stored - 1, coinsWritten, tip - keep))
@@ -592,8 +593,7 @@ class ChainArchiver(
         wantsAll = tight && !leaving
         core.setNetwork(hold == Hold.NONE)
         networkHeld = hold != Hold.NONE
-        // Without peers nothing arrives, and Core has to be quick to write its coins and delete.
-        coreShare = if (leaving && !networkHeld) shareForCore(oldest) else 1.0
+        core.setShare(if (leaving && !networkHeld) shareForCore(oldest) else 1.0)
         publish(tip, theirs, ours, hold)
     }
 
@@ -602,7 +602,7 @@ class ChainArchiver(
         state = ArchiverState(
             tip = tip, archived = archive.nextHeight, stored = archive.storedHeight, storedBytes = archive.storedBytes,
             originalBytes = archive.originalBytes, archivedBytes = archive.archivedBytes, waitingBytes = archive.waitingBytes,
-            phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes, gaps = gaps, hold = hold, coreShare = coreShare,
+            phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes, gaps = gaps, hold = hold,
             problem = problem?.let { (it as? PlaceException)?.problem ?: PlaceProblem.OFFLINE },
             message = problem?.message
         )
@@ -631,6 +631,7 @@ class ChainArchiver(
     override fun close() {
         pool.shutdown()
         pool.awaitTermination(1, java.util.concurrent.TimeUnit.MINUTES)
+        core.setShare(1.0)
         parents.close()
         known.close()
     }

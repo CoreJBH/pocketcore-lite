@@ -99,7 +99,7 @@ class ThermalGuardTest {
         share = 1.0
         assertEquals(1.0, turns(5), 0.0)
         share = 0.0
-        assertEquals(0.05, turns(20), 0.001)
+        assertEquals(0.05, turns(20), 0.003)
         pid = null
         assertEquals(1.0, turns(5), 0.0)
         pid = 7

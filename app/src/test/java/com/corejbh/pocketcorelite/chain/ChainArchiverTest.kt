@@ -462,8 +462,8 @@ class ChainArchiverTest {
                 while (height < chain.size - 1) {
                     archiver.work()
                     if (++round % 8 == 0) archiver.send(archiver.wantsAll)
-                    least = minOf(least, archiver.state.coreShare)
-                    if (core.network) height = minOf(chain.size - 1.0, height + 9 * (if (heeds) archiver.state.coreShare else 1.0)) else stops++
+                    least = minOf(least, core.share)
+                    if (core.network) height = minOf(chain.size - 1.0, height + 9 * (if (heeds) core.share else 1.0)) else stops++
                     core.connect(height.toLong())
                 }
             }
