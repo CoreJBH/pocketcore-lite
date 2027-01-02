@@ -1,0 +1,10 @@
+2027-01-02T11:29:12Z UpdateTip: new best=0000000000000000053bd625cc5c365473a04fb2933c66518431335f8a4d4f43 height=364239 version=0x00000003 log2_work=83.041351 tx=74894943 date='2015-07-07T10:37:34Z' progress=0.049494 cache=33.9MiB(255024txo)
+2027-01-02T11:29:12Z UpdateTip: new best=000000000000000002895ec17647bfe3997109ceed2e3e92b7e307df02215331 height=364240 version=0x00000003 log2_work=83.041382 tx=74895626 date='2015-07-07T10:31:47Z' progress=0.049494 cache=34.4MiB(259361txo)
+2027-01-02T11:29:12Z UpdateTip: new best=00000000000000000b7eafe544dc5bf2e4d4f4896d990340e250df3b45d1a331 height=364241 version=0x00000003 log2_work=83.041412 tx=74898206 date='2015-07-07T11:10:04Z' progress=0.049496 cache=35.4MiB(266732txo)
+2027-01-02T11:29:12Z UpdateTip: new best=000000000000000005f54334c8ac099a29519dc612d9f93c8fd9dec0a706f725 height=364242 version=0x00000003 log2_work=83.041443 tx=74899042 date='2015-07-07T11:18:25Z' progress=0.049497 cache=37.2MiB(282116txo)
+2027-01-02T11:29:12Z UpdateTip: new best=000000000000000009b18e063d299ca1cbba16912e062ecf7a0d80116f39dec6 height=364243 version=0x00000003 log2_work=83.041474 tx=74899459 date='2015-07-07T11:17:30Z' progress=0.049497 cache=39.4MiB(299785txo)
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   49G   96G  34% /
+               total        used        free      shared  buff/cache   available
+Mem:           15700        2961        6188          49        6935       12738
+Swap:           3071           0        3071

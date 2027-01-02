@@ -1,0 +1,45 @@
+T 0 headers 0 blocks 0 archived 0 raw 0 out 0 corecpu 0 javacpu 0 held 0 conns 2 phone 0 core 0 stops 0 share 1.00 waiting 0 heap 0
+T 60 headers 0 blocks 0 archived 0 raw 0 out 0 corecpu 2 javacpu 0 held 0 conns 3 phone 822114657 core 16804193 stops 0 share 1.00 waiting 0 heap 1
+T 120 headers 658600 blocks 0 archived 0 raw 0 out 0 corecpu 5 javacpu 1 held 0 conns 5 phone 822142526 core 16832062 stops 0 share 1.00 waiting 0 heap 1
+T 180 headers 982754 blocks 57205 archived 56896 raw 15392716 out 8346359 corecpu 14 javacpu 13 held 0 conns 7 phone 847961608 core 33465382 stops 0 share 1.00 waiting 8346359 heap 5
+T 240 headers 982755 blocks 127008 archived 122688 raw 152277391 out 62118263 corecpu 28 javacpu 28 held 0 conns 7 phone 1092728930 core 219671328 stops 0 share 1.00 waiting 62118263 heap 11
+coins written in 3309 ms
+T 300 headers 982755 blocks 164264 archived 163008 raw 923249325 out 351288135 corecpu 71 javacpu 90 held 0 conns 6 phone 1954744830 core 1036035684 stops 0 share 1.00 waiting 82191572 heap 122
+T 360 headers 982755 blocks 189875 archived 187697 raw 2034592157 out 754168675 corecpu 135 javacpu 200 held 0 conns 8 phone 2078988773 core 1148495015 stops 0 share 1.00 waiting 79301645 heap 196
+T 420 headers 982755 blocks 205032 archived 198498 raw 3021877230 out 1114924786 corecpu 202 javacpu 322 held 0 conns 8 phone 3126290088 core 2126508978 stops 0 share 1.00 waiting 97827504 heap 282
+T 480 headers 982755 blocks 216756 archived 210464 raw 4147389564 out 1520112054 corecpu 271 javacpu 439 held 0 conns 8 phone 2780321110 core 1772055757 stops 0 share 1.00 waiting 95099841 heap 263
+T 540 headers 982755 blocks 225025 archived 219814 raw 5429795016 out 1974941817 corecpu 341 javacpu 570 held 0 conns 8 phone 2768161078 core 1738765293 stops 0 share 1.00 waiting 140616184 heap 273
+T 600 headers 982756 blocks 234813 archived 227432 raw 6604765294 out 2387250328 corecpu 413 javacpu 692 held 0 conns 8 phone 3282942213 core 2215689086 stops 0 share 0.76 waiting 74210768 heap 292
+coins written in 959 ms
+T 660 headers 982756 blocks 242521 archived 233721 raw 7661144077 out 2772645889 corecpu 460 javacpu 816 held 0 conns 8 phone 3844667601 core 2705305866 stops 0 share 0.27 waiting 117767796 heap 276
+T 720 headers 982756 blocks 248578 archived 241247 raw 8841886723 out 3195443329 corecpu 490 javacpu 942 held 0 conns 8 phone 3031958144 core 2113912834 stops 0 share 0.46 waiting 59737576 heap 282
+T 780 headers 982756 blocks 261781 archived 250740 raw 9916758942 out 3597044550 corecpu 553 javacpu 1064 held 0 conns 8 phone 4068706902 core 3082816986 stops 0 share 0.84 waiting 117922945 heap 303
+T 840 headers 982756 blocks 266981 archived 259050 raw 11023955963 out 4014825602 corecpu 586 javacpu 1183 held 0 conns 8 phone 3337463005 core 2330619317 stops 0 share 0.39 waiting 59719673 heap 282
+T 900 headers 982756 blocks 274043 archived 267445 raw 12098069321 out 4421746425 corecpu 649 javacpu 1304 held 0 conns 8 phone 3672030233 core 2657518144 stops 0 share 1.00 waiting 123600073 heap 304
+T 961 headers 982756 blocks 280476 archived 272589 raw 13091578979 out 4814831833 corecpu 701 javacpu 1427 held 0 conns 8 phone 3992479151 core 2949406238 stops 0 share 0.05 waiting 108347005 heap 305
+T 1021 headers 982756 blocks 284203 archived 278532 raw 14132361690 out 5226046153 corecpu 735 javacpu 1551 held 0 conns 8 phone 3851451554 core 2703733838 stops 0 share 0.93 waiting 109871124 heap 366
+T 1081 headers 982756 blocks 291092 archived 283961 raw 15047075424 out 5583454466 corecpu 804 javacpu 1669 held 0 conns 8 phone 4321303794 core 3234391983 stops 0 share 0.70 waiting 127053459 heap 197
+T 1141 headers 982756 blocks 293960 archived 288857 raw 16137309958 out 6012637771 corecpu 835 javacpu 1798 held 0 conns 8 phone 3597732346 core 2632044196 stops 0 share 0.32 waiting 148194465 heap 313
+T 1201 headers 982756 blocks 298844 archived 293434 raw 17182608096 out 6424529405 corecpu 882 javacpu 1920 held 0 conns 8 phone 3572120999 core 2559206907 stops 0 share 0.80 waiting 82387095 heap 288
+coins written in 617 ms
+T 1261 headers 982756 blocks 304262 archived 298433 raw 18266646454 out 6851705477 corecpu 934 javacpu 2046 held 0 conns 8 phone 4112293122 core 3054819353 stops 0 share 1.00 waiting 101197372 heap 279
+T 1322 headers 982756 blocks 308803 archived 303157 raw 19352773207 out 7277470966 corecpu 978 javacpu 2171 held 0 conns 8 phone 3921280032 core 2864097718 stops 0 share 0.62 waiting 119392123 heap 343
+T 1383 headers 982757 blocks 313457 archived 308210 raw 20426149421 out 7701823049 corecpu 1026 javacpu 2297 held 0 conns 8 phone 3813734990 core 2714232203 stops 0 share 0.70 waiting 65720109 heap 327
+T 1443 headers 982757 blocks 317902 archived 312600 raw 21482002187 out 8118419039 corecpu 1075 javacpu 2420 held 0 conns 8 phone 4171905507 core 3025102217 stops 0 share 1.00 waiting 140260270 heap 107
+T 1503 headers 982757 blocks 321787 archived 317293 raw 22623490355 out 8569605095 corecpu 1117 javacpu 2549 held 0 conns 8 phone 4353415336 core 3378102334 stops 0 share 0.49 waiting 110229482 heap 339
+T 1563 headers 982757 blocks 326134 archived 321142 raw 23579981192 out 8948966182 corecpu 1176 javacpu 2664 held 0 conns 8 phone 4050629324 core 3057773314 stops 0 share 0.63 waiting 78660906 heap 274
+T 1623 headers 982757 blocks 329213 archived 325028 raw 24670815749 out 9378190684 corecpu 1219 javacpu 2793 held 0 conns 8 phone 3956346199 core 2923428301 stops 0 share 0.40 waiting 99463697 heap 363
+T 1684 headers 982757 blocks 332381 archived 328685 raw 25759803921 out 9811046305 corecpu 1270 javacpu 2924 held 0 conns 8 phone 4057286420 core 3011996369 stops 0 share 0.73 waiting 122741406 heap 327
+T 1744 headers 982757 blocks 335407 archived 331717 raw 26788418881 out 10218753489 corecpu 1322 javacpu 3049 held 0 conns 8 phone 4642662803 core 3513708477 stops 0 share 0.46 waiting 121079833 heap 341
+T 1804 headers 982757 blocks 338412 archived 334688 raw 27855360038 out 10642749143 corecpu 1364 javacpu 3175 held 0 conns 8 phone 3955678219 core 3018057881 stops 0 share 0.44 waiting 135178298 heap 321
+coins written in 707 ms
+T 1864 headers 982757 blocks 341663 archived 338297 raw 29014564189 out 11109736176 corecpu 1420 javacpu 3307 held 0 conns 8 phone 4477682226 core 3473062709 stops 0 share 0.93 waiting 124264078 heap 172
+T 1926 headers 982757 blocks 344114 archived 340861 raw 30028156117 out 11521282816 corecpu 1466 javacpu 3430 held 0 conns 8 phone 4766435347 core 3717339958 stops 0 share 0.08 waiting 126156135 heap 299
+T 1986 headers 982757 blocks 347109 archived 343647 raw 31004141229 out 11915790767 corecpu 1521 javacpu 3553 held 0 conns 8 phone 4989822743 core 3917257129 stops 0 share 0.82 waiting 110431231 heap 252
+T 2046 headers 982757 blocks 349786 archived 346332 raw 32066117084 out 12348992942 corecpu 1570 javacpu 3681 held 0 conns 8 phone 4371660095 core 3317872506 stops 0 share 0.45 waiting 65658708 heap 319
+T 2107 headers 982757 blocks 352073 archived 349089 raw 33146840888 out 12791126672 corecpu 1616 javacpu 3814 held 0 conns 8 phone 4527399214 core 3379912777 stops 0 share 0.61 waiting 100310964 heap 360
+T 2167 headers 982757 blocks 355214 archived 351548 raw 34090403779 out 13182517306 corecpu 1675 javacpu 3934 held 0 conns 8 phone 4478313272 core 3549695070 stops 0 share 0.45 waiting 82295459 heap 330
+T 2227 headers 982757 blocks 357279 archived 354227 raw 35162349845 out 13627190981 corecpu 1720 javacpu 4064 held 0 conns 8 phone 4965476147 core 3971817587 stops 0 share 0.61 waiting 113132815 heap 327
+T 2287 headers 982757 blocks 359860 archived 356740 raw 36136063028 out 14033501571 corecpu 1772 javacpu 4190 held 0 conns 8 phone 4747647094 core 3694473471 stops 0 share 0.57 waiting 111144286 heap 335
+T 2347 headers 982757 blocks 362158 archived 359217 raw 37163658668 out 14462994698 corecpu 1824 javacpu 4318 held 0 conns 8 phone 4514206759 core 3444797838 stops 0 share 0.39 waiting 128062814 heap 313
+T 2407 headers 982757 blocks 364239 archived 361375 raw 38105927567 out 14859886361 corecpu 1876 javacpu 4439 held 0 conns 8 phone 4604077572 core 3502507234 stops 0 share 0.55 waiting 115371004 heap 339
