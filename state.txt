@@ -1,0 +1,10 @@
+2027-01-02T09:58:33Z UpdateTip: new best=00000000000000000e48e249b2bc79c1517b0b5fdcae0517ab13c26273f62bd1 height=354047 version=0x00000002 log2_work=82.695197 tx=66963304 date='2015-04-28T07:28:12Z' progress=0.044254 cache=562.8MiB(4173234txo)
+2027-01-02T09:58:33Z UpdateTip: new best=000000000000000007e27f34d0c5bdaa208cd8cde517b24665049f9a840ce75f height=354048 version=0x00000002 log2_work=82.695235 tx=66963577 date='2015-04-28T07:37:21Z' progress=0.044254 cache=562.8MiB(4173124txo)
+2027-01-02T09:58:33Z UpdateTip: new best=0000000000000000005434b47def59639e2dd20ba0afc06489ae62df509a8dc1 height=354049 version=0x00000002 log2_work=82.695272 tx=66964343 date='2015-04-28T07:48:21Z' progress=0.044254 cache=563.1MiB(4173912txo)
+2027-01-02T09:58:33Z SetNetworkActive: false
+2027-01-02T09:58:55Z [normal] Prune (Manual): prune_height=345131 removed 1 blk/rev pairs
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   55G   90G  38% /
+               total        used        free      shared  buff/cache   available
+Mem:           15982        3638        3579          50        9158       12343
+Swap:           3071           0        3071
