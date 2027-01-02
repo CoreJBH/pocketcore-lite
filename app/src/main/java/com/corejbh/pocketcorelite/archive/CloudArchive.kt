@@ -139,7 +139,9 @@ class CloudArchive(
         // A pack that was uploaded is finished, even if it was sealed before it was full.
         if (last != null && (last.offset + last.size >= packBytes || pack < uploadedPacks)) pack++
         val file = packFile(pack)
-        val offset = if (last != null && last.pack == pack) file.length() else 0
+        val offset = if (last != null && last.pack == pack) end(last) else 0
+        // Otherwise the frame would not be where the catalog says it is.
+        if (offset > 0 && file.length() != offset) throw IOException("${file.name} is not as long as the catalog says")
         val list = leafHashes(frame)
         FileOutputStream(file, offset > 0).use {
             it.write(frame)
@@ -177,7 +179,7 @@ class CloudArchive(
     val waitingBytes: Long @Synchronized get() = packs().filter { number(it) >= uploadedPacks }.sumOf { it.length() + nearFile(number(it)).length() }
 
     /** True when a pack that is full is still on its way. The one being filled does not count. */
-    val fullPackWaits: Boolean @Synchronized get() = entries.lastOrNull()?.let { it.pack > uploadedPacks || (it.pack == uploadedPacks && it.offset + it.size >= packBytes) } ?: false
+    val fullPackWaits: Boolean @Synchronized get() = isFinished(uploadedPacks)
 
     /** Size of the packs that are in the store and are kept here as well. */
     val copyBytes: Long @Synchronized get() = copies().sumOf { it.length() + nearFile(number(it)).length() }
@@ -226,17 +228,57 @@ class CloudArchive(
         return sizes.mapIndexed { number, size -> PackInfo(number, packName(number), size) }
     }
 
+    /** Where what belongs to a frame ends in its pack. */
+    private fun end(entry: Entry): Long = entry.offset + entry.size + leaves(entry.size) * HASH
+
+    /** The frames the catalog knows in a pack. They are next to each other, so only these are looked at. */
+    private fun framesOf(pack: Int): List<Entry> {
+        val first = entries.binarySearch { if (it.pack < pack) -1 else 1 }.inv()
+        return ArrayList<Entry>().apply { for (index in first until entries.size) if (entries[index].pack == pack) add(entries[index]) else break }
+    }
+
     /** Reads a whole pack from [source] and compares it with the hashes kept here. */
     fun verifyPack(number: Int, source: ObjectStore) {
-        val frames = synchronized(this) { entries.filter { it.pack == number } }
         val name = packName(number)
-        for (entry in frames) {
-            val bytes = source.read(name, entry.offset, entry.size + leaves(entry.size) * HASH)
-            val list = bytes.copyOfRange(minOf(entry.size, bytes.size), bytes.size)
-            val good = sha256(list).contentEquals(entry.hash) && leafHashes(bytes.copyOf(entry.size)).contentEquals(list)
-            if (!good) throw PlaceException(PlaceProblem.DAMAGED, "$name does not match the hashes on this phone")
+        compare(synchronized(this) { framesOf(number) }, name, 8 shl 20, "on this phone") { offset, length -> source.read(name, offset, length) }
+    }
+
+    /**
+     * Goes through every frame the catalog has for a pack, and with them through every
+     * block, and looks whether [read] gives it. What the file holds does not matter
+     * here, only what the catalog promises: a file that ends too early does not pass.
+     */
+    private fun compare(frames: List<Entry>, name: String, chunk: Int, whose: String, read: (offset: Long, length: Int) -> ByteArray) {
+        fun wrong(): Nothing = throw PlaceException(PlaceProblem.DAMAGED, "$name does not match the hashes $whose")
+        var next = 0
+        while (next < frames.size) {
+            val from = frames[next].offset
+            if (from != (if (next == 0) 0L else end(frames[next - 1]))) wrong()
+            var last = next
+            while (last + 1 < frames.size && end(frames[last + 1]) - from <= chunk) last++
+            val bytes = read(from, (end(frames[last]) - from).toInt())
+            if (bytes.size.toLong() != end(frames[last]) - from) wrong()
+            for (entry in frames.subList(next, last + 1)) {
+                val at = (entry.offset - from).toInt()
+                val list = bytes.copyOfRange(at + entry.size, (end(entry) - from).toInt())
+                if (!sha256(list).contentEquals(entry.hash) || !leafHashes(bytes.copyOfRange(at, at + entry.size)).contentEquals(list)) wrong()
+            }
+            next = last + 1
         }
     }
+
+    /** Blocks that are in the catalog and not in the place. */
+    data class Gap(val firstHeight: Long, val blocks: Int)
+
+    /**
+     * Blocks that never arrived although their pack counts as uploaded. That could
+     * happen in 0.3.0 and 0.3.1. [sizes] are the files in the place. A file that is not
+     * there at all is something else: it was deleted, or this is another folder.
+     */
+    @Synchronized
+    fun gaps(sizes: Map<String, Long>): List<Gap> =
+        entries.filter { entry -> entry.pack < uploadedPacks && sizes[packName(entry.pack)]?.let { end(entry) > it } ?: false }
+            .map { Gap(it.firstHeight, it.blocks) }
 
     /**
      * Uploads sealed packs, continuing where an earlier attempt stopped, and
@@ -246,17 +288,18 @@ class CloudArchive(
      * Packs with blocks from [keepFrom] on stay here as copies.
      */
     fun upload(all: Boolean = false, chunk: Int = 8 shl 20, keepFrom: Long = Long.MAX_VALUE): Int = synchronized(uploading) {
-        val open = synchronized(this) { entries.lastOrNull()?.takeIf { !all && it.offset + it.size < packBytes }?.pack ?: Int.MAX_VALUE }
         var done = 0
-        while (uploadedPacks < open) {
-            val file = packFile(uploadedPacks)
-            if (!file.isFile) break
-            val name = packName(uploadedPacks)
+        while (true) {
+            val pack = uploadedPacks
+            // Asked for every pack anew. While one is sent the next one is begun, and that one is not finished.
+            val finished = synchronized(this) { isFinished(pack) }
+            if (!finished && !all) break
+            if (synchronized(this) { framesOf(pack) }.isEmpty()) break
             mayAdd()
-            // With [all] the last pack is not sealed, so nothing may be added to it meanwhile.
-            val sent = if (all) synchronized(this) { deliver(file, name, chunk, keepFrom) } else deliver(file, name, chunk, keepFrom)
-            if (!sent) break
+            // Nothing may be added to a pack that is sent before it is full.
+            if (finished) deliver(pack, chunk, keepFrom) else synchronized(this) { deliver(pack, chunk, keepFrom) }
             done++
+            if (!finished) break
         }
         uploadList(all)
         return done
@@ -308,38 +351,47 @@ class CloudArchive(
         }
     }
 
-    /** Sends one pack and reads it back. New frames can be added meanwhile, because a sealed pack does not change any more. */
-    private fun deliver(file: File, name: String, chunk: Int, keepFrom: Long): Boolean {
-        val total = file.length()
+    /**
+     * Sends one pack, reads it back and only then lets it leave the phone. What comes
+     * back is compared with the catalog and not with the file that was sent, because
+     * the catalog is what decides which blocks Core may delete.
+     */
+    private fun deliver(pack: Int, chunk: Int, keepFrom: Long) {
+        val file = packFile(pack)
+        val name = file.name
+        val frames = synchronized(this) { framesOf(pack) }
+        val total = end(frames.last())
         RandomAccessFile(file, "r").use { source ->
-            fun piece(offset: Long): ByteArray {
+            fun piece(offset: Long, length: Int): ByteArray {
                 source.seek(offset)
-                return ByteArray(minOf(chunk.toLong(), total - offset).toInt()).also(source::readFully)
+                return ByteArray(length).also(source::readFully)
             }
-            send(store, name, total, ::piece)
-            var checked = 0L
-            while (checked < total) {
-                val here = piece(checked)
-                if (!store.read(name, checked, here.size).contentEquals(here)) {
-                    // Without this the next attempt would find a finished file and fail the same way again.
-                    store.discard(name)
-                    throw PlaceException(PlaceProblem.DAMAGED, "$name came back different from the store; it stays on the phone")
-                }
-                checked += here.size
-            }
+            if (source.length() != total) throw IOException("$name is not as long as the catalog says; it stays on the phone")
+            compare(frames, "$name on this phone", chunk, "in the catalog", ::piece)
+            send(store, name, total) { offset -> piece(offset, minOf(chunk.toLong(), total - offset).toInt()) }
+        }
+        try {
+            compare(frames, name, chunk, "on this phone") { offset, length -> store.read(name, offset, length) }
+        } catch (error: PlaceException) {
+            // Without this the next attempt would find a finished file and fail the same way again.
+            if (error.problem == PlaceProblem.DAMAGED) store.discard(name)
+            throw error
         }
         synchronized(this) {
+            if (framesOf(pack).size != frames.size || file.length() != total) throw IOException("$name has grown while it was sent; it stays on the phone")
             val temporary = File(directory, "packs.uploaded.tmp")
             FileOutputStream(temporary).use {
-                it.write((uploadedPacks + 1).toString().toByteArray())
+                it.write((pack + 1).toString().toByteArray())
                 it.fd.sync()
             }
             check(temporary.renameTo(uploadedFile)) { "cannot record the upload" }
-            uploadedPacks++
-            if (topOf(uploadedPacks - 1) < keepFrom) drop(file)
+            uploadedPacks = pack + 1
+            if (topOf(pack) < keepFrom) drop(file)
         }
-        return true
     }
+
+    /** Nothing is added to this pack any more: it is full, or a later one has been begun. */
+    private fun isFinished(pack: Int): Boolean = entries.lastOrNull()?.let { it.pack > pack || (it.pack == pack && it.offset + it.size >= packBytes) } ?: false
 
     private val uploading = Any()
 
@@ -391,11 +443,11 @@ class CloudArchive(
         }
 
         /** What is not here yet of [wanted], and of the hashes it is checked against. */
-        fun gaps(wanted: Iterable<Int>): List<Gap> {
+        fun gaps(wanted: Iterable<Int>): List<Piece> {
             val gaps = wanted.filter { it !in pieces }.mapTo(ArrayList()) { piece ->
-                Gap(this, piece, entry.offset + piece * LEAF.toLong(), minOf(LEAF, size - piece * LEAF))
+                Piece(this, piece, entry.offset + piece * LEAF.toLong(), minOf(LEAF, size - piece * LEAF))
             }
-            if (hashes == null) gaps.add(Gap(this, HASHES, entry.offset + size, leaves(size) * HASH))
+            if (hashes == null) gaps.add(Piece(this, HASHES, entry.offset + size, leaves(size) * HASH))
             return gaps
         }
 
@@ -446,10 +498,10 @@ class CloudArchive(
     }
 
     /** A piece of a frame, or its list of hashes, and where that is in the pack. */
-    private class Gap(val frame: Frame, val piece: Int, val at: Long, val length: Int)
+    private class Piece(val frame: Frame, val piece: Int, val at: Long, val length: Int)
 
     /** Neighbouring gaps that come in one request. */
-    private class Span(val pack: Int, val start: Long, var end: Long, val gaps: ArrayList<Gap>)
+    private class Span(val pack: Int, val start: Long, var end: Long, val gaps: ArrayList<Piece>)
 
     /** Makes sure that these pieces are here, with as few requests as is sensible and all of them at once. */
     private fun bring(wanted: Map<Frame, Iterable<Int>>) {

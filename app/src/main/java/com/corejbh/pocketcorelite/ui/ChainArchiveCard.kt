@@ -50,7 +50,7 @@ fun ChainArchiveCard(state: NodeUiState) {
                 state.config.follows -> "ANOTHER PHONE"
                 !state.config.archives -> "MAINNET ONLY"
                 !state.archive.running -> "STOPPED"
-                now?.hold == Hold.PLACE || now?.hold == Hold.LIMIT || state.archive.failure != null -> "WAITING"
+                now?.hold == Hold.PLACE || now?.hold == Hold.LIMIT || now?.hold == Hold.GAPS || state.archive.failure != null -> "WAITING"
                 else -> "WORKING"
             }
         )
@@ -87,6 +87,7 @@ fun ChainArchiveCard(state: NodeUiState) {
             SpacerH(10)
             NoteBanner(text, if (serious) PocketColors.Warning else PocketColors.Accent)
         }
+        if (now != null && now.missing > 0) Gaps(now, places.busy, places.error)
         SpacerH(10)
         InfoRow("Place", place?.label ?: "not chosen yet", mono = false, truncate = true)
         InfoRow("Validated here", if (state.blockchain != null) formatCount(state.blocks) else "-")
@@ -102,6 +103,49 @@ fun ChainArchiveCard(state: NodeUiState) {
             filled = place == null
         )
     }
+}
+
+/** Blocks are missing in the place. The owner decides, because the one way takes long and the other leaves them missing. */
+@Composable
+private fun Gaps(now: ArchiverState, busy: String?, error: String?) {
+    var asking by remember { mutableStateOf(false) }
+    val decided = now.hold != Hold.GAPS
+    SpacerH(10)
+    NoteBanner(
+        "${formatCount(now.missing)} blocks are missing from the archive, the first at block ${formatCount(now.missingFrom)}. " +
+            "Versions 0.3.0 and 0.3.1 did not send them, and Bitcoin Core has deleted them since. Every block was validated before, so the coins on " +
+            "this phone are right. But only an archive that is made again from the first block has all of them.",
+        PocketColors.Warning
+    )
+    SpacerH(10)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ActionButton("START OVER", onClick = { asking = true }, modifier = Modifier.weight(1f), filled = !decided, enabled = busy == null)
+        if (!decided) ActionButton("GO ON WITHOUT", onClick = ArchivePlaces::goOnWithGaps, modifier = Modifier.weight(1f), enabled = busy == null)
+    }
+    (busy ?: error)?.let {
+        SpacerH(8)
+        Muted(it, size = 11)
+    }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        containerColor = PocketColors.CardElevated,
+        titleContentColor = PocketColors.Text,
+        textContentColor = PocketColors.Muted,
+        title = { Text("Start over?") },
+        text = {
+            Text(
+                "The node stops and deletes its blocks and coins from this phone. It then begins at the first block and archives into a new folder. " +
+                    "The old folder stays where it is until you delete it yourself."
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                asking = false
+                ArchivePlaces.startOver()
+            }) { Text("START OVER", color = PocketColors.Warning, fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = { TextButton(onClick = { asking = false }) { Text("CANCEL", color = PocketColors.Accent, fontWeight = FontWeight.SemiBold) } }
+    )
 }
 
 private fun archivedSize(state: ArchiverState?): String {

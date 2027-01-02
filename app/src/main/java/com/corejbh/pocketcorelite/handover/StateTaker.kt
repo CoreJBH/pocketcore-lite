@@ -103,7 +103,8 @@ class StateTaker(
         incoming.deleteRecursively()
     }
 
-    private companion object {
+    internal companion object {
+        /** All that a node and its archive have on the phone, apart from what the owner chose. */
         val DIRECTORIES = listOf("data", "archive", "parents")
         const val PROPERTIES = "archiver.properties"
         const val SPARE = 2_000_000_000L

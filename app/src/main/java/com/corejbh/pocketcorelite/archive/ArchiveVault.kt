@@ -139,6 +139,17 @@ class ArchiveVault(
         reopen()
     }
 
+    /** A name for the folder of another archive. */
+    fun newFolder(): String = ARCHIVE_PREFIX + randomHex(4)
+
+    /** The archive begins again in [folder]. What is in the one before stays there, untouched. */
+    fun startOver(folder: String) {
+        require(folder.startsWith(ARCHIVE_PREFIX)) { "not a folder of an archive" }
+        this.folder = folder
+        save(target = null, previous = emptyList())
+        reopen()
+    }
+
     /** The chosen place as what it is, for questions that are not about one file. */
     fun <T> inPlace(block: (ManagedStore) -> T): T = block(store())
 

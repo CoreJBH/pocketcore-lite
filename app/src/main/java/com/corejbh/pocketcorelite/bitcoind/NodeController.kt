@@ -162,6 +162,8 @@ data class ArchiveProgress(
                     String.format(Locale.US, " Now at block %,d of %,d.", state.archived, state.tip)
             state?.hold == Hold.PLACE ->
                 "New blocks are paused, and the peers with them, until the archive's place can be reached again. It is tried again by itself."
+            state?.hold == Hold.GAPS ->
+                "New blocks are paused, and the peers with them, because blocks are missing from the archive. The SYNC tab says what can be done."
             state?.hold == Hold.LIMIT ->
                 "New blocks are paused, and the peers with them, because the phone's limit is reached. Raise it in ARCHIVE LOCATION to go on."
             else -> null
@@ -433,7 +435,8 @@ object NodeController {
                 val cloud = runBlocking { ArchivePlaces.openForNode() }
                 ChainArchiver(
                     ArchivePlaces.directory, cloud, CoreBlockFiles(File(data, "blocks")),
-                    ArchiveLink(client, data) { active -> archiveNetwork(client, active) }, now
+                    ArchiveLink(client, data) { active -> archiveNetwork(client, active) }, now,
+                    inPlace = ArchivePlaces::sizesInPlace, goesOnWithGaps = marks::goesOnWithGaps
                 )
             },
             publish = { state -> _archive.value = ArchiveProgress(running = true, state = state, failure = _archive.value.failure) },
@@ -491,6 +494,11 @@ object NodeController {
             _state.update { it.copy(status = NodeStatus.STOPPED, detail = null, blockchain = null, rpcReachable = false, pid = null) }
             block()
         }
+    }
+
+    /** The figures of the archive that was left. */
+    internal fun forgetArchive() {
+        _archive.value = ArchiveProgress()
     }
 
     /** This phone only reads the archive from now on, or adds to it. Takes effect at the next start. */
@@ -653,6 +661,7 @@ object NodeController {
         GeoIp.ensureLoaded(appContext)
         // A state that was checked and not yet in place when the app was closed.
         runCatching { ArchivePlaces.finishTaking() }.onFailure { Log.e(TAG, "The state is not in place yet: ${it.message}", it) }
+        runCatching { ArchivePlaces.finishStartingOver() }.onFailure { Log.e(TAG, "The old archive is not cleared yet: ${it.message}", it) }
         // Resume a node that was running when the app process was recreated.
         resumeAfterRecreate()
         // The phone's temperature, and the guard that acts on it: started here so

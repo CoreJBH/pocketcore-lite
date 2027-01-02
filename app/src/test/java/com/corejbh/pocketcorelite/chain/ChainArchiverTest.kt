@@ -35,8 +35,11 @@ class ChainArchiverTest {
     private class Place(private val inner: ObjectStore) : ObjectStore by inner {
         var reachable = true
         var uploadsLeft = Int.MAX_VALUE
+        /** Runs while a piece is on its way, which takes as long as the connection wants. */
+        var meanwhile: () -> Unit = {}
         override fun upload(name: String, offset: Long, bytes: ByteArray, total: Long) {
             if (!reachable || --uploadsLeft < 0) throw PlaceException(PlaceProblem.OFFLINE, "No connection")
+            meanwhile()
             inner.upload(name, offset, bytes, total)
         }
         override fun uploaded(name: String): Long {
@@ -86,6 +89,79 @@ class ChainArchiverTest {
             assertTrue(archiver.archive.nextHeight > chain.size - 16 - 64)
             assertTrue(File(folder.root, "core").listFiles()!!.size < 20)
             check(archiver.archive.nextHeight)
+        }
+    }
+
+    /**
+     * Blocks go on being archived while a pack is on its way, and uploading takes long.
+     * In 0.3.0 and 0.3.1 the pack being filled was then sent as well, and what was added
+     * to it meanwhile was neither sent nor kept.
+     */
+    @Test
+    fun whatIsArchivedDuringAnUploadIsNotLost() {
+        archiver().use { archiver ->
+            var height = 0L
+            var during = 0
+            fun next(blocks: Int) {
+                height = minOf(chain.size - 1L, height + blocks)
+                core.connect(height)
+                archiver.work()
+            }
+            place.meanwhile = {
+                val before = archiver.archive.nextHeight
+                next(10)
+                if (archiver.archive.nextHeight > before) during++
+            }
+            while (height < chain.size - 1) {
+                next(5)
+                archiver.send()
+            }
+            assertTrue("blocks were added during $during uploads only", during > 3)
+            place.meanwhile = {}
+            drive(archiver)
+            archiver.send(all = true)
+            val status = archiver.archive.uploadedPacks()
+            for (pack in status) assertEquals(pack.name, pack.bytes, File(folder.root, "place/${pack.name}").length())
+            check(archiver.archive.nextHeight)
+        }
+    }
+
+    /** What 0.3.0 left behind: a pack in the place that ends before the catalog says. */
+    @Test
+    fun missingBlocksAreFoundAndTheOwnerDecides() {
+        core.connect(200)
+        archiver().use(::drive)
+        val before = CloudArchive(File(folder.root, "phone/archive"), place, PACK)
+        val packs = before.uploadedPacks()
+        assertEquals(emptyList<CloudArchive.Gap>(), before.gaps(packs.associate { it.name to it.bytes }))
+        // A file that is not there at all is not this, and neither is one that was not sent yet.
+        assertEquals(emptyList<CloudArchive.Gap>(), before.gaps(emptyMap()))
+        val cut = File(folder.root, "place/${packs[1].name}")
+        java.io.RandomAccessFile(cut, "rw").use { it.setLength(cut.length() - 1) }
+        fun sizes() = File(folder.root, "place").listFiles()!!.associate { it.name to it.length() }
+        val gap = before.gaps(sizes()).single()
+        assertThrows(IOException::class.java) { before.verifyPack(1, place) }
+
+        var goesOn = false
+        val phone = File(folder.root, "phone")
+        val archive = CloudArchive(File(phone, "archive"), place, PACK)
+        ChainArchiver(phone, archive, CoreBlockFiles(File(folder.root, "core")), core, plan, ::sizes) { goesOn }.use { archiver ->
+            archiver.send()
+            core.connect(260)
+            repeat(3) {
+                assertFalse(archiver.work())
+                assertTrue(archiver.send())
+            }
+            assertEquals(Hold.GAPS, archiver.state.hold)
+            assertEquals(gap.blocks.toLong(), archiver.state.missing)
+            assertEquals(gap.firstHeight, archiver.state.missingFrom)
+            assertFalse(core.network)
+            assertEquals(before.nextHeight, archive.nextHeight)
+            goesOn = true
+            drive(archiver)
+            assertTrue(core.network)
+            assertTrue(archive.nextHeight > before.nextHeight && archive.uploadedPackCount > packs.size)
+            assertEquals(gap.blocks.toLong(), archiver.state.missing)
         }
     }
 

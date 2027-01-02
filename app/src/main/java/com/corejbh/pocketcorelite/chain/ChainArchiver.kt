@@ -75,7 +75,9 @@ enum class Hold {
     /** The place cannot take packs now. */
     PLACE,
     /** Everything that can leave the phone has left it, and the limit is still reached. */
-    LIMIT
+    LIMIT,
+    /** Blocks are missing in the place, and the owner has not said yet what to do about it. */
+    GAPS
 }
 
 data class ArchiverState(
@@ -91,6 +93,9 @@ data class ArchiverState(
     val phoneBytes: Long = 0,
     val coreBytes: Long = 0,
     val limitBytes: Long = 0,
+    /** Archived blocks that are not in the place although their pack is, and the first of them. */
+    val missing: Long = 0,
+    val missingFrom: Long = 0,
     val hold: Hold = Hold.NONE,
     val problem: PlaceProblem? = null,
     val message: String? = null
@@ -118,7 +123,11 @@ class ChainArchiver(
     val archive: CloudArchive,
     private val blocks: CoreBlockFiles,
     private val core: CoreLink,
-    plan: ArchiverPlan = ArchiverPlan()
+    plan: ArchiverPlan = ArchiverPlan(),
+    /** Names and sizes of the files in the place. Asked once, before the first pack is sent. */
+    private val inPlace: () -> Map<String, Long> = { emptyMap() },
+    /** The owner knows that blocks are missing and wants to go on without them. */
+    private val goesOnWithGaps: () -> Boolean = { false }
 ) : Closeable {
     @Volatile
     var plan = plan
@@ -140,6 +149,10 @@ class ChainArchiver(
 
     @Volatile
     private var sendProblem: IOException? = null
+    /** What 0.3.0 and 0.3.1 left out, or null while the place has not been looked at. */
+    @Volatile
+    private var gaps: List<CloudArchive.Gap>? = null
+    private val waitsForOwner: Boolean get() = !gaps.isNullOrEmpty() && !goesOnWithGaps()
     private var networkHeld = false
     /** What Core was last asked to delete. */
     private var askedToDelete = 0L
@@ -199,6 +212,13 @@ class ChainArchiver(
         if (coinsWritten > tip) {
             mark(0)
             askedToDelete = 0
+        }
+        // To add to an archive that has to be made again would be work for nothing. Core keeps what it has.
+        if (waitsForOwner) {
+            core.setNetwork(false)
+            networkHeld = true
+            use().let { (theirs, ours) -> publish(tip, theirs, ours, Hold.GAPS) }
+            return false
         }
         val catchingUp = core.isCatchingUp()
         val use = use()
@@ -540,7 +560,8 @@ class ChainArchiver(
         state = ArchiverState(
             tip = tip, archived = archive.nextHeight, stored = archive.storedHeight, storedBytes = archive.storedBytes,
             originalBytes = archive.originalBytes, archivedBytes = archive.archivedBytes, waitingBytes = archive.waitingBytes,
-            phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes, hold = hold,
+            phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes,
+            missing = gaps.orEmpty().sumOf { it.blocks.toLong() }, missingFrom = gaps?.firstOrNull()?.firstHeight ?: 0, hold = hold,
             problem = problem?.let { (it as? PlaceException)?.problem ?: PlaceProblem.OFFLINE },
             message = problem?.message
         )
@@ -550,7 +571,8 @@ class ChainArchiver(
 
     /** Brings full packs to the place. Returns false when the place did not take them; the packs wait here then. */
     fun send(all: Boolean = false): Boolean = try {
-        archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
+        if (gaps == null) gaps = if (archive.uploadedPackCount == 0) emptyList() else archive.gaps(inPlace())
+        if (!waitsForOwner) archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
         sendProblem = null
         publish()
         true

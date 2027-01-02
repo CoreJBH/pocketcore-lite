@@ -335,6 +335,49 @@ object ArchivePlaces {
         marks.takenFrom = null
     }
 
+    /** Names and sizes of the files in the chosen place. */
+    fun sizesInPlace(): Map<String, Long> = vault.inPlace { it.objects() }
+
+    /** Blocks are missing in the place, and the owner goes on without them. */
+    fun goOnWithGaps() {
+        NodeController.marks.goesOnWithGaps = true
+    }
+
+    /**
+     * Begins a new archive at the first block, in a folder of its own. The old folder
+     * and everything in it stay in the place; only this phone forgets them.
+     */
+    fun startOver() = run("Stopping the node") {
+        NodeController.whileStopped {
+            _state.update { it.copy(busy = "Clearing this phone") }
+            NodeController.marks.startingOver = vault.newFolder()
+            finishStartingOver()
+        }
+        "Press START on the NODE tab. It begins at the first block, in a new folder. The old folder was not touched."
+    }
+
+    /** Also after the app was closed in between. Called while the node does not run. */
+    internal suspend fun finishStartingOver() {
+        val marks = NodeController.marks
+        val folder = marks.startingOver ?: return
+        for (name in StateTaker.DIRECTORIES + StateTaker.PROPERTIES) {
+            val old = File(directory, name)
+            if (old.exists() && !old.deleteRecursively()) throw IOException("cannot clear $name")
+        }
+        // An upload that was not finished would go on in the old folder, under the name of a new file.
+        context.filesDir.listFiles { file -> file.name.startsWith("drive-") && file.name.endsWith(".uploads") }?.forEach { it.delete() }
+        vault.startOver(folder)
+        archive = null
+        marks.saving = null
+        marks.savedTo = 0
+        marks.ready = false
+        marks.steppedBack = null
+        marks.addNext = false
+        marks.goesOnWithGaps = false
+        NodeController.forgetArchive()
+        marks.startingOver = null
+    }
+
     /** Another phone has this archive now. The node here goes on without adding to it. */
     fun onlyUse() = run("Changing") {
         NodeController.setFollows(true)
