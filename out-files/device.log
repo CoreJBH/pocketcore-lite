@@ -1,0 +1,575 @@
+/home/runner/work/pocketcore-archive/pocketcore-archive/device/offline.py:121: SyntaxWarning: "\." is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\."? A raw string is also an option.
+  a=dump(); hit=[n for n in a if re.search('^(?:'+hint+')',n['text'] or '') and (n['class'].endswith('EditText') or re.search('\u00b7|\.\.\.',n['text']))]
+
+seed False Performing Streamed Install
+Success
+['PocketCore Archive', 'Mainnet full node', 'STOPPED', 'BLOCK HEIGHT', 'IDLE', '—', 'No chain data yet', '0.00%', 'waiting', '25.0 °C', 'ELECTRUM :50001', 'ESPLORA :3000', 'GUARD', 'Normal', 'ENABLED', 'START', 'STOP', 'LIVE NODE PULSE', 'P2P THROUGHPUT', 'IN', '0.0 KB/s', '  ·  ', 'OUT', '0.0 KB/s', 'TX RATE', '0.0 TX/s', 'Start the node to see live traffic.', 'PEERS (0)', 'OFFLINE FLAGS', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+['BACK', 'Archive location', 'Where PocketCore Archive keeps the full history', 'ARCHIVE', 'NOT CHOSEN', 'Kept in', 'not chosen yet', 'Archive files there', '0, 0 B', 'Free there', 'unknown', 'Whole history needs', 'about 334 GB (estimate)', 'Choose a place first. START on the NODE tab then begins at the first block.', 'LOOK AGAIN', 'TEST', 'TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.', 'CHOOSE A PLACE', 'Google Drive', "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB.", 'USE GOOGLE DRIVE', 'Folder or USB disk', 'A folder on this phone, a card, or a disk at the USB port. Android asks which one.', 'PICK A FOLDER']
+   OK   START without a place asks for one
+['BACK', 'Archive location', 'Where PocketCore Archive keeps the full history', 'The archive is kept here from now on: Phone storage / Bitcoin', 'ARCHIVE', 'READY', 'Kept in', 'Phone storage / Bitcoin', 'Archive files there', '0, 0 B', 'Free there', '8.9 GB', 'Whole history needs', 'about 334 GB (estimate)', 'The node brings every block here that it has validated, and reads it back before it deletes it on the phone.', 'LOOK AGAIN', 'TEST', 'TEST sends the first 960 blocks of Bitcoin there, rebuilds them from what comes back, compares every one and removes its files.', 'FROM ANOTHER PHONE', 'A phone that has piled up the chain leaves the state of its node here once. This phone can go on from it instead of beginning at the first block. Bitcoin Core checks it here first, against a hash that is part of Bitcoin Core itself.', 'LOOK FOR ARCHIVES', 'CHOOSE A PLACE', 'Google Drive', "Pick an account and allow access on Google's page. The app can then see the files it made itself, and no others. A free account has 15 GB."]
+['PocketCore Archive', 'Mainnet full node', 'STOPPED', 'BLOCK HEIGHT', 'IDLE', '—', 'No chain data yet', '0.00%', 'waiting', '25.0 °C', 'ELECTRUM :50001', 'ESPLORA :3000', 'GUARD', 'Normal', 'ENABLED', 'START', 'STOP', 'LIVE NODE PULSE', 'P2P THROUGHPUT', 'IN', '0.0 KB/s', '  ·  ', 'OUT', '0.0 KB/s', 'TX RATE', '0.0 TX/s', 'Start the node to see live traffic.', 'PEERS (0)', 'OFFLINE FLAGS', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+[   132s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   143s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   153s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   163s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   174s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   186s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   197s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   208s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   220s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   231s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   242s] first blocks tip 0 archived 0 app 2645 core 3039 use 16M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   252s] first blocks tip 0 archived 0 app 2645 core 3039 use 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   263s] first blocks tip 0 archived 0 app 2645 core 3039 use 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   273s] first blocks tip 0 archived 0 app 2645 core 3039 use 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   284s] first blocks tip 0 archived 0 app 2645 core 3039 use 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   294s] first blocks tip 0 archived 0 app 2645 core 3039 use 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   304s] first blocks tip 0 archived 0 app 2645 core 3039 use 17M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   315s] first blocks tip 80 archived 0 app 2645 core 3039 use 18M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 16K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 20K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   326s] first blocks tip 5206 archived 832 app 2645 core 3039 use 21M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 3.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 32K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   327s] 0.3.1 archives tip 5544 archived 896 app 2645 core 3039 use 21M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 3.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 32K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   338s] 0.3.1 archives tip 9922 archived 2944 app 2645 core 3039 use 23M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 12M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 60K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   350s] 0.3.1 archives tip 16377 archived 4736 app 2645 core 3039 use 27M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 19M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 80K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   361s] 0.3.1 archives tip 22606 archived 7744 app 2645 core 3039 use 31M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 31M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 112K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   372s] 0.3.1 archives tip 30304 archived 9536 app 2645 core 3039 use 36M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 38M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 132K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   384s] 0.3.1 archives tip 39127 archived 12160 app 2645 core 3039 use 41M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 48M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 164K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   396s] 0.3.1 archives tip 47777 archived 14080 app 2645 core 3039 use 47M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 56M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 184K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   409s] 0.3.1 archives tip 56608 archived 16896 app 2645 core 3039 use 52M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 66M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 216K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   422s] 0.3.1 archives tip 63872 archived 19136 app 2645 core 3039 use 73M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 74M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 240K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   435s] 0.3.1 archives tip 70125 archived 22656 app 2645 core 3039 use 78M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 87M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 280K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   447s] 0.3.1 archives tip 75308 archived 25920 app 2645 core 3039 use 81M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 99M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 320K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   460s] 0.3.1 archives tip 80327 archived 29824 app 2645 core 3039 use 85M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 113M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 364K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   473s] 0.3.1 archives tip 87955 archived 33472 app 2645 core 3039 use 106M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 126M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 408K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   484s] 0.3.1 archives tip 92824 archived 36032 app 2645 core 3039 use 74M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 134M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 436K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   495s] 0.3.1 archives tip 97431 archived 40000 app 2645 core 3039 use 79M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 148M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 488K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   507s] 0.3.1 archives tip 104395 archived 42496 app 2645 core 3039 use 100M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 156M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 516K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   518s] 0.3.1 archives tip 108925 archived 45696 app 2645 core 3039 use 104M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 167M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 560K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   530s] 0.3.1 archives tip 114315 archived 47872 app 2645 core 3039 use 142M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 174M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 588K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   542s] 0.3.1 archives tip 119014 archived 50944 app 2645 core 3039 use 164M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 185M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 632K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 1
+[   555s] 0.3.1 archives tip 123844 archived 51712 app 2645 core 3039 use 202M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 187M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 644K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 2
+[   567s] 0.3.1 archives tip 127269 archived 54144 app 2645 core 3039 use 240M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 205M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 708K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 2
+[   580s] 0.3.1 archives tip 129664 archived 55808 app 2645 core 3039 use 295M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 210M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 736K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 2
+[   593s] 0.3.1 archives tip 131962 archived 55808 app 2645 core 3039 use 350M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 210M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 736K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 3
+[   605s] 0.3.1 archives tip 133858 archived 56128 app 2645 core 3039 use 388M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 212M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 752K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16K	/sdcard/Bitcoin blk 3
+[   618s] 0.3.1 archives tip 135218 archived 58432 app 2645 core 3039 use 440M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 212M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 792K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 3
+[   630s] 0.3.1 archives tip 136370 archived 60224 app 2645 core 3039 use 577M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 218M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 820K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 3
+[   642s] 0.3.1 archives tip 136907 archived 61760 app 2645 core 3039 use 633M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 224M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 848K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 4
+[   655s] 0.3.1 archives tip 138403 archived 63488 app 2645 core 3039 use 670M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 231M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 876K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 4
+[   668s] 0.3.1 archives tip 140175 archived 65536 app 2645 core 3039 use 706M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 238M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 924K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 4
+[   680s] 0.3.1 archives tip 141333 archived 67072 app 2645 core 3039 use 743M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 254M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 964K	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 4
+[   693s] 0.3.1 archives tip 142920 archived 67584 app 2645 core 3039 use 780M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 271M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 5
+[   706s] 0.3.1 archives tip 144328 archived 68416 app 2645 core 3039 use 853M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 276M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 5
+[   719s] 0.3.1 archives tip 145717 archived 69888 app 2645 core 3039 use 890M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 287M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 5
+[   732s] 0.3.1 archives tip 147652 archived 70144 app 2645 core 3039 use 927M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 289M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 5
+[   745s] 0.3.1 archives tip 149472 archived 70336 app 2645 core 3039 use 982M	/data/data/com.corejbh.pocketcorelite.test/files/node/data 294M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 6
+[   758s] 0.3.1 archives tip 151503 archived 70848 app 2645 core 3039 use 0.9G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 297M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 6
+[   771s] 0.3.1 archives tip 152966 archived 72512 app 2645 core 3039 use 1.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 306M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 6
+[   785s] 0.3.1 archives tip 155364 archived 73216 app 2645 core 3039 use 1.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 310M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 6
+[   798s] 0.3.1 archives tip 157155 archived 74880 app 2645 core 3039 use 1.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 318M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 7
+[   811s] 0.3.1 archives tip 159603 archived 75520 app 2645 core 3039 use 1.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 322M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 7
+[   824s] 0.3.1 archives tip 161512 archived 77056 app 2645 core 3039 use 1.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 329M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 7
+[   837s] 0.3.1 archives tip 163223 archived 79168 app 2645 core 3039 use 1.2G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 339M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 7
+[   851s] 0.3.1 archives tip 164924 archived 81152 app 2645 core 3039 use 1.2G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 349M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 8
+[   865s] 0.3.1 archives tip 166545 archived 82688 app 2645 core 3039 use 1.3G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 360M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 8.0M	/sdcard/Bitcoin blk 8
+[   878s] 0.3.1 archives tip 167965 archived 84480 app 2645 core 3039 use 1.3G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 364M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 8
+[   891s] 0.3.1 archives tip 169500 archived 86080 app 2645 core 3039 use 1.3G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 372M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 8
+[   904s] 0.3.1 archives tip 170903 archived 87680 app 2645 core 3039 use 1.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 382M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 9
+[   917s] 0.3.1 archives tip 172201 archived 90752 app 2645 core 3039 use 1.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 394M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 9
+[   928s] 0.3.1 archives tip 173149 archived 91904 app 2645 core 3039 use 1.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 399M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 9
+[   939s] 0.3.1 archives tip 174625 archived 92032 app 2645 core 3039 use 1.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 401M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 9
+[   950s] 0.3.1 archives tip 175548 archived 92608 app 2645 core 3039 use 1.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 415M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 9
+[   961s] 0.3.1 archives tip 176788 archived 92800 app 2645 core 3039 use 1.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 415M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 10
+[   972s] 0.3.1 archives tip 177858 archived 92864 app 2645 core 3039 use 1.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 416M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 10
+[   983s] 0.3.1 archives tip 178639 archived 93056 app 2645 core 3039 use 1.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 418M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 10
+[   994s] 0.3.1 archives tip 179305 archived 93504 app 2645 core 3039 use 1.6G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 421M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 10
+[  1005s] 0.3.1 archives tip 179995 archived 93824 app 2645 core 3039 use 1.6G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 424M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.8M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 11
+[  1016s] 0.3.1 archives tip 180474 archived 95296 app 2645 core 3039 use 1.6G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 432M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 16M	/sdcard/Bitcoin blk 11
+[  1027s] 0.3.1 archives tip 180709 archived 97216 app 2645 core 3039 use 1.7G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 443M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 1.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 11
+[  1039s] 0.3.1 archives tip 181166 archived 98496 app 2645 core 3039 use 1.7G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 443M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 11
+[  1049s] 0.3.1 archives tip 181523 archived 99648 app 2645 core 3039 use 1.7G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 453M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 11
+[  1061s] 0.3.1 archives tip 181918 archived 100544 app 2645 core 3039 use 1.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 459M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 12
+[  1072s] 0.3.1 archives tip 182253 archived 101440 app 2645 core 3039 use 1.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 467M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 12
+[  1083s] 0.3.1 archives tip 182924 archived 102080 app 2645 core 3039 use 1.9G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 473M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 12
+[  1096s] 0.3.1 archives tip 183344 archived 102912 app 2645 core 3039 use 1.9G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 481M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 13
+[  1107s] 0.3.1 archives tip 183823 archived 103744 app 2645 core 3039 use 1.9G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 489M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 13
+[  1119s] 0.3.1 archives tip 184295 archived 104512 app 2645 core 3039 use 2.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 498M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 13
+[  1130s] 0.3.1 archives tip 184502 archived 105216 app 2645 core 3039 use 2.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 505M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 14
+[  1142s] 0.3.1 archives tip 184788 archived 105344 app 2645 core 3039 use 2.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 508M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 14
+[  1153s] 0.3.1 archives tip 185096 archived 105920 app 2645 core 3039 use 2.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 515M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 14
+[  1164s] 0.3.1 archives tip 185511 archived 106944 app 2645 core 3039 use 2.2G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 522M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 14
+[  1175s] 0.3.1 archives tip 185884 archived 107520 app 2645 core 3039 use 2.2G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 532M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 15
+[  1188s] 0.3.1 archives tip 186318 archived 107968 app 2645 core 3039 use 2.2G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 540M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 24M	/sdcard/Bitcoin blk 15
+[  1200s] 0.3.1 archives tip 187094 archived 108544 app 2645 core 3039 use 2.3G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 541M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.8M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 15
+[  1211s] 0.3.1 archives tip 187577 archived 109184 app 2645 core 3039 use 2.3G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 550M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 16
+[  1224s] 0.3.1 archives tip 187917 archived 109760 app 2645 core 3039 use 2.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 558M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 2.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 16
+[  1236s] 0.3.1 archives tip 188483 archived 110400 app 2645 core 3039 use 2.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 567M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 16
+[  1247s] 0.3.1 archives tip 189118 archived 110912 app 2645 core 3039 use 2.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 572M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 16
+[  1259s] 0.3.1 archives tip 189568 archived 111232 app 2645 core 3039 use 2.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 578M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 17
+[  1271s] 0.3.1 archives tip 190004 archived 111488 app 2645 core 3039 use 2.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 585M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 17
+[  1283s] 0.3.1 archives tip 190405 archived 112064 app 2645 core 3039 use 2.6G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 591M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 17
+[  1294s] 0.3.1 archives tip 191031 archived 112640 app 2645 core 3039 use 2.6G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 597M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 18
+[  1306s] 0.3.1 archives tip 191462 archived 113024 app 2645 core 3039 use 2.7G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 603M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 18
+[  1317s] 0.3.1 archives tip 191706 archived 113344 app 2645 core 3039 use 2.7G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 608M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 18
+[  1329s] 0.3.1 archives tip 192249 archived 113536 app 2645 core 3039 use 2.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 612M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 19
+[  1340s] 0.3.1 archives tip 192768 archived 113856 app 2645 core 3039 use 2.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 617M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 19
+[  1352s] 0.3.1 archives tip 193007 archived 114048 app 2645 core 3039 use 2.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 620M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 32M	/sdcard/Bitcoin blk 19
+[  1364s] 0.3.1 archives tip 193512 archived 114304 app 2645 core 3039 use 2.9G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 616M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 19
+[  1375s] 0.3.1 archives tip 193825 archived 114496 app 2645 core 3039 use 3.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 621M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 20
+[  1387s] 0.3.1 archives tip 194148 archived 114496 app 2645 core 3039 use 3.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 622M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 20
+[  1399s] 0.3.1 archives tip 194562 archived 114816 app 2645 core 3039 use 3.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 628M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 20
+[  1411s] 0.3.1 archives tip 195044 archived 115136 app 2645 core 3039 use 3.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 633M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 21
+[  1423s] 0.3.1 archives tip 195442 archived 115328 app 2645 core 3039 use 3.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 637M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.8M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 21
+[  1434s] 0.3.1 archives tip 195851 archived 115776 app 2645 core 3039 use 3.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 643M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.8M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 21
+[  1447s] 0.3.1 archives tip 196211 archived 116352 app 2645 core 3039 use 3.2G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 649M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 3.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 21
+[  1459s] 0.3.1 archives tip 196649 archived 116736 app 2645 core 3039 use 3.2G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 654M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 22
+[  1471s] 0.3.1 archives tip 196807 archived 117184 app 2645 core 3039 use 3.3G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 658M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 22
+[  1483s] 0.3.1 archives tip 197401 archived 117760 app 2645 core 3039 use 3.3G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 663M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 22
+[  1495s] 0.3.1 archives tip 197507 archived 118080 app 2645 core 3039 use 3.3G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 666M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 41M	/sdcard/Bitcoin blk 23
+[  1507s] 0.3.1 archives tip 198073 archived 118400 app 2645 core 3039 use 3.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 671M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 23
+[  1519s] 0.3.1 archives tip 198503 archived 118592 app 2645 core 3039 use 3.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 665M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 23
+[  1530s] 0.3.1 archives tip 198727 archived 118784 app 2645 core 3039 use 3.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 666M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 23
+[  1542s] 0.3.1 archives tip 199315 archived 119040 app 2645 core 3039 use 3.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 670M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 24
+[  1553s] 0.3.1 archives tip 199636 archived 119168 app 2645 core 3039 use 3.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 672M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 24
+[  1565s] 0.3.1 archives tip 200230 archived 119424 app 2645 core 3039 use 3.6G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 675M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 24
+[  1577s] 0.3.1 archives tip 200529 archived 119808 app 2645 core 3039 use 3.6G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 679M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.5M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 24
+[  1589s] 0.3.1 archives tip 201165 archived 120064 app 2645 core 3039 use 3.7G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 682M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 25
+[  1602s] 0.3.1 archives tip 201558 archived 120256 app 2645 core 3039 use 3.7G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 683M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 25
+[  1614s] 0.3.1 archives tip 202018 archived 120448 app 2645 core 3039 use 3.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 686M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 25
+[  1626s] 0.3.1 archives tip 202342 archived 120512 app 2645 core 3039 use 3.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 687M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 26
+[  1638s] 0.3.1 archives tip 202798 archived 120768 app 2645 core 3039 use 3.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 691M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 26
+[  1650s] 0.3.1 archives tip 203015 archived 121024 app 2645 core 3039 use 3.9G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 694M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.8M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 26
+[  1662s] 0.3.1 archives tip 203516 archived 121344 app 2645 core 3039 use 3.9G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 698M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 27
+[  1674s] 0.3.1 archives tip 203900 archived 121536 app 2645 core 3039 use 4.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 700M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 4.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 49M	/sdcard/Bitcoin blk 27
+[  1686s] 0.3.1 archives tip 204358 archived 121856 app 2645 core 3039 use 4.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 695M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 5.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 57M	/sdcard/Bitcoin blk 27
+[  1697s] 0.3.1 archives tip 204523 archived 122112 app 2645 core 3039 use 4.1G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 697M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 5.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 57M	/sdcard/Bitcoin blk 27
+[  1710s] 0.3.1 archives tip 204633 archived 122112 app 2645 core 3039 use 4.0G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 697M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 5.1M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 57M	/sdcard/Bitcoin blk 26
+TEXTS old-sync
+    Sync
+    Initial block download and the archive
+    CHAIN STATES
+    1 STATE
+    Validated chainstate
+    0.55%
+    205,330 blocks
+    0.55%
+      ·  205,330 / 982,738 blocks
+    ARCHIVE
+    WORKING
+    Each block that Bitcoin Core has validated here is compressed, rebuilt from the compressed form and compared, then brought to the archive's place. It leaves the phone after it was read back from there. Signatures are kept. Pictures and texts that were put into blocks are cut out.
+    ARCHIVED
+    122,304
+    blocks
+    IN PLACE
+    60.0 MB
+    read back
+    PHONE
+    5.2 GB
+    of 10.0 GB
+    121,792 of 982,738 blocks are in their place
+    Place
+    Phone storage / Bitcoin
+    Validated here
+    205,330
+    Waiting to be sent
+    1.2 MB
+    Blocks as they came
+    150 MB
+    In the archive
+    61.3 MB (41%)
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    0.56%
+    205,710 blocks
+    0.56%
+      ·  205,690 / 982,738 blocks
+    122,624
+    205,690
+    2.0 MB
+    152 MB
+    62.0 MB (41%)
+    Bitcoin Core on the phone
+    4.4 GB
+    ARCHIVE LOCATION
+      ·  206,005 / 982,738 blocks
+    123,136
+    5.3 GB
+    New blocks are paused until the ones on the phone have reached the archive. They go on by themselves.
+    206,005
+    3.2 MB
+    155 MB
+    63.2 MB (41%)
+    4.5 GB
+    ASSUMEUTXO SNAPSHOT
+    NOT YET
+[  1740s] 0.3.1 is at 206005 123520 files 10
+3135817510691061792f25ec2214fa64e4ce1c166ec2026c923be5fd056a9337  /data/data/com.corejbh.pocketcorelite.test/files/node/archive/frames.catalog
+162120
+/data/local/tmp/node.tar: 1 file pulled, 0 skipped. 142.9 MB/s (815496192 bytes in 5.442s)
+/data/local/tmp/place.tar: 1 file pulled, 0 skipped. 140.2 MB/s (60023296 bytes in 0.408s)
+install Performing Streamed Install
+Success
+[  1782s] outlines of 0 packs of 11 8.0K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1790s] outlines of 0 packs of 11 8.0K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1798s] outlines of 2 packs of 11 256K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1807s] outlines of 2 packs of 11 256K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1816s] outlines of 3 packs of 11 632K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1824s] outlines of 3 packs of 11 632K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1832s] outlines of 3 packs of 11 632K	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1840s] outlines of 4 packs of 11 0.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1849s] outlines of 4 packs of 11 0.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1857s] outlines of 4 packs of 11 0.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1865s] outlines of 4 packs of 11 0.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1873s] outlines of 4 packs of 11 0.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1881s] outlines of 5 packs of 11 1.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1889s] outlines of 5 packs of 11 1.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1898s] outlines of 5 packs of 11 1.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1906s] outlines of 5 packs of 11 1.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1914s] outlines of 7 packs of 11 1.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1922s] outlines of 7 packs of 11 1.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1930s] outlines of 7 packs of 11 1.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1939s] outlines of 7 packs of 11 1.6M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1947s] outlines of 8 packs of 11 1.8M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1955s] outlines of 8 packs of 11 1.8M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1963s] outlines of 8 packs of 11 1.8M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1972s] outlines of 8 packs of 11 1.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1980s] outlines of 8 packs of 11 1.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1988s] outlines of 8 packs of 11 1.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  1996s] outlines of 8 packs of 11 1.9M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2004s] outlines of 9 packs of 11 2.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2013s] outlines of 9 packs of 11 2.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2021s] outlines of 9 packs of 11 2.2M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2029s] outlines of 9 packs of 11 2.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2037s] outlines of 9 packs of 11 2.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2045s] outlines of 9 packs of 11 2.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2054s] outlines of 10 packs of 12 2.3M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2062s] outlines of 11 packs of 13 2.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2070s] outlines of 11 packs of 13 2.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+[  2078s] outlines of 11 packs of 13 2.4M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+--------- beginning of main
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: Old blocks could not be fetched for this phone: blocks-000006.pack is shorter than it should be
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: com.corejbh.pocketcorelite.archive.PlaceException: blocks-000006.pack is shorter than it should be
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.read$lambda$20$lambda$19(SafStore.kt:146)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.$r8$lambda$MbYr15inXhIocuIiUg94Z0qq3tA(Unknown Source:0)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.opened(SafStore.kt:84)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.read(SafStore.kt:141)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.ObjectStore$DefaultImpls.readAll(ObjectStore.kt:35)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.ManagedStore$DefaultImpls.readAll(ObjectStore.kt:64)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.readAll(SafStore.kt:30)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.ArchiveVault.readAll(ArchiveVault.kt:161)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.CloudArchive.bring(CloudArchive.kt:486)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.CloudArchive.fill(CloudArchive.kt:747)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.CloudArchive.fillOutlines(CloudArchive.kt:728)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.chain.ChainArchiver.catchUp(ChainArchiver.kt:637)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.chain.ArchiveRunner.drive$lambda$8(ArchiveRunner.kt:92)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.chain.ArchiveRunner.$r8$lambda$NCH3B5RAGy1AZYr6kZjgRaduVMY(Unknown Source:0)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.chain.ArchiveRunner$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+[  2087s] outlines of 12 packs of 13 2.7M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines
+   FAIL the outlines of what 0.3.1 archived are fetched
+[  2088s] files before 10 after 12 unchanged 10
+   OK   nothing in the place has changed
+[  2089s] the new version goes on archiving tip 211231 archived 125888 app 6908 core 6953 use 4.8G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 731M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 6.0M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 66M	/sdcard/Bitcoin blk 31
+TEXTS new-sync
+    Sync
+    Initial block download and the archive
+    CHAIN STATES
+    1 STATE
+    Validated chainstate
+    0.64%
+    211,231 blocks
+    0.64%
+      ·  211,231 / 982,739 blocks
+    ARCHIVE
+    WORKING
+    Each block that Bitcoin Core has validated here is compressed, rebuilt from the compressed form and compared, then brought to the archive's place. It leaves the phone after it was read back from there. Signatures are kept. Pictures and texts that were put into blocks are cut out. What moved when, and from which transaction to which, stays on the phone as well, so EXPLORE shows old blocks without a connection.
+    ARCHIVED
+    126,720
+    blocks
+    IN PLACE
+    68.6 MB
+    read back
+    PHONE
+    6.1 GB
+    of 40.0 GB
+    124,928 of 982,739 blocks are in their place
+    New blocks are paused until the ones on the phone have reached the archive. They go on by themselves.
+    Place
+    Phone storage / Bitcoin
+    Validated here
+    211,231
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    126,912
+    Waiting to be sent
+    6.6 MB
+    127,168
+    7.7 MB
+    Blocks as they came
+    190 MB
+    In the archive
+    76.3 MB (40%)
+['APPEARANCE', 'Dark', 'Light', 'Dark is the black night room; Light is the green daylight room. Both draw the same screens, and the choice is kept across restarts.', 'NETWORK', 'Mainnet', 'Signet', 'Testnet4', 'Mainnet is the real chain. Signet and Testnet4 are public test networks with their own data. Changing the network restarts the node; each chain keeps its own data directory.', 'WATCH-ONLY DESCRIPTOR', 'NO KEYS', 'addr(13gHDkXAUf', 'Accepts public keys (xpub, zpub, ypub) or a full descriptor. Private keys are not supported and are rejected before anything is sent to the node.', 'SCAN UTXO SET', 'CLEAR', 'The descriptor has unbalanced parentheses.', 'LOCAL WALLET SERVERS (127.0.0.1)', 'Two loopback servers a wallet on this phone can connect to. Both answer only while the node runs, and neither leaves the phone.', 'ELECTRUM SERVER', 'NOT YET', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+[  2218s] wallet registered at 211231 129152
+TEXTS own-online
+    Explore
+    Blocks and transactions, read from this phone's own node
+    CHAIN STATUS
+    ARCHIVE
+    211,231
+    of 982,739 headers
+    DIFFICULTY
+    0.00 T
+    CHAIN SIZE
+    4.3 GB
+    VALIDATED
+    211,231
+    BEST BLOCK
+    00000000000001e62528e5565bc679c055b19c4557f0bb7828b4abe3c222609a
+    VIEW LATEST BLOCK
+    BLOCK LOOKUP
+    HEIGHT OR HASH
+    840000  ·  000000000019d668...
+    GO
+    #0 Genesis
+    #840,000
+    Latest
+    TRANSACTION LOOKUP
+    TXID OR PLACE
+    800000:5  ·  4a5e1e4baab89f3a...
+    GO
+    There is no list of all ids, so confirmed transactions are found through their block. Tap one in a block above, or enter its place: 800000:5 is number 5 in block 800,000, counted from 0.
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    ➤
+    BROADCAST TRANSACTION
+    020000000001...  (raw signed tx hex)
+    0 characters
+    Whitespace, line breaks and a 0x prefix are removed before sending. The transaction must be fully signed.
+    BROADCAST
+[  2283s] the folder is gone
+TEXTS pizza-offline
+    0.00 T
+    4.3 GB
+    211,231
+    BEST BLOCK
+    00000000000001e62528e5565bc679c055b19c4557f0bb7828b4abe3c222609a
+    VIEW LATEST BLOCK
+    BLOCK LOOKUP
+    HEIGHT OR HASH
+    840000  ·  000000000019d668...
+    GO
+    #0 Genesis
+    #840,000
+    Latest
+    TRANSACTION LOOKUP
+    TXID OR PLACE
+    57043:1
+    GO
+    Transaction
+    154,189 conf
+    Place
+    57,043:1
+    Block time
+    2010-05-22 18:16
+    Outputs total
+    10000.0 BTC
+    Fee
+    0.99 BTC (99,000,000 sat)
+    GET THE ADDRESSES
+    This transaction has many. They are in the archive's place and can take a while.
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    INPUTS (131)
+    53,305:2 → output 0
+    address in the archive
+    150.0
+    54,599:1 → output 0
+    address in the archive
+    250.0
+    55,599:2 → output 0
+    address in the archive
+    150.0
+    52,538:1 → output 0
+    address in the archive
+    80.0
+    51,729:318 → output 0
+    address in the archive
+    0.01
+    51,734:365 → output 0
+    51,729:588 → output 1
+   OK   offline: the amount
+   OK   offline: it says where the addresses are
+   OK   offline: where the coins came from
+TEXTS block-offline
+    00000000000001e62528e5565bc679c055b19c4557f0bb7828b4abe3c222609a
+    VIEW LATEST BLOCK
+    BLOCK LOOKUP
+    HEIGHT OR HASH
+    57043
+    GO
+    #0 Genesis
+    #840,000
+    Latest
+    Block #57,043
+    ARCHIVED
+    Hash
+    00000000152340...b0aaac1fd8
+    COPY
+    Time
+    2010-05-22 18:16
+    Transactions
+    2
+    Version
+    1
+    Nonce
+    188,133,155
+    Bits
+    1c159c24
+    Difficulty
+    0.000 T
+    Merkle root
+    5c1d2211f598...3a721b5a
+    COPY
+    Previous block
+    0000000013...129580
+    COPY
+    Next block
+    0000000013...21eb51
+    COPY
+    TRANSACTIONS
+    #0  ·  1 in, 1 out
+    50.99
+    →
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    #1  ·  131 in, 1 out
+    10000.0
+    TRANSACTION LOOKUP
+    TXID OR PLACE
+    57043:1
+   OK   offline: the block
+   OK   offline: its transactions
+[  2534s] the folder is back
+!! no field 800000:5 |[0-9]+:[0-9]+$ ['57043']
+TEXTS pizza-online
+    00000000000001e62528e5565bc679c055b19c4557f0bb7828b4abe3c222609a
+    VIEW LATEST BLOCK
+    BLOCK LOOKUP
+    HEIGHT OR HASH
+    57043
+    GO
+    #0 Genesis
+    #840,000
+    Latest
+    Block #57,043
+    ARCHIVED
+    Hash
+    00000000152340...b0aaac1fd8
+    COPY
+    Time
+    2010-05-22 18:16
+    Transactions
+    2
+    Version
+    1
+    Nonce
+    188,133,155
+    Bits
+    1c159c24
+    Difficulty
+    0.000 T
+    Merkle root
+    5c1d2211f598...3a721b5a
+    COPY
+    Previous block
+    0000000013...129580
+    COPY
+    Next block
+    0000000013...21eb51
+    COPY
+    TRANSACTIONS
+    #0  ·  1 in, 1 out
+    50.99
+    →
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+    #1  ·  131 in, 1 out
+    10000.0
+   FAIL online: the address of the payment
+[  2622s] more blocks for the wallet tip 211231 archived 136192 app 6908 core 6953 use 4.9G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 777M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 12M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 141M	/sdcard/Bitcoin blk 31
+[  2633s] more blocks for the wallet tip 211231 archived 136256 app 6908 core 6953 use 4.5G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 778M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 12M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 141M	/sdcard/Bitcoin blk 30
+[  2643s] more blocks for the wallet tip 211231 archived 136576 app 6908 core 6953 use 4.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 781M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 13M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 141M	/sdcard/Bitcoin blk 30
+[  2654s] more blocks for the wallet tip 211231 archived 136832 app 6908 core 6953 use 4.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 783M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 13M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 141M	/sdcard/Bitcoin blk 30
+[  2665s] more blocks for the wallet tip 211231 archived 136960 app 6908 core 6953 use 4.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 777M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 13M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 149M	/sdcard/Bitcoin blk 30
+[  2676s] more blocks for the wallet tip 211231 archived 137216 app 6908 core 6953 use 4.4G	/data/data/com.corejbh.pocketcorelite.test/files/node/data 780M	/data/data/com.corejbh.pocketcorelite.test/files/node/archive 13M	/data/data/com.corejbh.pocketcorelite.test/files/node/parents sdcard 149M	/sdcard/Bitcoin blk 30
+TEXTS own-offline
+    BEST BLOCK
+    00000000000001e62528e5565bc679c055b19c4557f0bb7828b4abe3c222609a
+    VIEW LATEST BLOCK
+    BLOCK LOOKUP
+    HEIGHT OR HASH
+    57043
+    GO
+    #0 Genesis
+    #840,000
+    Latest
+    Block #57,043
+    ARCHIVED
+    Hash
+    00000000152340...b0aaac1fd8
+    COPY
+    Time
+    2010-05-22 18:16
+    Transactions
+    2
+    Version
+    1
+    NODE
+    SYNC
+    EXPLORE
+    SETTINGS
+   FAIL offline: the list of the wallet
+   own ['00000000000001e62528e5565bc679c055b19c4557f0bb7828b4abe3c222609a', '00000000152340...b0aaac1fd8']
+!! not found YOUR TRANSACTIONS ['BEST BLOCK', '00000000000001e62528e5565bc679c055b19c4557f0bb7828b4abe3c222609a', 'VIEW LATEST BLOCK', 'BLOCK LOOKUP', 'HEIGHT OR HASH', '57043', 'GO', '#0 Genesis', '#840,000', 'Latest', 'Block #57,043', 'ARCHIVED', 'Hash', '00000000152340...b0aaac1fd8', 'COPY', 'Time', '2010-05-22 18:16', 'Transactions', '2', 'Version', '1', 'NODE', 'SYNC', 'EXPLORE', 'SETTINGS']
+   rows []
+FAILS ['the outlines of what 0.3.1 archived are fetched', 'online: the address of the payment', 'offline: the list of the wallet']
+--------- beginning of main
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: Old blocks could not be fetched for this phone: blocks-000006.pack is shorter than it should be
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: com.corejbh.pocketcorelite.archive.PlaceException: blocks-000006.pack is shorter than it should be
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.read$lambda$20$lambda$19(SafStore.kt:146)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.$r8$lambda$MbYr15inXhIocuIiUg94Z0qq3tA(Unknown Source:0)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.opened(SafStore.kt:84)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.read(SafStore.kt:141)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.ObjectStore$DefaultImpls.readAll(ObjectStore.kt:35)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.ManagedStore$DefaultImpls.readAll(ObjectStore.kt:64)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.place.SafStore.readAll(SafStore.kt:30)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.ArchiveVault.readAll(ArchiveVault.kt:161)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.CloudArchive.bring(CloudArchive.kt:486)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.CloudArchive.fill(CloudArchive.kt:747)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.archive.CloudArchive.fillOutlines(CloudArchive.kt:728)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.chain.ChainArchiver.catchUp(ChainArchiver.kt:637)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.chain.ArchiveRunner.drive$lambda$8(ArchiveRunner.kt:92)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.chain.ArchiveRunner.$r8$lambda$NCH3B5RAGy1AZYr6kZjgRaduVMY(Unknown Source:0)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at com.corejbh.pocketcorelite.chain.ArchiveRunner$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+01-02 08:19:18.603  6908  7053 W PocketCoreArchive: 	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+/data/data/com.corejbh.pocketcorelite.test/files/node/archive/frames.catalog: 1 file pulled, 0 skipped. 13.6 MB/s (181356 bytes in 0.013s)
+/data/data/com.corejbh.pocketcorelite.test/files/node/archive/frames.layout: 1 file pulled, 0 skipped. 2.0 MB/s (25908 bytes in 0.012s)
+/data/data/com.corejbh.pocketcorelite.test/files/node/archive/packs.uploaded: 1 file pulled, 0 skipped. 0.0 MB/s (2 bytes in 0.006s)
+/data/data/com.corejbh.pocketcorelite.test/files/node/archive/packs.listed: 1 file pulled, 0 skipped. 0.0 MB/s (2 bytes in 0.016s)
+/data/data/com.corejbh.pocketcorelite.test/files/node/archive/outlines/: 24 files pulled, 0 skipped. 20.5 MB/s (8298028 bytes in 0.386s)
+/data/data/com.corejbh.pocketcorelite.test/files/node/own/: 0 files pulled, 0 skipped.
+
