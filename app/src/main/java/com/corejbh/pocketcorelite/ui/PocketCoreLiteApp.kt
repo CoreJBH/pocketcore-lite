@@ -31,7 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.corejbh.pocketcorelite.core.LiteController
 import com.corejbh.pocketcorelite.core.LiteSettings
 import com.corejbh.pocketcorelite.node.LiteNode
 import com.corejbh.pocketcorelite.place.ArchivePlaceActivity
@@ -46,7 +45,6 @@ private val tabs = listOf("NODE", "SYNC", "EXPLORE", "SETTINGS")
 @Composable
 fun PocketCoreLiteApp() {
     val state by LiteNode.state.collectAsStateWithLifecycle()
-    val archive by LiteController.state.collectAsStateWithLifecycle()
     val settings by LiteSettings.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Plain mutableStateOf: rememberSaveable can only store Bundle-compatible
@@ -58,13 +56,6 @@ fun PocketCoreLiteApp() {
         state.message?.let { message ->
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             actions.consumeMessage()
-        }
-    }
-
-    LaunchedEffect(archive.message) {
-        archive.message?.let { message ->
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-            LiteController.consumeMessage()
         }
     }
 
@@ -96,30 +87,19 @@ fun PocketCoreLiteApp() {
                     },
                     onStop = { actions.stop() }
                 )
-                1 -> SyncScreen(
-                    state = state,
-                    archive = archive,
-                    onBuildArchive = { LiteController.buildArchive() },
-                    onPruneArchive = { LiteController.pruneArchive() },
-                    onVerifyArchive = { LiteController.verifyAll() }
-                )
+                1 -> SyncScreen(state)
                 2 -> ExploreScreen(
                     state = state,
-                    archive = archive,
-                    onVerifyArchive = { LiteController.verifyAll() },
                     onOpenSettings = { tab = 3 }
                 )
                 else -> SettingsScreen(
                     state = state,
                     settings = settings,
-                    archive = archive,
                     onChange = { change -> actions.changeSettings(change) },
                     onScreenPrivacyChange = { enabled -> LiteSettings.setScreenPrivacy(enabled) },
                     onThemeChange = { theme -> LiteSettings.setTheme(theme) },
                     onRebuildAsFull = { actions.rebuildAsFull() },
-                    onWipeData = { actions.wipeData() },
-                    onBuildArchive = { LiteController.buildArchive() },
-                    onPruneArchive = { LiteController.pruneArchive() }
+                    onWipeData = { actions.wipeData() }
                 )
             }
         }

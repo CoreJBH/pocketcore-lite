@@ -37,7 +37,6 @@ import com.corejbh.pocketcorelite.BuildConfig
 import com.corejbh.pocketcorelite.bitcoind.NodePaths
 import com.corejbh.pocketcorelite.bitcoind.SystemState
 import com.corejbh.pocketcorelite.core.LiteSettingsState
-import com.corejbh.pocketcorelite.core.LiteUiState
 import com.corejbh.pocketcorelite.node.AppTheme
 import com.corejbh.pocketcorelite.node.BitcoinNetwork
 import com.corejbh.pocketcorelite.node.DescriptorState
@@ -56,14 +55,11 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     state: NodeUiState,
     settings: LiteSettingsState,
-    archive: LiteUiState,
     onChange: ((NodeSettingsState) -> NodeSettingsState) -> Unit,
     onScreenPrivacyChange: (Boolean) -> Unit,
     onThemeChange: (AppTheme) -> Unit,
     onRebuildAsFull: () -> Unit,
-    onWipeData: () -> Unit,
-    onBuildArchive: () -> Unit,
-    onPruneArchive: () -> Unit
+    onWipeData: () -> Unit
 ) {
     val config = state.config
     val context = LocalContext.current
@@ -154,16 +150,23 @@ fun SettingsScreen(
                         "from its place. How much stays here is set in ARCHIVE LOCATION."
                 )
                 SpacerH(10)
+                val archived = state.archive.state
+                InfoRow("Place", places.status?.place?.label ?: "not chosen yet", mono = false, truncate = true)
+                InfoRow("Blocks in the archive", archived?.let { formatCount(it.stored) } ?: "-")
+                InfoRow("Archive in its place", archived?.let { formatSize(it.storedBytes) } ?: "-")
                 InfoRow("Phone limit", formatSize(places.limitBytes))
                 SpacerH(8)
                 ActionButton(
                     "ARCHIVE LOCATION",
                     onClick = { context.startActivity(Intent(context, ArchivePlaceActivity::class.java)) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    filled = true
                 )
+                SpacerH(8)
+                Muted("Google Drive, a folder, a USB disk or this phone, and how much of the history stays here.")
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // 0 means no pruning at all: the full chain is kept.
+                    // 0: every block stays.
                     listOf(550, 2048, 5120, 0).forEach { value ->
                         Chip(
                             text = when {
@@ -193,7 +196,7 @@ fun SettingsScreen(
                     )
                 } else {
                     Muted(
-                        "The chain is pruned to this size. A pruned node still validates every block."
+                        "This much of the test network's newest blocks stays on the phone. Every block is validated."
                     )
                 }
             }
@@ -388,7 +391,7 @@ fun SettingsScreen(
                     "Google Drive when you have chosen it as the archive's place."
             )
             SpacerH(6)
-            Muted("Keys stay in your own wallet. The figures on the archive cards are measured on this phone.")
+            Muted("Keys stay in your own wallet. The figures of the archive are measured on this phone.")
             SpacerH(6)
             Muted(
                 "Peer country flags use the free DB-IP country lite database bundled inside this app " +
@@ -397,9 +400,6 @@ fun SettingsScreen(
             SpacerH(10)
             ActionButton("LICENSES", onClick = { showLicenses = true }, modifier = Modifier.fillMaxWidth())
         }
-
-        SpacerH(12)
-        ArchiveSettingsCard(archive, onBuildArchive, onPruneArchive)
 
         SpacerH(24)
     }
@@ -413,8 +413,8 @@ fun SettingsScreen(
             title = { Text("Keep every block?") },
             text = {
                 Text(
-                    "This chain was built with pruning, and Bitcoin Core will not re-open it as a " +
-                        "full node. Choosing Full deletes the chain data of ${config.network.label} - " +
+                    "Old blocks of this chain were already deleted from the phone, and Bitcoin Core cannot fetch " +
+                        "only those again. Choosing Full deletes the chain data of ${config.network.label} - " +
                         "the other networks' chains keep theirs - and downloads the whole chain again."
                 )
             },
@@ -428,7 +428,7 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmFull = false }) {
-                    Text("KEEP PRUNED", color = PocketColors.Muted)
+                    Text("CANCEL", color = PocketColors.Muted)
                 }
             }
         )

@@ -52,6 +52,11 @@ data class ArchiverPlan(
     val spareBytes: Long = 500_000_000,
     /** Packs that may wait for the place before the archiver stops making more. */
     val mostWaitingBytes: Long = 640L shl 20,
+    /**
+     * Blocks as they came, before archiving is given time to catch up. Core itself may hold
+     * 1300 of them that nobody can take away: the last 288, and up to 1024 that came early.
+     */
+    val mostRawBytes: Long = 4_000_000_000,
     val frameBytes: Int = 6_000_000,
     val knownItemBytes: Long = 768L shl 20,
     val dropEmbeddedData: Boolean = true,
@@ -136,6 +141,13 @@ class ChainArchiver(
     @Volatile
     private var sendProblem: IOException? = null
     private var networkHeld = false
+    /** What Core was last asked to delete. */
+    private var askedToDelete = 0L
+
+    /** Nothing else can make room, so the pack that is being filled has to leave as it is. */
+    @Volatile
+    var wantsAll = false
+        private set
 
     @Volatile
     var state = ArchiverState()
@@ -184,7 +196,10 @@ class ChainArchiver(
         blocks.refresh()
         val tip = core.tip()
         // Core started over from the first block, so the coins it once wrote are gone.
-        if (coinsWritten > tip) mark(0)
+        if (coinsWritten > tip) {
+            mark(0)
+            askedToDelete = 0
+        }
         val catchingUp = core.isCatchingUp()
         val use = use()
         val tight = use.first + use.second + plan.spareBytes > plan.limitBytes || directory.usableSpace < plan.spareBytes
@@ -207,7 +222,7 @@ class ChainArchiver(
             coinsWrittenAt = System.nanoTime()
         }
         prune(tip, keep, tight)
-        regulate(tip, tight)
+        regulate(tip, tight, moved > 0)
         return moved > 0
     }
 
@@ -291,7 +306,7 @@ class ChainArchiver(
             val hash = core.hashAt(height)
             val bytes = blocks.block(hash) ?: return null
             val block = Block.parse(bytes)
-            val undo = if (height == 0L) emptyList() else blocks.spent(hash, block.header.prevHash) ?: return null
+            val undo = if (height == 0L) emptyList() else blocks.spent(hash, block.header.prevHash, height, block.transactions.size - 1) ?: return null
             val ids = block.transactions.map { it.txid() }
             if (!merkleRoot(ids).contentEquals(block.header.merkleRoot)) throw IOException("block $height in Core's files does not match its header")
             if (undo.size != block.transactions.size - 1 || undo.indices.any { undo[it].size != block.transactions[it + 1].inputs.size }) {
@@ -437,7 +452,10 @@ class ChainArchiver(
         val stored = archive.storedHeight
         // Core deletes nothing before this height (nPruneAfterHeight). Until then all blocks together are 120 MB.
         if (tip <= plan.pruneAfter) return
-        if (stored <= 0 || sincePruned < (if (tight) plan.pruneStepBytes / 4 else plan.pruneStepBytes)) return
+        // While no blocks arrive nothing is archived, so that step is never reached. Then every pack that has arrived counts.
+        val due = sincePruned >= (if (tight) plan.pruneStepBytes / 4 else plan.pruneStepBytes) ||
+            (networkHeld && minOf(stored - 1, tip - keep) > askedToDelete)
+        if (stored <= 0 || !due) return
         // Core deletes files before it writes the coins that were changed since. If it is killed in
         // between, it needs the blocks above the coins it has. So nothing above them is given up.
         val done = coinsWritten > 0 && delete(minOf(stored - 1, coinsWritten, tip - keep))
@@ -456,6 +474,7 @@ class ChainArchiver(
         if (height <= 0) return false
         val before = blocks.fileNumbers()
         core.prune(height)
+        askedToDelete = height
         return !blocks.fileNumbers().containsAll(before)
     }
 
@@ -484,24 +503,35 @@ class ChainArchiver(
         archive.localBytes + known.bytesOnDisk + parents.bytesOnDisk
     )
 
-    /** Stops the arrival of blocks when they come faster than they can leave, and resumes it. */
-    private fun regulate(tip: Long, tight: Boolean) {
+    /**
+     * Stops the arrival of blocks when they come faster than they can leave, and resumes it.
+     *
+     * While it is stopped nothing new happens by itself. So it may only stay stopped as long
+     * as something can still leave the phone. When nothing can, waiting does not help: the
+     * blocks go on, or the limit is really reached and the owner is told.
+     */
+    private fun regulate(tip: Long, tight: Boolean, archiving: Boolean) {
         val (theirs, ours) = use()
-        val behind = blocks.bytesOnDisk() > MOST_RAW || archive.waitingBytes >= plan.mostWaitingBytes
+        val raw = blocks.bytesOnDisk()
         val problem = sendProblem
-        val movable = archive.waitingBytes > 0 || tip - plan.leastRecentBlocks - archive.nextHeight > LeanFrame.MAX_BLOCKS
-        val hold = when {
-            !tight && !behind -> Hold.NONE
-            problem != null -> Hold.PLACE
-            behind || movable -> Hold.BEHIND
-            else -> Hold.LIMIT
-        }
+        val full = archive.fullPackWaits
+        val leaving = archiving || full
+        val behind = raw > plan.mostRawBytes || archive.waitingBytes >= plan.mostWaitingBytes
         // Once stopped, wait until there is some room, so that it does not go on and off.
-        val roomy = theirs + ours + 2 * plan.spareBytes <= plan.limitBytes && blocks.bytesOnDisk() < MOST_RAW * 3 / 4
-        if (hold != Hold.NONE || !networkHeld || roomy) {
-            core.setNetwork(hold == Hold.NONE)
-            networkHeld = hold != Hold.NONE
+        val roomy = theirs + ours + 2 * plan.spareBytes <= plan.limitBytes && raw < plan.mostRawBytes * 7 / 8
+        val hold = when {
+            tight && problem != null && archive.waitingBytes > 0 -> Hold.PLACE
+            tight && (leaving || archive.waitingBytes > 0) -> Hold.BEHIND
+            tight -> Hold.LIMIT
+            !leaving || !(behind || (networkHeld && !roomy)) -> Hold.NONE
+            problem == null -> Hold.BEHIND
+            // The place refuses. As long as there is room, new blocks may use it.
+            behind -> Hold.PLACE
+            else -> Hold.NONE
         }
+        wantsAll = tight && !leaving
+        core.setNetwork(hold == Hold.NONE)
+        networkHeld = hold != Hold.NONE
         publish(tip, theirs, ours, hold)
     }
 
@@ -541,8 +571,6 @@ class ChainArchiver(
         /** After this long a round ends, so that the limit is looked at in between. */
         const val COINS_NANOS = 10 * 60_000_000_000L
         const val ROUND_NANOS = 20_000_000_000L
-        /** Blocks as they came, at most, before no more are asked for. */
-        const val MOST_RAW = 2_500_000_000L
         /** A request to a drive costs about a second, whatever its size. */
         const val CHUNK = 16 shl 20
     }

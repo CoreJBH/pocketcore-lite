@@ -2,6 +2,7 @@ package com.corejbh.pocketcorelite.node
 
 import com.corejbh.pocketcorelite.bitcoind.ArchiveProgress
 import com.corejbh.pocketcorelite.chain.ArchiverState
+import com.corejbh.pocketcorelite.chain.Hold
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,6 +42,18 @@ class LiteNodeTest {
         assertEquals(listOf(1.0), shown.pulse.samples)
         assertEquals("1.2.3.4:8333", shown.pulse.events.single().peerAddress)
         assertEquals(64L, shown.archive.state!!.stored)
+    }
+
+    /** No peers and a height that stands still need a reason on the screen whenever the app itself is the reason. */
+    @Test
+    fun aPauseOfNewBlocksIsExplained() {
+        Hold.entries.forEach { hold ->
+            val pause = CoreState().toScreen(ArchiveProgress(running = true, state = ArchiverState(hold = hold))).archive.pause
+            assertEquals(hold.name, hold == Hold.NONE, pause == null)
+        }
+        val behind = ArchiveProgress(running = true, state = ArchiverState(tip = 380_000, archived = 378_494, hold = Hold.BEHIND)).pause!!
+        assertTrue(behind, "block 378,494 of 380,000" in behind)
+        assertEquals(null, ArchiveProgress(running = false, state = ArchiverState(hold = Hold.BEHIND)).pause)
     }
 
     @Test

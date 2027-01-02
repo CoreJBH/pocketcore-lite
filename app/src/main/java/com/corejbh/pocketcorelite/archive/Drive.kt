@@ -148,13 +148,26 @@ class DriveStore(
 
     private fun encode(text: String) = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 
-    /** One request with a valid permission, tried again when Google asks for patience. */
-    private fun call(method: String, url: String, headers: Map<String, String> = emptyMap(), body: ByteArray? = null): HttpReply {
+    /**
+     * One request with a valid permission, tried again when Google asks for patience.
+     *
+     * A connection that was not used for a while may be closed already, and that shows only
+     * when something is sent. So one that breaks is no sign that Drive is out of reach. With
+     * [again] the request is repeated then. It has to be one that may arrive twice.
+     */
+    private fun call(method: String, url: String, headers: Map<String, String> = emptyMap(), body: ByteArray? = null, again: Boolean = true): HttpReply {
         var token = token()
         var renewed = false
         var waits = 0
+        var broken = 0
         while (true) {
-            val reply = lanes.use { online { http.send(method, url, headers + ("Authorization" to "Bearer $token"), body) } }
+            val reply = try {
+                lanes.use { online { http.send(method, url, headers + ("Authorization" to "Bearer $token"), body) } }
+            } catch (error: PlaceException) {
+                if (!again || error.problem != PlaceProblem.OFFLINE || ++broken > BREAKS) throw error
+                pause(1000L * broken)
+                continue
+            }
             val reason = if (reply.code == 403) reason(reply) else null
             when {
                 reply.code == 401 && !renewed -> {
@@ -230,7 +243,8 @@ class DriveStore(
         folderId = found.minOfOrNull { it["id"] as String }
         if (folderId == null && create) {
             val body = """{"name":${Json.quote(folder)},"mimeType":"$FOLDER_TYPE"}""".toByteArray()
-            val reply = call("POST", "$api/drive/v3/files?fields=id", JSON, body)
+            // Arriving twice, this would make two folders.
+            val reply = call("POST", "$api/drive/v3/files?fields=id", JSON, body, again = false)
             if (reply.code != 200) throw refused(reply, folder)
             folderId = Json.fields(reply.body)["id"] as? String
         }
@@ -306,8 +320,20 @@ class DriveStore(
         if (open.getProperty(name)?.substringBefore(' ') != total.toString()) keepSession(name, "$total " + begin(name, total))
         val address = open.getProperty(name).substringAfter(' ')
         val range = if (bytes.isEmpty()) "bytes */$total" else "bytes $offset-${offset + bytes.size - 1}/$total"
-        arrived.remove(name)
-        progress(name, call("PUT", address, mapOf("Content-Range" to range), bytes), total)
+        var broken = 0
+        while (true) {
+            arrived.remove(name)
+            try {
+                progress(name, call("PUT", address, mapOf("Content-Range" to range), bytes, again = false), total)
+                return
+            } catch (error: PlaceException) {
+                if (error.problem != PlaceProblem.OFFLINE || ++broken > BREAKS) throw error
+                pause(1000L * broken)
+                // Some of the piece may have arrived, or all of it. Then the caller goes on from there.
+                index = null
+                if (uploaded(name) != offset) return
+            }
+        }
     }
 
     private fun begin(name: String, total: Long): String {
@@ -407,6 +433,8 @@ class DriveStore(
         private const val FOLDER_TYPE = "application/vnd.google-apps.folder"
         private const val UNIT = 256 shl 10
         private const val LANES = 8
+        /** So often a request is repeated after its connection broke. */
+        private const val BREAKS = 2
         private val JSON = mapOf("Content-Type" to "application/json; charset=UTF-8")
         private val BUSY = setOf("rateLimitExceeded", "userRateLimitExceeded", "backendError")
     }

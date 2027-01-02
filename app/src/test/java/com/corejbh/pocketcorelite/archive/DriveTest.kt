@@ -134,6 +134,27 @@ class DriveTest {
         assertEquals(setOf("a.pack"), store.objects().keys)
     }
 
+    /** A connection that rested too long breaks when it is used again. That is not a place out of reach. */
+    @Test
+    fun aBrokenConnectionIsNotAPlaceOutOfReach() {
+        val data = bytes(1_500_000)
+        for (at in 0..2) for (lost in listOf(true, false)) {
+            val name = "pack-$at-$lost"
+            val store = store()
+            var sent = 0
+            send(store, name, data.size.toLong()) { from ->
+                if (sent++ == at) drive.breaks.add(lost)
+                data.copyOfRange(from.toInt(), minOf(data.size, from.toInt() + (512 shl 10)))
+            }
+            drive.breaks.add(lost)
+            assertArrayEquals(data, store.read(name, 0, data.size))
+            assertEquals(1, drive.files.values.count { it.name == name })
+        }
+        assertEquals(1, drive.files.values.count { it.folder })
+        drive.offline = true
+        assertEquals(PlaceProblem.OFFLINE, problem { store().objects() })
+    }
+
     @Test
     fun manyPartsAreReadAtTheSameTime() {
         val data = List(3) { bytes(400_000 + it) }
