@@ -22,6 +22,8 @@ class ArchiveRunner(
     private val publish: (ArchiverState) -> Unit,
     /** What stopped the archiver, or null when it goes on. */
     private val failed: (Exception?) -> Unit,
+    /** Why something that should be on the phone could not be fetched. It is tried again. */
+    private val missed: (Exception) -> Unit = {},
     private val restMillis: Long = 5_000
 ) {
     private val lock = ReentrantLock()
@@ -88,7 +90,8 @@ class ArchiveRunner(
             while (running.get() && keepGoing()) {
                 val more = try {
                     archiver.catchUp { running.get() && keepGoing() }.also { failures = 0 }
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    missed(failure)
                     // The place is out of reach, which the sender reports, or what it holds is damaged.
                     failures++
                     false

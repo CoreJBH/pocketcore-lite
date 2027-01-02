@@ -401,6 +401,42 @@ class ChainArchiverTest {
         for ((name, bytes) in packs) assertEquals(bytes, File(folder.root, "place/$name").readBytes().toList())
     }
 
+    /** One pack that is damaged in the place and one that is missing there do not keep the others from the phone. */
+    @Test
+    fun outlinesOfAllPacksButTheDamagedOnes() {
+        archiver().use { archiver ->
+            core.connect(200)
+            drive(archiver)
+            File(folder.root, "phone/archive/outlines").deleteRecursively()
+        }
+        val packs = File(folder.root, "place").listFiles()!!.filter { it.name.endsWith(".pack") }.sorted()
+        assertTrue(packs.size > 3)
+        val whole = packs[1].readBytes()
+        packs[1].writeBytes(whole.copyOf().also { it[10]++ })
+        packs[2].renameTo(File(folder.root, "elsewhere"))
+        archiver().use { archiver ->
+            archiver.work()
+            var failures = 0
+            while (true) {
+                val more = try {
+                    archiver.catchUp()
+                } catch (_: Exception) {
+                    failures++ < 10
+                }
+                if (!more) break
+            }
+            assertEquals(2, failures)
+            assertEquals(listOf(2, 1), archiver.archive.packsWithoutOutlines())
+        }
+        packs[1].writeBytes(whole)
+        File(folder.root, "elsewhere").renameTo(packs[2])
+        archiver().use { archiver ->
+            archiver.work()
+            while (archiver.catchUp()) continue
+            checkOutlines(archiver.archive)
+        }
+    }
+
     @Test
     fun outlinesWaitForRoomOnThePhone() {
         archiver().use { archiver ->

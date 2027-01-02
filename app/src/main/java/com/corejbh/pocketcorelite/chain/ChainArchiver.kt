@@ -618,7 +618,8 @@ class ChainArchiver(
     /**
      * Gets one pack's outlines that are not on this phone: of what an older version
      * archived, or another phone. Meant for a thread of its own. Returns false when
-     * there is nothing more to do for now; fails when the place cannot be reached.
+     * there is nothing more to do for now; fails when the place cannot be reached, or
+     * when a pack is damaged there, and then goes on with the next one.
      */
     fun catchUp(keepGoing: () -> Boolean = { true }): Boolean {
         val coin = toFetch.peek()
@@ -632,14 +633,22 @@ class ChainArchiver(
         val needed = archive.packSize(pack ?: return false) / OUTLINE_SHARE + 2 * plan.spareBytes
         outlinesNeedRoom = outlinesDropped || state.phoneBytes + needed > plan.limitBytes || directory.usableSpace < needed
         if (outlinesNeedRoom) return false
-        // What is damaged in the place is looked at once in every run, and does not keep the others waiting.
-        val filled = unlessDamaged { archive.fillOutlines(pack, keepGoing) }
-        if (filled == null) damaged.add(pack)
+        val filled = try {
+            archive.fillOutlines(pack, keepGoing)
+        } catch (failure: Exception) {
+            // What is wrong with one pack is looked at once in every run, and does not keep the others waiting.
+            if (!isPlaceAway(failure)) damaged.add(pack)
+            throw failure
+        }
         publish()
-        return filled ?: true
+        return filled
     }
 
     private val damaged = HashSet<Int>()
+
+    /** True when nothing can be read just now, and false when it is about this one file. */
+    private fun isPlaceAway(failure: Exception) = failure is IOException &&
+        (failure as? PlaceException)?.problem.let { it != PlaceProblem.DAMAGED && it != PlaceProblem.INCOMPLETE }
 
     private fun <T> unlessDamaged(block: () -> T): T? = try {
         block()

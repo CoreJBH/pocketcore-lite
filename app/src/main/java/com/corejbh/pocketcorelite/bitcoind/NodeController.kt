@@ -443,7 +443,8 @@ object NodeController {
             failed = { failure ->
                 if (failure != null) Log.w(TAG, "Archiving stopped and starts again: ${failure.message}", failure)
                 _archive.update { it.copy(running = true, failure = failure?.let { f -> f.message ?: f.javaClass.simpleName }) }
-            }
+            },
+            missed = { failure -> Log.w(TAG, "Old blocks could not be fetched for this phone: ${failure.message}", failure) }
         ).also { it.start() }
         // A descriptor that was saved before the app kept its transactions.
         val saved = settings.state.value
