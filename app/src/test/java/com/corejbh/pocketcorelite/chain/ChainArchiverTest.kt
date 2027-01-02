@@ -164,25 +164,25 @@ class ChainArchiverTest {
         }
     }
 
-    /** A warm phone does one thing at a time, and a hot one nothing, without losing its place. */
+    /** A warm phone does less, and a hot one nothing, without losing its place. */
     @Test
     fun aWarmPhoneGetsLessToDo() {
-        var pace = Pace.REST
+        var pace = 0.0
         val phone = File(folder.root, "phone")
         core.connect(150)
         ChainArchiver(phone, CloudArchive(File(phone, "archive"), place, PACK), CoreBlockFiles(File(folder.root, "core")), core, plan, pace = { pace }).use { archiver ->
             assertFalse(archiver.work())
             assertEquals(0L, archiver.archive.nextHeight)
-            pace = Pace.EASY
+            pace = 0.5
             drive(archiver)
             val easy = archiver.archive.nextHeight
             assertTrue(easy > 100)
             core.connect(250)
-            pace = Pace.SLOW
+            pace = 0.3
             drive(archiver)
             assertTrue(archiver.archive.nextHeight > easy)
             core.connect(chain.size - 1L)
-            pace = Pace.FULL
+            pace = 0.9
             drive(archiver)
             check(archiver.archive.nextHeight)
         }

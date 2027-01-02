@@ -67,18 +67,6 @@ data class ArchiverPlan(
     val pruneAfter: Long = 100_000
 )
 
-/** How much of the phone the archiver uses at a time. */
-enum class Pace {
-    /** Several frames at once. */
-    FULL,
-    /** One thing after another, on one core. */
-    EASY,
-    /** As [EASY], and as much rest as work. */
-    SLOW,
-    /** Nothing, until the phone has cooled. */
-    REST
-}
-
 /** Why no new blocks are asked for. */
 enum class Hold {
     NONE,
@@ -139,8 +127,8 @@ class ChainArchiver(
     private val inPlace: (() -> Map<String, Long>)? = null,
     /** The owner knows that blocks are missing and wants to go on without them. */
     private val goesOnWithGaps: () -> Boolean = { false },
-    /** Asked before every frame, so that a warm phone gets less to do at once. */
-    private val pace: () -> Pace = { Pace.FULL }
+    /** The share of its full speed that the archiver may work at now, from 0 to 1. Asked before every frame. */
+    private val pace: () -> Double = { 1.0 }
 ) : Closeable {
     @Volatile
     var plan = plan
@@ -292,8 +280,10 @@ class ChainArchiver(
             var planned = next
             while (true) {
                 val before = System.nanoTime()
-                val pace = pace()
-                while (loading.size <= (if (pace == Pace.FULL) plan.workers else 0) && pace != Pace.REST && keepGoing() && System.nanoTime() - started < ROUND_NANOS) {
+                val share = pace()
+                // Half of the speed is about what one core does alone, and one core costs less heat than several.
+                val side = if (share > 0.5) plan.workers else 0
+                while (loading.size <= side && share > 0 && keepGoing() && System.nanoTime() - started < ROUND_NANOS) {
                     val heights = nextFrame(planned, oldest) ?: break
                     planned = heights.last + 1
                     loading.add(pool.submit(Callable { load(heights) }))
@@ -303,8 +293,8 @@ class ChainArchiver(
                 val encoded = encode(loaded)
                 ahead.add(Pair(encoded, pool.submit { verify(encoded) }))
                 next = loaded.heights.last + 1
-                while (ahead.size > (if (pace == Pace.FULL) plan.workers else 0)) moved += commit()
-                if (pace == Pace.SLOW && loading.isEmpty()) Thread.sleep(minOf(MOST_REST_MILLIS, (System.nanoTime() - before) / 1_000_000))
+                while (ahead.size > side) moved += commit()
+                rest(System.nanoTime() - before, if (side > 0) share else share * 2, keepGoing)
             }
             while (ahead.isNotEmpty()) moved += commit()
         } finally {
@@ -316,6 +306,13 @@ class ChainArchiver(
         }
         if (moved > 0) parents.tidy()
         return moved
+    }
+
+    /** After [busy] nanoseconds of work, as much rest as makes the work [share] of the whole. */
+    private fun rest(busy: Long, share: Double, keepGoing: () -> Boolean) {
+        if (share >= 1) return
+        val end = System.nanoTime() + minOf(MOST_REST_NANOS, (busy * (1 / share - 1)).toLong())
+        while (System.nanoTime() < end && keepGoing()) Thread.sleep(minOf(200L, (end - System.nanoTime()) / 1_000_000 + 1).coerceAtLeast(1))
     }
 
     private fun <T> get(future: Future<T>): T = try {
@@ -612,7 +609,7 @@ class ChainArchiver(
     }
 
     private companion object {
-        const val MOST_REST_MILLIS = 10_000L
+        const val MOST_REST_NANOS = 60_000_000_000L
         const val LOOK_NANOS = 60_000_000_000L
         const val COINS_NANOS = 10 * 60_000_000_000L
         /** After this long a round ends, so that the limit is looked at in between. */

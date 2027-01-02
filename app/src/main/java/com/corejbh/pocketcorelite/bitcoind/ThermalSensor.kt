@@ -10,7 +10,7 @@ import android.os.PowerManager
 /**
  * The phone's temperature, as Android reports it.
  *
- * Three figures, all cheap to read and neither requiring a permission:
+ * Two figures, both cheap to read and neither requiring a permission:
  *
  *  - the battery temperature from the sticky `ACTION_BATTERY_CHANGED` broadcast,
  *    in tenths of a degree Celsius (`BatteryManager.EXTRA_TEMPERATURE`);
@@ -31,14 +31,7 @@ object ThermalSensor {
         }.getOrNull()
         val raw = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
         val celsius = if (raw == Int.MIN_VALUE) null else raw / 10.0
-        return ThermalReading(batteryCelsius = celsius, platformStatus = platformStatus(context), headroom = headroom(context))
-    }
-
-    /** How near the phone will be to slowing itself down in ten seconds. Not a number when Android does not know. */
-    private fun headroom(context: Context): Float? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        val power = context.getSystemService(PowerManager::class.java) ?: return null
-        return runCatching { power.getThermalHeadroom(10) }.getOrNull()?.takeIf { it.isFinite() && it >= 0f }
+        return ThermalReading(batteryCelsius = celsius, platformStatus = platformStatus(context))
     }
 
     /**

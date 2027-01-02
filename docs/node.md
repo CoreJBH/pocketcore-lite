@@ -64,18 +64,25 @@ missing.
 
 ## Heat
 
-`ThermalGuard` looks every five seconds at the battery's temperature, Android's thermal
-status and its forecast (`getThermalHeadroom`).
+The warmer the battery, the less the app does. Up to 25 °C it works at full speed, at
+40 °C and above at 10%, and in between on a straight line: 70% at 30 °C, 40% at 35 °C,
+22% at 38 °C. A reading is taken every five seconds and followed gradually, so that the
+speed does not jump. The NODE tab and the notification show the temperature and the share.
 
-| | The archiver | New blocks |
-|---|---|---|
-| Cool | several frames at once | arrive |
-| 38 °C, or headroom 0.8 | one thing at a time | arrive |
-| 40 °C, status MODERATE, or headroom 0.9 | the same, and rests as long as it works | a minute on, a minute off |
-| 43 °C, status SEVERE, or headroom 1.0 | rests | paused until it is cool again |
+* **Bitcoin Core** has no setting for this. `CorePace` halts it for the rest of every
+  second with SIGSTOP and lets it go on with SIGCONT. Its peers stay connected.
+* **The archiver** rests after each frame in proportion to the time it took. Below half
+  of the speed it does one thing at a time.
+* **Nothing stops because of the battery's temperature.** When Android itself says
+  CRITICAL, the archiver rests and Core gets 5%, until Android takes that back. At SEVERE
+  both work at 10%. Without a battery temperature Android's status alone decides.
 
-The sync profile in SETTINGS sets how much is done at once on a cool phone. The steps
-were tested with made-up temperatures. How warm a phone gets was not measured yet.
+Up to 0.3.1 the app switched Core's network off instead, 25 of every 40 seconds from 40 °C
+on, and entirely from 43 °C until the phone was down to 38 °C. That dropped every peer each
+time, while the archiver went on at full speed and kept the phone warm.
+
+The sync profile in SETTINGS sets how much is done at once at full speed. How warm a real
+phone gets was not measured yet.
 
 ## What can be interrupted
 
