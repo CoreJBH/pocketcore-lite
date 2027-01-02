@@ -136,7 +136,7 @@ fun NodeScreen(
         if (state.config.archives) GapsNote(state)
 
         // No peers and a height that stands still look like a broken node. This one waits on purpose.
-        if (state.status == NodeStatus.RUNNING) state.archive.pause?.let { reason ->
+        if (state.status == NodeStatus.RUNNING && state.archive.state?.hold != Hold.GAPS) state.archive.pause?.let { reason ->
             SpacerH(10)
             NoteBanner(reason, if (state.archive.state?.hold == Hold.BEHIND) PocketColors.Accent else PocketColors.Warning)
         }

@@ -44,7 +44,7 @@ data class NotificationCard(
             if (!archive.running || state.status != NodeStatus.RUNNING) return card
             val waits = when {
                 now.problem != null -> " - the archive's place cannot be reached"
-                now.hold == Hold.GAPS -> " - blocks are missing, see SYNC"
+                now.hold == Hold.GAPS -> " - blocks are missing, see NODE"
                 now.hold == Hold.LIMIT -> " - the phone's limit is reached"
                 now.hold == Hold.BEHIND -> " - new blocks wait until the archive has caught up"
                 else -> ""

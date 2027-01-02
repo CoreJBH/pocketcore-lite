@@ -163,7 +163,7 @@ data class ArchiveProgress(
             state?.hold == Hold.PLACE ->
                 "New blocks are paused, and the peers with them, until the archive's place can be reached again. It is tried again by itself."
             state?.hold == Hold.GAPS ->
-                "New blocks are paused, and the peers with them, because blocks are missing from the archive. The SYNC tab says what can be done."
+                "New blocks are paused, and the peers with them, because blocks are missing from the archive. The NODE tab says what can be done."
             state?.hold == Hold.LIMIT ->
                 "New blocks are paused, and the peers with them, because the phone's limit is reached. Raise it in ARCHIVE LOCATION to go on."
             else -> null
