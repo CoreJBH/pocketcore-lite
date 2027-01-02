@@ -445,6 +445,36 @@ class ChainArchiverTest {
         assertTrue("${stuck.size} of 8 are stuck\n" + stuck.joinToString("\n"), stuck.isEmpty())
     }
 
+    /** The peers of a Core that is stopped leave. So it is slowed down in time, and is never stopped for what waits here. */
+    @Test
+    fun coreIsSlowedDownInsteadOfStopped() {
+        fun stops(heeds: Boolean): Pair<Int, Double> {
+            val phone = File(folder.newFolder(), "phone")
+            val files = File(phone.parentFile, "core")
+            val core = FakeCore(files, chain, 20_000)
+            val small = plan.copy(pruneStepBytes = 20_000, mostWaitingBytes = 160_000)
+            var stops = 0
+            var least = 1.0
+            ChainArchiver(phone, CloudArchive(File(phone, "archive"), FolderStore(File(phone.parentFile, "place")), 20_000), CoreBlockFiles(files), core, small).use { archiver ->
+                var height = 20.0
+                var round = 0
+                core.connect(20)
+                while (height < chain.size - 1) {
+                    archiver.work()
+                    if (++round % 8 == 0) archiver.send(archiver.wantsAll)
+                    least = minOf(least, archiver.state.coreShare)
+                    if (core.network) height = minOf(chain.size - 1.0, height + 9 * (if (heeds) archiver.state.coreShare else 1.0)) else stops++
+                    core.connect(height.toLong())
+                }
+            }
+            return Pair(stops, least)
+        }
+        assertTrue(stops(heeds = false).first > 0)
+        val (stops, least) = stops(heeds = true)
+        assertEquals(0, stops)
+        assertTrue("$least", least < 0.9)
+    }
+
     /** And here it waited for a pack that was not full and that nothing could fill any more. */
     @Test
     fun blocksGoOnArrivingAfterTheLimitWasNear() {

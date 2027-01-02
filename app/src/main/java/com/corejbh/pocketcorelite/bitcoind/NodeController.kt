@@ -323,11 +323,14 @@ object NodeController {
     /** The thermal guard's own timer. It runs without a daemon too, because the temperature is worth showing. */
     private var thermalJob: Job? = null
 
-    /** Gives a running Core its share of every second. Off while it starts and while it ends. */
+    /** Gives a running Core its share of every second, by the heat and by how far the archive is behind. Off while it starts and while it ends. */
     private val corePace by lazy {
         CorePace(
             core = { _state.value.let { if (it.status == NodeStatus.RUNNING) it.pid else null } },
-            share = { _state.value.thermal.let { if (it.enabled) it.load else 1.0 } },
+            share = {
+                val now = _state.value
+                minOf(if (now.thermal.enabled) now.thermal.load else 1.0, _archive.value.takeIf { it.running }?.state?.coreShare ?: 1.0)
+            },
             halt = node::halt, resume = node::resume
         )
     }

@@ -93,9 +93,13 @@ compares the archive with the chain byte for byte.
 
 * **The place is out of reach or full.** Packs wait on the phone. At 640 MB, or at the
   limit, the node stops taking new blocks. Nothing is deleted. It goes on by itself.
-* **Packs leave more slowly than blocks arrive.** With 4 GB of blocks as they came, the
-  node stops taking new ones and has no peers for a while. That lasts only as long as
-  something can still leave the phone. The NODE tab and the notification say so.
+* **Blocks arrive faster than they are archived or sent.** Archiving a block is more work
+  than validating it, so this is the ordinary case. Bitcoin Core then gets less of every
+  second, in the same way as when the phone is warm, until both go on at the same speed.
+  Up to 0.3.1 Core ran ahead until its network was switched off, so that again and again
+  there were no peers for a while. That is still what happens when 4 GB of blocks as they
+  came, or 640 MB of packs, are on the phone after all. The NODE tab and the notification
+  say so, and it goes on by itself.
 * **The limit is reached by what Core itself needs.** The same, and the screen says that
   a higher limit is needed.
 * **Android ends the daemon.** It is started again, up to three times in a row.
