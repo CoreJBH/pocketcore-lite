@@ -1,9 +1,9 @@
 name: Live again
-on: {push: {branches: [scratch/live2]}}
+on: {push: {branches: [scratch/live3]}}
 permissions: {contents: write}
 jobs:
   sync:
-    strategy: {fail-fast: false, matrix: {include: [{v: v034, c: 128, w: 2, h: 1}, {v: v034, c: 512, w: 2, h: 1}, {v: v034, c: 1024, w: 3, h: 1}, {v: v034, c: 129, w: 2, h: 0.4}]}}
+    strategy: {fail-fast: false, matrix: {include: [{v: v035, c: 128, w: 2, h: 1}, {v: v035, c: 512, w: 2, h: 1}, {v: v035, c: 1024, w: 3, h: 1}, {v: v035, c: 129, w: 2, h: 0.4}]}}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
