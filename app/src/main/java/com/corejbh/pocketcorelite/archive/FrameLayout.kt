@@ -19,6 +19,7 @@ internal class FrameLayout(private val file: File) {
 
     val bytes: Long get() = file.length()
 
+    @Synchronized
     fun get(frame: Int, hash: ByteArray): FrameMarks? {
         val at = frame * RECORD
         if (at + RECORD > used) return null
@@ -28,6 +29,7 @@ internal class FrameLayout(private val file: File) {
     }
 
     /** [durable] makes it wait for the disk, as for everything that is written before the catalog. */
+    @Synchronized
     fun put(frame: Int, marks: FrameMarks, hash: ByteArray, durable: Boolean) {
         val at = frame * RECORD
         if (at + RECORD > places.size) places = places.copyOf(maxOf(at + RECORD, places.size * 3 / 2))

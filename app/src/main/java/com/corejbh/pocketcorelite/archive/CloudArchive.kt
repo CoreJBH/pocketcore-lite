@@ -4,6 +4,7 @@ import com.corejbh.pocketcorelite.core.Transaction
 import com.corejbh.pocketcorelite.core.TxOutput
 import com.corejbh.pocketcorelite.core.TxRef
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -44,6 +45,13 @@ internal fun send(store: ObjectStore, name: String, total: Long, piece: (Long) -
  * A store far away costs a trip for every request, whatever its size. So a read
  * first finds out everything it needs and then asks for it together: the
  * structure of the frame, then the rest of it and what older frames contribute.
+ *
+ * Beside all this stays the outline of every frame, see [BlockOutline]: what can be
+ * seen of an old block while the store cannot be reached. [fillOutline] makes those
+ * that are missing from what the store has.
+ *
+ * Reading has a lock of its own, so somebody who looks at an old block does not keep
+ * new ones from being added. The list of frames only ever grows.
  */
 class CloudArchive(
     private val directory: File,
@@ -68,10 +76,13 @@ class CloudArchive(
 
     private val catalogFile = File(directory, "frames.catalog")
     private val layout = FrameLayout(File(directory, "frames.layout"))
-    private val entries = ArrayList<Entry>()
+    private val entries = Growing<Entry>()
+    private val outlines = Outlines(File(directory, "outlines"))
+    private val reading = Any()
     private val uploadedFile = File(directory, "packs.uploaded")
     @Volatile
     private var uploadedPacks = 0
+    /** Frames of which a part is at hand. Guarded by [reading]. */
     private val cache = object : LinkedHashMap<Int, Frame>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Frame>?) = size > CACHED_FRAMES
     }
@@ -96,7 +107,7 @@ class CloudArchive(
 
     /** What the archive occupies on the phone: the catalog, the packs not yet uploaded and the copies kept of others. */
     val localBytes: Long
-        @Synchronized get() = catalogFile.length() + layout.bytes + packs().sumOf { it.length() + nearFile(number(it)).length() }
+        @Synchronized get() = catalogFile.length() + layout.bytes + outlines.bytes + packs().sumOf { it.length() + nearFile(number(it)).length() }
 
     init {
         require(directory.isDirectory || directory.mkdirs()) { "cannot create $directory" }
@@ -121,6 +132,7 @@ class CloudArchive(
                 val end = last.offset + last.size + leaves(last.size) * HASH
                 RandomAccessFile(file, "rw").use { if (it.length() > end) it.setLength(end) }
             }
+            outlines.keep(last.pack, entries.size - firstOf(last.pack))
         }
     }
 
@@ -132,7 +144,7 @@ class CloudArchive(
 
     /** Adds a frame that [LeanFrame.encode] made with this archive's item counts. Durable on return. */
     @Synchronized
-    fun append(frame: ByteArray, firstHeight: Long, blocks: Int, rawBytes: Long, near: ByteArray? = null) {
+    fun append(frame: ByteArray, firstHeight: Long, blocks: Int, rawBytes: Long, near: ByteArray? = null, outline: ByteArray? = null) {
         require(entries.isEmpty() || firstHeight == nextHeight) { "expected height $nextHeight, got $firstHeight" }
         val last = entries.lastOrNull()
         var pack = last?.pack ?: 0
@@ -161,6 +173,7 @@ class CloudArchive(
             .putInt(firstHeight.toInt()).putInt(blocks).putInt(pack).putInt(offset.toInt()).putInt(frame.size)
             .putLong(shortItems).putLong(longItems).putInt(entry.newShort).putInt(entry.newLong).putLong(rawBytes).put(entry.hash)
         layout.put(entries.size, LeanFrame.marks(FrameSource.of(frame)), entry.hash, durable = true)
+        if (outline != null) outlines.append(pack, if (last != null && last.pack == pack) entries.size - firstOf(pack) else 0, entry.hash, outline)
         FileOutputStream(catalogFile, true).use {
             it.write(record.array())
             it.fd.sync()
@@ -217,6 +230,8 @@ class CloudArchive(
         val last = entries.last { it.pack == number }
         return PackInfo(number, packName(number), last.offset + last.size + leaves(last.size) * HASH)
     }
+
+    fun packSize(number: Int): Long = pack(number).bytes
 
     /** Names and sizes of the packs that exist only in the store. */
     @Synchronized
@@ -463,13 +478,9 @@ class CloudArchive(
                 last.gaps.add(gap)
             } else spans.add(Span(gap.frame.entry.pack, gap.at, end, arrayListOf(gap)))
         }
-        val (here, away) = spans.partition { packFile(it.pack).isFile }
-        val read = here.map { span ->
-            RandomAccessFile(packFile(span.pack), "r").use {
-                it.seek(span.start)
-                ByteArray((span.end - span.start).toInt()).also(it::readFully)
-            }
-        } + if (away.isEmpty()) emptyList() else {
+        val fromHere = ArrayList<ByteArray>()
+        val (here, away) = spans.partition { span -> fromPhone(span)?.also(fromHere::add) != null }
+        val read = fromHere + if (away.isEmpty()) emptyList() else {
             fetches += away.size
             fetchedBytes += away.sumOf { it.end - it.start }
             store.readAll(away.map { ObjectStore.Part(packName(it.pack), it.start, (it.end - it.start).toInt()) })
@@ -483,6 +494,16 @@ class CloudArchive(
             }
         }
         arrived.forEach { (frame, pieces) -> frame.take(pieces) }
+    }
+
+    /** A pack can be deleted here at any time, because the store has it. Then it is read from there. */
+    private fun fromPhone(span: Span): ByteArray? = try {
+        RandomAccessFile(packFile(span.pack), "r").use {
+            it.seek(span.start)
+            ByteArray((span.end - span.start).toInt()).also(it::readFully)
+        }
+    } catch (_: FileNotFoundException) {
+        null
     }
 
     private fun frame(index: Int): Frame = cache.getOrPut(index) { Frame(index) }
@@ -505,8 +526,7 @@ class CloudArchive(
     private fun ownerOf(number: Long, size: Int): Int = last { (if (size == 20) it.shortBase else it.longBase) <= number }
 
     /** The item with a chain-wide number; reads one piece of the frame that introduced it. */
-    @Synchronized
-    fun item(number: Long, size: Int): ByteArray = frame(ownerOf(number, size)).let { it.read(it.placeOf(number, size), size) }
+    fun item(number: Long, size: Int): ByteArray = synchronized(reading) { frame(ownerOf(number, size)).let { it.read(it.placeOf(number, size), size) } }
 
     /**
      * Many items of older frames, a few dozen frames at a time. Only the items are
@@ -571,33 +591,29 @@ class CloudArchive(
      * data that was left out, without using the store. Null when this phone has no
      * copy of it, or only one from before copies were wanted.
      */
-    @Synchronized
-    fun nearTransaction(height: Long, txIndex: Int): Transaction? {
+    fun nearTransaction(height: Long, txIndex: Int): Transaction? = synchronized(reading) {
         val index = frameOf(height)
-        if (!packFile(entries[index].pack).isFile) return null
-        return transaction(height, txIndex).restore(frame(index).near ?: return null)
+        if (!packFile(entries[index].pack).isFile) return@synchronized null
+        transaction(height, txIndex).restore(frame(index).near ?: return@synchronized null)
     }
 
     /** The coins such a transaction spent. */
-    @Synchronized
-    fun nearSpentCoins(height: Long, txIndex: Int): List<TxOutput?>? {
-        val near = frame(frameOf(height)).near ?: return null
-        return transaction(height, txIndex).inputs.map { input -> input.parent?.let { near.output(it, input.vout) } }
+    fun nearSpentCoins(height: Long, txIndex: Int): List<TxOutput?>? = synchronized(reading) {
+        val near = frame(frameOf(height)).near ?: return@synchronized null
+        transaction(height, txIndex).inputs.map { input -> input.parent?.let { near.output(it, input.vout) } }
     }
 
     /**
      * A whole old block. Most of its addresses are stored in the frames they first
      * appeared in, so this can take thousands of requests; for a screen there is [transactions].
      */
-    @Synchronized
-    fun block(height: Long): StoredBlock {
+    fun block(height: Long): StoredBlock = synchronized(reading) {
         val index = frameOf(height)
-        return load(listOf(Want(index) { h, _ -> h == height }))[0][(height - entries[index].firstHeight).toInt()]
+        load(listOf(Want(index) { h, _ -> h == height }))[0][(height - entries[index].firstHeight).toInt()]
     }
 
     /** All blocks of one frame, for reading the archive from end to end. The frames behind it come along. */
-    @Synchronized
-    fun frameBlocks(index: Int): List<StoredBlock> {
+    fun frameBlocks(index: Int): List<StoredBlock> = synchronized(reading) {
         if (!frame(index).isHere && frame(index).gaps(frame(index).allPieces).isNotEmpty()) {
             val ahead = ArrayList<Frame>()
             var bytes = 0L
@@ -608,25 +624,22 @@ class CloudArchive(
             }
             bring(ahead.filter { !it.isHere }.associateWith { it.allPieces })
         }
-        return load(listOf(Want(index, null)))[0]
+        load(listOf(Want(index, null)))[0]
     }
 
     /** One old transaction, without reading the hashes and signatures of its neighbours. */
-    @Synchronized
     fun transaction(height: Long, txIndex: Int): StoredTransaction = transactions(height, txIndex..txIndex).firstOrNull()
         ?: throw IllegalArgumentException("block $height has no transaction $txIndex")
 
     /** Those transactions of an old block that a screen shows; [range] may reach past the last one. */
-    @Synchronized
-    fun transactions(height: Long, range: IntRange): List<StoredTransaction> {
+    fun transactions(height: Long, range: IntRange): List<StoredTransaction> = synchronized(reading) {
         val index = frameOf(height)
         val all = load(listOf(Want(index) { h, i -> h == height && i in range }))[0][(height - entries[index].firstHeight).toInt()].transactions
-        return all.filterIndexed { i, _ -> i in range }
+        all.filterIndexed { i, _ -> i in range }
     }
 
     /** The coins a stored transaction spent: the amounts and addresses it was funded from. */
-    @Synchronized
-    fun spentCoins(transaction: StoredTransaction): List<TxOutput?> {
+    fun spentCoins(transaction: StoredTransaction): List<TxOutput?> = synchronized(reading) {
         val outputs = HashMap<TxRef, List<TxOutput>>()
         val frames = transaction.inputs.mapNotNull { it.parent }.distinct().groupBy { frameOf(it.height) }.toList()
         for (group in frames.chunked(PARENTS_AT_ONCE)) {
@@ -641,7 +654,128 @@ class CloudArchive(
                 }
             }
         }
-        return transaction.inputs.map { input -> input.parent?.let { outputs.getValue(it)[input.vout] } }
+        transaction.inputs.map { input -> input.parent?.let { outputs.getValue(it)[input.vout] } }
+    }
+
+    // --------------------------------------------------------------- outlines
+
+    private val outlined = object : LinkedHashMap<Int, List<OutlineBlock>>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, List<OutlineBlock>>?) = size > OUTLINED_FRAMES
+    }
+
+    /** Index of the first frame in [pack]. */
+    private fun firstOf(pack: Int): Int = if (entries[0].pack >= pack) 0 else last { it.pack < pack } + 1
+
+    /** What this phone knows by itself of an archived block, without the store. Null when that is not here yet. */
+    fun outline(height: Long): OutlineBlock? = synchronized(outlined) {
+        val index = frameOf(height)
+        val entry = entries[index]
+        val blocks = outlined[index] ?: run {
+            val bytes = outlines.read(entry.pack, index - firstOf(entry.pack), entry.hash) ?: return@synchronized null
+            try {
+                BlockOutline.decode(bytes, entry.firstHeight, entry.blocks).also { outlined[index] = it }
+            } catch (_: ArchiveFormatException) {
+                outlines.drop(entry.pack)
+                return@synchronized null
+            }
+        }
+        blocks[(height - entry.firstHeight).toInt()]
+    }
+
+    /** The coins a transaction spent, as far as their outlines are here. */
+    fun outlineCoins(transaction: OutlineTransaction): List<OutlineOutput?> {
+        val found = HashMap<OutlineInput, OutlineOutput?>()
+        // In the order of the chain, so that each frame is opened once.
+        for (input in transaction.inputs.filter { it.parent != null }.sortedBy { it.parent!!.height }) {
+            found.getOrPut(input) { outline(input.parent!!.height)?.transactions?.getOrNull(input.parent.txIndex)?.outputs?.getOrNull(input.vout) }
+        }
+        return transaction.inputs.map(found::get)
+    }
+
+    /** Packs whose outlines are not on this phone, the newest first. */
+    fun packsWithoutOutlines(): List<Int> = ((entries.lastOrNull()?.pack ?: -1) downTo 0).filter { !outlines.has(it) }
+
+    /** Deletes the outlines of the oldest pack that has any; false when only the newest pack has. They can be made again. */
+    fun dropOldestOutlines(): Boolean {
+        val pack = (0 until (entries.lastOrNull()?.pack ?: 0)).firstOrNull { outlines.has(it) } ?: return false
+        outlines.drop(pack)
+        return true
+    }
+
+    /** Archived blocks whose outline is on this phone. */
+    val outlinedBlocks: Long
+        get() {
+            val missing = packsWithoutOutlines()
+            val all = nextHeight - firstHeight
+            return all - missing.sumOf { pack -> (firstOf(pack) until endOf(pack)).sumOf { entries[it].blocks.toLong() } }
+        }
+
+    /** Index after the last frame in [pack]. */
+    private fun endOf(pack: Int): Int = last { it.pack <= pack } + 1
+
+    /** What the outlines take on the phone. */
+    val outlineBytes: Long get() = outlines.bytes
+
+    /**
+     * Makes the outlines of a pack that was archived without them, or that another
+     * phone archived. They follow from the structure of its frames, which is the first
+     * part of each. So a tenth of the pack is fetched, and checked like everything
+     * else that comes from the store.
+     */
+    fun fillOutlines(pack: Int, keepGoing: () -> Boolean = { true }): Boolean {
+        // New frames are still added to the last one. All of it is here, so that is quick.
+        val filling = synchronized(this) { (entries[entries.size - 1].pack == pack && pack >= uploadedPacks).also { if (it) fill(pack, keepGoing) } }
+        return if (filling) outlines.has(pack) else fill(pack, keepGoing)
+    }
+
+    private fun fill(pack: Int, keepGoing: () -> Boolean): Boolean {
+        val done = ArrayList<Pair<ByteArray, ByteArray>>()
+        val left = ArrayDeque((firstOf(pack) until endOf(pack)).map(::Frame))
+        while (left.isNotEmpty()) {
+            if (!keepGoing()) return false
+            val group = ArrayList<Frame>()
+            var bytes = 0L
+            learn(left.take(OWNERS_AT_ONCE))
+            while (left.isNotEmpty() && group.size < OWNERS_AT_ONCE) {
+                val frame = left.first()
+                val end = frame.marks.structureEnd
+                // What lies between two structures comes along when it is short.
+                bytes += if (frame.size - end < BRIDGE) frame.size else end
+                if (group.isNotEmpty() && bytes > LONGEST) break
+                group.add(left.removeFirst())
+            }
+            bring(group.associateWith { it.piecesOf(0, it.marks.structureEnd) })
+            for (frame in group) {
+                val blocks = LeanFrame.outline(frame)
+                val outline = BlockOutline.encode(blocks)
+                check(BlockOutline.decode(outline, blocks[0].height, blocks.size) == blocks) { "the outline of block ${blocks[0].height} did not survive encoding" }
+                done.add(Pair(frame.entry.hash, outline))
+            }
+        }
+        outlines.write(pack, done)
+        return true
+    }
+
+    /** A list that is only ever added to. It can be read while that happens. */
+    private class Growing<T : Any> : AbstractList<T>() {
+        @Volatile
+        private var items = arrayOfNulls<Any>(1024)
+
+        @Volatile
+        override var size = 0
+            private set
+
+        @Suppress("UNCHECKED_CAST")
+        override fun get(index: Int): T {
+            if (index !in 0 until size) throw IndexOutOfBoundsException("$index of $size")
+            return items[index] as T
+        }
+
+        fun add(item: T) {
+            if (size == items.size) items = items.copyOf(size * 2)
+            items[size] = item
+            size++
+        }
     }
 
     companion object {
@@ -652,6 +786,7 @@ class CloudArchive(
         /** A part of the list goes to the store after this many packs, about half a gigabyte. */
         private const val LISTED_PACKS = 8
         private const val CACHED_FRAMES = 16
+        private const val OUTLINED_FRAMES = 4
         private const val HASHES = -1
 
         /** Bytes that are fetched for nothing when that saves a request. */

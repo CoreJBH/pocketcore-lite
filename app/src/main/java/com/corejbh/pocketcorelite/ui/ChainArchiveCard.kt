@@ -66,7 +66,8 @@ fun ChainArchiveCard(state: NodeUiState) {
         Muted(
             "Each block that Bitcoin Core has validated here is compressed, rebuilt from the compressed form and compared, " +
                 "then brought to the archive's place. It leaves the phone after it was read back from there. " +
-                "Signatures are kept. Pictures and texts that were put into blocks are cut out."
+                "Signatures are kept. Pictures and texts that were put into blocks are cut out. What moved when, and from which " +
+                "transaction to which, stays on the phone as well, so EXPLORE shows old blocks without a connection."
         )
         SpacerH(12)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -93,6 +94,7 @@ fun ChainArchiveCard(state: NodeUiState) {
         InfoRow("Waiting to be sent", formatSize(now?.waitingBytes ?: 0L))
         InfoRow("Blocks as they came", formatSize(now?.originalBytes ?: 0L))
         InfoRow("In the archive", archivedSize(now))
+        InfoRow("Older blocks readable offline", "${formatCount(now?.outlined ?: 0L)} (${formatSize(now?.outlineBytes ?: 0L)})")
         InfoRow("Bitcoin Core on the phone", formatSize(now?.coreBytes ?: 0L))
         SpacerH(12)
         ActionButton(
@@ -126,6 +128,11 @@ private fun note(state: NodeUiState, now: ArchiverState?, limit: Long): Pair<Str
             "The limit of ${formatSize(limit)} is reached, and nothing more can leave the phone: what is left is what Bitcoin Core " +
                 "needs to go on. Nothing was deleted. Choose a higher limit in ARCHIVE LOCATION to continue.",
             true
+        )
+        Hold.NONE -> if (!now.outlinesNeedRoom) null else Pair(
+            "Not all older blocks can be looked at offline: the limit of ${formatSize(limit)} leaves no room for the oldest ones. " +
+                "A higher limit in ARCHIVE LOCATION brings them back from the archive.",
+            false
         )
         Hold.BEHIND -> Pair("New blocks are paused until the ones on the phone have reached the archive. They go on by themselves.", false)
         else -> null

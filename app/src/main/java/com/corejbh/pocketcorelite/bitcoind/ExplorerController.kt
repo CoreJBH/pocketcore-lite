@@ -1,10 +1,18 @@
 package com.corejbh.pocketcorelite.bitcoind
 
+import com.corejbh.pocketcorelite.archive.ArchiveFormatException
+import com.corejbh.pocketcorelite.archive.OutlineBlock
+import com.corejbh.pocketcorelite.core.Hashes
+import com.corejbh.pocketcorelite.core.TxRef
+import com.corejbh.pocketcorelite.place.ArchivePlaces
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +31,10 @@ data class ExplorerState(
     val tx: TxSummary? = null,
     val txError: String? = null,
     val txNote: String? = null,
+    /** Of a transaction that has left Bitcoin Core: whether its addresses are on the screen. */
+    val txAddresses: Addresses = Addresses.HERE,
+    /** The registered wallets' transactions. All of them are on the phone. */
+    val own: OwnList = OwnList(),
     val broadcastInput: String = "",
     val broadcastBusy: Boolean = false,
     /** Set while the confirmation dialog is open; null when nothing awaits a yes. */
@@ -73,12 +85,25 @@ object ExplorerController {
         }
     }
 
+    /** Looks at the kept transactions again, when they have changed. */
+    fun refreshOwn() {
+        if (ownSeen == ArchivePlaces.own.changes) return
+        scope.launch {
+            ownSeen = ArchivePlaces.own.changes
+            val list = ownList(ArchivePlaces.own)
+            _state.update { it.copy(own = list) }
+        }
+    }
+
+    @Volatile
+    private var ownSeen = -1
+
     fun clearBlock() {
         _state.update { it.copy(block = null, blockError = null, blockNote = null) }
     }
 
     fun clearTransaction() {
-        _state.update { it.copy(tx = null, txError = null, txNote = null) }
+        _state.update { it.copy(tx = null, txError = null, txNote = null, txAddresses = Addresses.HERE) }
     }
 
     fun openLatestBlock() {
@@ -117,13 +142,20 @@ object ExplorerController {
                 } catch (error: RpcException) {
                     if (isPruned(error)) {
                         val header = BlockInfo.fromHeader(client.blockHeader(hash))
+                        val outline = outlineOf(header.height)
                         _state.update {
                             it.copy(
-                                block = header,
+                                block = if (outline == null) header else header.copy(
+                                    headerOnly = false, archived = true,
+                                    transactions = outline.transactions.mapIndexed { index, tx ->
+                                        outlined(tx, null, TxRef(header.height, index), header.confirmations, header.time, header.hash)
+                                    }
+                                ),
                                 blockBusy = false,
                                 blockError = null,
-                                blockNote = "This block is no longer on the phone, so only its header is shown. " +
-                                    "The header is part of the chain that was validated here."
+                                blockNote = if (outline != null) null else
+                                    "This block has left the phone, and the list of its transactions is not here yet. " +
+                                        "It is fetched from the archive's place while the node runs. SYNC shows how far that is."
                             )
                         }
                         return@launch
@@ -154,7 +186,102 @@ object ExplorerController {
         }
     }
 
+    /** What this phone keeps of an archived block. Null when it is not archived, or not outlined yet. */
+    private fun outlineOf(height: Long): OutlineBlock? {
+        val archive = ArchivePlaces.opened ?: return null
+        return if (height in archive.firstHeight until archive.nextHeight) archive.outline(height) else null
+    }
+
+    /**
+     * Opens a transaction by its place in the chain. One of an archived block comes from
+     * what the phone keeps, and its addresses after that from the archive's place.
+     */
+    fun lookupPlaced(place: TxRef) {
+        val client = NodeController.client()
+        val query = "${place.height}:${place.txIndex}"
+        if (client == null) {
+            _state.update { it.copy(txError = "Start the node before looking up transactions.", tx = null) }
+            return
+        }
+        txJob?.cancel()
+        txJob = scope.launch {
+            _state.update { it.copy(txBusy = true, txError = null, txNote = null, txQuery = query, txAddresses = Addresses.HERE) }
+            try {
+                val header = BlockInfo.fromHeader(client.blockHeader(client.blockHash(place.height)))
+                val own = ArchivePlaces.own.at(place)
+                // As long as Core has the block, its answer is the whole one.
+                val body = if (own != null) null else try {
+                    client.block(header.hash)
+                } catch (error: RpcException) {
+                    if (!isPruned(error)) throw error
+                    null
+                }
+                val outline = if (own == null && body == null) outlineOf(place.height) else null
+                if (own == null && body == null && outline == null) {
+                    _state.update { it.copy(tx = null, txBusy = false, txError = "Block ${formatNumber(place.height)} has left the phone, and the list of its transactions is not here yet.") }
+                    return@launch
+                }
+                val tx = when {
+                    own != null -> owned(own, header.height + header.confirmations - 1, header.time, network())
+                    outline != null -> outline.transactions.getOrNull(place.txIndex)?.let {
+                        outlined(it, ArchivePlaces.opened!!.outlineCoins(it), place, header.confirmations, header.time, header.hash)
+                    }
+                    else -> BlockInfo.fromBlock(body!!).transactions.getOrNull(place.txIndex)
+                        ?.copy(confirmations = header.confirmations, blockTime = header.time)
+                }
+                if (tx == null) {
+                    _state.update { it.copy(tx = null, txBusy = false, txError = "Block ${formatNumber(place.height)} has ${formatNumber(header.txCount.toLong())} transactions, counted from 0.") }
+                    return@launch
+                }
+                ensureActive()
+                val many = tx.inputCount + tx.outputCount > MANY_ADDRESSES
+                _state.update {
+                    it.copy(
+                        tx = tx, txBusy = false,
+                        txAddresses = if (outline == null) Addresses.HERE else if (many) Addresses.ASK else Addresses.LOADING
+                    )
+                }
+                if (outline != null && !many) fetchAddresses(tx)
+            } catch (error: RpcException) {
+                _state.update { it.copy(tx = null, txBusy = false, txError = describeBlockError(error, place.height.toString())) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(tx = null, txBusy = false, txError = error.message ?: "Lookup failed.") }
+            }
+        }
+    }
+
+    /** Fetches the addresses of the transaction on the screen, after it was not done by itself or did not work. */
+    fun loadAddresses() {
+        val tx = _state.value.tx?.takeIf { it.place != null && !it.complete } ?: return
+        txJob?.cancel()
+        txJob = scope.launch {
+            _state.update { it.copy(txAddresses = Addresses.LOADING) }
+            fetchAddresses(tx)
+        }
+    }
+
+    /** Everything else about [tx] is on the screen already, so a place that cannot be reached is no failure. */
+    private suspend fun fetchAddresses(tx: TxSummary) {
+        val place = tx.place!!
+        val whole = try {
+            val archive = ArchivePlaces.opened!!
+            val stored = archive.transaction(place.height, place.txIndex)
+            withAddresses(tx, stored, archive.spentCoins(stored), network())
+        } catch (_: IOException) {
+            null
+        } catch (_: ArchiveFormatException) {
+            null
+        }
+        currentCoroutineContext().ensureActive()
+        _state.update { if (whole != null) it.copy(tx = whole, txAddresses = Addresses.HERE) else it.copy(txAddresses = Addresses.AWAY) }
+    }
+
+    private fun network() = NodeController.settings.state.value.network
+
     fun lookupTransaction(txid: String = _state.value.txQuery, blockHash: String? = null) {
+        placeOf(txid)?.let { return lookupPlaced(it) }
         val text = txid.trim().lowercase()
         if (text.isEmpty()) {
             _state.update { it.copy(txError = "Enter a transaction id.", tx = null) }
@@ -190,8 +317,13 @@ object ExplorerController {
         }
         txJob?.cancel()
         txJob = scope.launch {
-            _state.update { it.copy(txBusy = true, txError = null, txNote = null, txQuery = text) }
+            _state.update { it.copy(txBusy = true, txError = null, txNote = null, txQuery = text, txAddresses = Addresses.HERE) }
             try {
+                ArchivePlaces.own.withTxid(Hashes.fromHex(text).reversedArray())?.let { own ->
+                    val tx = owned(own, client.blockCount(), 0, network())
+                    _state.update { it.copy(tx = tx, txBusy = false) }
+                    return@launch
+                }
                 val json = client.rawTransaction(text, pinned?.lowercase())
                 val tx = TxSummary.from(json)
                 _state.update {
@@ -355,6 +487,9 @@ object ExplorerController {
         }
     }
 
+    /** So many addresses are fetched without being asked. Each can take a request of its own. */
+    private const val MANY_ADDRESSES = 60
+
     private fun isPruned(error: RpcException): Boolean {
         val message = error.message.orEmpty()
         return (error.code == -1 && message.contains("pruned", true)) ||
@@ -382,10 +517,9 @@ object ExplorerController {
         val message = error.message.orEmpty()
         return when {
             message.contains("No such mempool transaction", true) || message.contains("-txindex", true) ->
-                "This node cannot find that transaction by id alone. A wallet-free node keeps no transaction " +
-                    "index: confirmed transactions are only readable through the block that contains them, and " +
-                    "only unconfirmed ones can be looked up directly. Open the block that included it and tap " +
-                    "the transaction there."
+                "This node cannot find that transaction by id alone. It keeps no list of all ids. Unconfirmed " +
+                    "transactions and those of your registered descriptor are found by id, any other through its " +
+                    "block: open the block and tap the transaction there, or enter its place, for example 800000:5."
             message.contains("No such mempool or blockchain transaction", true) ->
                 "The node has no transaction with that id. Check the id, or look it up from its block."
             message.contains("hash must be of length 64", true) ->

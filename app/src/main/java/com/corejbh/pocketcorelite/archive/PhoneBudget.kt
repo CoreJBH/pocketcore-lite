@@ -27,12 +27,19 @@ object PhoneBudget {
     private const val WAITING = 640L shl 20
     private const val LEAST_RECENT = 288
 
+    /** The outlines of all older blocks, estimated from the 975 blocks of docs/lean-archive.md. They grow by 1.7 GB a year. */
+    const val OUTLINES = 19_300_000_000L
+
     /**
      * The limits a phone can be given. The first is enough for most of the way, but
      * not for the end: Core's coins alone outgrow it. Then the node stops taking
-     * blocks and says so, and a higher limit lets it go on.
+     * blocks and says so, and a higher limit lets it go on. Below [USUAL_LIMIT] not
+     * all outlines fit at the end. The oldest ones go first, and the node goes on.
      */
-    val LIMITS = listOf(10_000_000_000, 20_000_000_000, 30_000_000_000)
+    val LIMITS = listOf(10_000_000_000, 20_000_000_000, 30_000_000_000, 40_000_000_000, 60_000_000_000)
+
+    /** What a phone gets when nobody has chosen. */
+    const val USUAL_LIMIT = 40_000_000_000L
 
     fun plan(history: PhoneHistory, limitBytes: Long) = PhonePlan(
         recentBlocks = if (history == PhoneHistory.WEEK) history.blocks else LEAST_RECENT,
@@ -41,10 +48,10 @@ object PhoneBudget {
         limitBytes = limitBytes
     )
 
-    /** What is used on an ordinary day. */
+    /** What is used on an ordinary day, without the outlines. */
     fun usual(history: PhoneHistory): Long = COINS + FIXED + PACKS / 2 + blocks(history)
 
-    /** The most that is used: while Core tidies its coins, and while the place is behind. */
+    /** The most that is used, without the outlines: while Core tidies its coins, and while the place is behind. */
     fun most(history: PhoneHistory): Long = most(blocks(history))
 
     /** How many of the newest days certainly fit, and how many on an ordinary day. */

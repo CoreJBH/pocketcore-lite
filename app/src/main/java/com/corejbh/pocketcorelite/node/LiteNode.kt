@@ -27,6 +27,10 @@ interface NodeActions {
     /** Looks up [query], or the tip when it is null. */
     fun lookupBlock(query: String?)
     fun lookupTransaction(txid: String, blockHash: String?)
+    /** Opens a transaction by its place in the chain. */
+    fun openTransaction(place: TxPlace)
+    /** Fetches the addresses of the transaction on the screen from the archive's place. */
+    fun loadAddresses()
     fun reviewBroadcast(hex: String)
     fun confirmBroadcast()
     fun cancelBroadcastReview()
@@ -34,6 +38,8 @@ interface NodeActions {
     fun scanDescriptor(input: String)
     fun abortScan()
     fun clearScan()
+    /** Forgets the saved descriptor and deletes the transactions kept for it. */
+    fun forgetDescriptor()
 
     fun changeSettings(change: (NodeSettingsState) -> NodeSettingsState)
     /** True when Orbot answers on its SOCKS port. */

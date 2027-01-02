@@ -344,7 +344,7 @@ fun ArchivePlaceScreen(onBack: () -> Unit) {
 @Composable
 private fun PhoneCard(state: PlacesState) {
     CardBox {
-        SectionLabel("Readable without a connection")
+        SectionLabel("Newest blocks, kept whole")
         SpacerH(10)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("A week", state.history == PhoneHistory.WEEK, { ArchivePlaces.chooseHistory(PhoneHistory.WEEK) }, Modifier.weight(1f))
@@ -359,8 +359,9 @@ private fun PhoneCard(state: PlacesState) {
             }
         }
         SpacerH(10)
-        InfoRow("Needed at the end", "about ${formatSize(PhoneBudget.usual(state.history))} (estimate)", mono = false)
-        InfoRow("At most needed", "about ${formatSize(PhoneBudget.most(state.history))} (estimate)", mono = false)
+        InfoRow("The node needs at the end", "about ${formatSize(PhoneBudget.usual(state.history))} (estimate)", mono = false)
+        InfoRow("Older blocks, readable offline", "about ${formatSize(PhoneBudget.OUTLINES)} (estimate)", mono = false)
+        InfoRow("At most needed", "about ${formatSize(PhoneBudget.most(state.history) + PhoneBudget.OUTLINES)} (estimate)", mono = false)
         if (state.limitBytes < PhoneBudget.least) {
             SpacerH(6)
             NoteBanner(
@@ -372,6 +373,9 @@ private fun PhoneCard(state: PlacesState) {
             val days = PhoneBudget.days(state.limitBytes)
             SpacerH(6)
             NoteBanner("A month does not fit into this limit. About ${days.first} to ${days.last} days do.", PocketColors.Warning)
+        } else if (state.limitBytes < PhoneBudget.usual(state.history) + PhoneBudget.OUTLINES) {
+            SpacerH(6)
+            NoteBanner("At the end not all older blocks fit. The newest stay readable offline, and the others can still be seen with a connection to the archive.", PocketColors.Accent)
         }
         SpacerH(8)
         Muted(

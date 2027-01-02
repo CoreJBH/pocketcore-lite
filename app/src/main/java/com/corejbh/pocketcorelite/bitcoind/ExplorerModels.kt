@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.bitcoind
 
+import com.corejbh.pocketcorelite.core.TxRef
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -21,7 +22,9 @@ data class BlockInfo(
     val weight: Long?,
     val txCount: Int,
     val headerOnly: Boolean,
-    val transactions: List<TxSummary>
+    val transactions: List<TxSummary>,
+    /** The block has left Bitcoin Core. What is shown of it is what the phone keeps of every archived block. */
+    val archived: Boolean = false
 ) {
     companion object {
         fun fromBlock(json: JSONObject): BlockInfo {
@@ -85,7 +88,10 @@ data class TxInput(
     val previousOutput: Int,
     val address: String?,
     val valueSats: Long?,
-    val coinbase: Boolean
+    val coinbase: Boolean,
+    /** Where the coin was made, when that is what is known of it. */
+    val from: TxRef? = null,
+    val type: String? = null
 ) {
     /** Amount of the spent output in BTC, or null when Core did not resolve it. */
     val value: Double? get() = valueSats?.let { BtcAmount.toBtc(it) }
@@ -157,7 +163,11 @@ data class TxSummary(
     val totalOutSats: Long,
     /** Input total minus output total, in satoshis; null when a prevout is missing. */
     val feeSats: Long?,
-    val isCoinbase: Boolean
+    val isCoinbase: Boolean,
+    /** Its block and its number there, for a transaction that has left Bitcoin Core. */
+    val place: TxRef? = null,
+    /** False while version and locktime are not known either. */
+    val complete: Boolean = place == null || txid.isNotEmpty()
 ) {
     val inputCount: Int get() = inputs.size
     val outputCount: Int get() = outputs.size

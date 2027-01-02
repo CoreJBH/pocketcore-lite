@@ -6,6 +6,7 @@ import com.corejbh.pocketcorelite.archive.ArchiveReplay
 import com.corejbh.pocketcorelite.archive.CloudArchive
 import com.corejbh.pocketcorelite.archive.FolderStore
 import com.corejbh.pocketcorelite.archive.ObjectStore
+import com.corejbh.pocketcorelite.archive.outlinesOf
 import com.corejbh.pocketcorelite.archive.PlaceException
 import com.corejbh.pocketcorelite.archive.PlaceProblem
 import com.corejbh.pocketcorelite.archive.TestChain
@@ -332,6 +333,99 @@ class ChainArchiverTest {
             archiver.work()
             assertEquals(Hold.NONE, archiver.state.hold)
             assertTrue(core.network)
+        }
+    }
+
+    private val outlines by lazy { outlinesOf(chain) }
+
+    private fun checkOutlines(archive: CloudArchive) {
+        for (height in 0 until archive.nextHeight) assertEquals(outlines[height.toInt()], archive.outline(height))
+        assertEquals(archive.nextHeight, archive.outlinedBlocks)
+    }
+
+    /** Every block that leaves keeps its outline here, whatever ends the app on the way. */
+    @Test
+    fun outlinesAreHereFromTheStart() {
+        val random = Random(5)
+        var height = 0L
+        while (height < chain.size - 1) {
+            val archiver = archiver()
+            core.questionsLeft = 20 + random.nextInt(200)
+            try {
+                repeat(3) {
+                    height = minOf(chain.size - 1L, height + random.nextInt(30))
+                    core.connect(height)
+                    archiver.work()
+                    archiver.send(random.nextInt(4) == 0)
+                }
+            } catch (killed: IOException) {
+                assertEquals("killed", killed.message)
+            }
+            core.restart()
+        }
+        place.reachable = false
+        archiver().use { checkOutlines(it.archive) }
+    }
+
+    /** Version 0.3.0 and 0.3.1 kept no outlines. Going on from them nothing is archived again. */
+    @Test
+    fun anArchiveOfAnOlderVersionGoesOn() {
+        val outlined = File(folder.root, "phone/archive/outlines")
+        archiver().use { old ->
+            for (height in 20L..200 step 20) {
+                core.connect(height)
+                drive(old)
+            }
+            assertTrue(old.archive.waitingBytes > 0)
+        }
+        outlined.deleteRecursively()
+        val packs = File(folder.root, "place").listFiles()!!.filter { it.name.endsWith(".pack") }.associate { it.name to it.readBytes().toList() }
+        assertTrue(packs.size > 3)
+        archiver().use { archiver ->
+            val before = archiver.archive.nextHeight
+            assertEquals(0L, archiver.archive.outlinedBlocks)
+            var height = 200L
+            while (height < chain.size - 1) {
+                height = minOf(chain.size - 1L, height + 20)
+                core.connect(height)
+                drive(archiver)
+                archiver.catchUp()
+            }
+            while (archiver.catchUp()) continue
+            assertTrue(archiver.archive.nextHeight > before)
+            checkOutlines(archiver.archive)
+            assertEquals(archiver.archive.nextHeight, archiver.state.outlined)
+            check(archiver.archive.nextHeight)
+        }
+        // What the older version had sent is still the same.
+        for ((name, bytes) in packs) assertEquals(bytes, File(folder.root, "place/$name").readBytes().toList())
+    }
+
+    @Test
+    fun outlinesWaitForRoomOnThePhone() {
+        archiver().use { archiver ->
+            core.connect(200)
+            drive(archiver)
+            File(folder.root, "phone/archive/outlines").deleteRecursively()
+        }
+        archiver().use { archiver ->
+            archiver.work()
+            archiver.change(archiver.plan.copy(limitBytes = archiver.state.phoneBytes + 150_000))
+            assertFalse(archiver.catchUp())
+            archiver.work()
+            assertTrue(archiver.state.outlinesNeedRoom)
+            archiver.change(archiver.plan.copy(limitBytes = 50_000_000))
+            while (archiver.catchUp()) continue
+            archiver.work()
+            assertFalse(archiver.state.outlinesNeedRoom)
+            checkOutlines(archiver.archive)
+            // When the room is needed the oldest go first, and the node goes on.
+            archiver.change(archiver.plan.copy(limitBytes = archiver.state.phoneBytes + archiver.plan.spareBytes - archiver.archive.outlineBytes / 2))
+            archiver.work()
+            assertEquals(Hold.NONE, archiver.state.hold)
+            assertTrue(archiver.state.outlined in 1 until archiver.archive.nextHeight)
+            assertEquals(null, archiver.archive.outline(0))
+            assertEquals(outlines[archiver.archive.nextHeight.toInt() - 1], archiver.archive.outline(archiver.archive.nextHeight - 1))
         }
     }
 

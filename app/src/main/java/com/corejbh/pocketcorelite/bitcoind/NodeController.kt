@@ -433,15 +433,26 @@ object NodeController {
                 val cloud = runBlocking { ArchivePlaces.openForNode() }
                 ChainArchiver(
                     ArchivePlaces.directory, cloud, CoreBlockFiles(File(data, "blocks")),
-                    ArchiveLink(client, data) { active -> archiveNetwork(client, active) }, now
+                    ArchiveLink(client, data) { active -> archiveNetwork(client, active) }, now, ArchivePlaces.own
                 )
             },
-            publish = { state -> _archive.value = ArchiveProgress(running = true, state = state, failure = _archive.value.failure) },
+            publish = { state ->
+                _archive.value = ArchiveProgress(running = true, state = state, failure = _archive.value.failure)
+                ExplorerController.refreshOwn()
+            },
             failed = { failure ->
                 if (failure != null) Log.w(TAG, "Archiving stopped and starts again: ${failure.message}", failure)
                 _archive.update { it.copy(running = true, failure = failure?.let { f -> f.message ?: f.javaClass.simpleName }) }
             }
         ).also { it.start() }
+        // A descriptor that was saved before the app kept its transactions.
+        val saved = settings.state.value
+        saved.descriptorNormalized?.takeIf { it.isNotBlank() }?.let { descriptor ->
+            scope.launch {
+                runCatching { OwnWallet.register(client, ArchivePlaces.own, saved.descriptorInput, descriptor) }
+                    .onFailure { Log.w(TAG, "The saved descriptor is not registered yet: ${it.message}") }
+            }
+        }
     }
 
     /** Ends the archiver before the daemon it asks. A pack that is being sent is given time to arrive. */
@@ -648,6 +659,7 @@ object NodeController {
         // time the tab was shown, so a descriptor the user had just cleared came
         // back into the field on the next visit (versionCode 20).
         DescriptorScanController.loadSaved(config.descriptorInput, config.descriptorNormalized)
+        ExplorerController.refreshOwn()
         // The peer country table is a 130 KB asset: decompress it before the
         // first peer list is drawn, never on the UI thread.
         GeoIp.ensureLoaded(appContext)

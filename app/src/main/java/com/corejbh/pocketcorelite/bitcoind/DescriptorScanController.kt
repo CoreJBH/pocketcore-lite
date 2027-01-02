@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.bitcoind
 
+import com.corejbh.pocketcorelite.place.ArchivePlaces
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -162,6 +163,10 @@ object DescriptorScanController {
                 }
                 _state.update { it.copy(normalized = info.descriptor) }
                 NodeController.settings.setDescriptor(input.trim(), info.descriptor)
+                // From now on its transactions stay on the phone when their blocks leave it.
+                val kept = if (NodeController.settings.state.value.archives) {
+                    answerIfStillWanted { OwnWallet.register(client, ArchivePlaces.own, input, info.descriptor) }
+                } else null
                 startProgressPolling(client)
                 // The reply is published only if this job is still wanted: a
                 // cancel that arrived while the daemon was walking the UTXO set
@@ -182,6 +187,7 @@ object DescriptorScanController {
                     return@launch
                 }
                 val result = ScanResult.from(json)
+                if (result.success) OwnWallet.found(ArchivePlaces.own, info.descriptor, result.utxos)
                 pollJob?.cancel()
                 _state.update {
                     it.copy(
@@ -191,6 +197,7 @@ object DescriptorScanController {
                         error = if (result.success) null else "The node did not complete the scan.",
                         note = buildList {
                             if (it.note != null) add(it.note!!)
+                            if (kept != null) add(kept)
                             if (!info.isSolvable) add("This descriptor is not solvable: balance only, no spending policy.")
                         }.joinToString(" ").ifBlank { it.note },
                         scanHeight = result.height,
@@ -229,6 +236,16 @@ object DescriptorScanController {
                 val percent = status.optDouble("progress", 0.0)
                 _state.update { it.copy(progress = (percent / 100.0).coerceIn(0.0, 0.999)) }
             }
+        }
+    }
+
+    /** Forgets the saved descriptor and deletes the transactions that were kept for it and for those before. The chain and the archive do not change. */
+    fun forget() {
+        abort()
+        scope.launch {
+            NodeController.settings.setDescriptor("", null)
+            ArchivePlaces.own.forget()
+            _state.value = DescriptorState()
         }
     }
 

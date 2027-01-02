@@ -241,6 +241,10 @@ object Descriptors {
         )
     }
 
+    /** The change branch of a descriptor that [wrapBareKey] made from a bare key, without a checksum. Null for any other. */
+    fun changeBranch(input: String, descriptor: String): String? =
+        if (bareKeyPattern.matches(input.trim()) && descriptor.contains("/0/*")) descriptor.substringBefore('#').replace("/0/*", "/1/*") else null
+
     /** True when a descriptor carries a wildcard and therefore needs a range. */
     fun hasRange(descriptor: String): Boolean = descriptor.contains("*")
 }

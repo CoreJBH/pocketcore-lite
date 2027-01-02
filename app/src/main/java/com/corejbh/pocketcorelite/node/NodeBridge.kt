@@ -6,6 +6,7 @@ import com.corejbh.pocketcorelite.bitcoind.ExplorerController
 import com.corejbh.pocketcorelite.bitcoind.NodeConfig
 import com.corejbh.pocketcorelite.bitcoind.NodeController
 import com.corejbh.pocketcorelite.bitcoind.PortProbe
+import com.corejbh.pocketcorelite.core.TxRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.corejbh.pocketcorelite.bitcoind.BlockInfo as CoreBlockInfo
@@ -34,12 +35,15 @@ internal object NodeBridge : NodeActions {
         if (query == null) ExplorerController.openLatestBlock() else ExplorerController.lookupBlock(query)
 
     override fun lookupTransaction(txid: String, blockHash: String?) = ExplorerController.lookupTransaction(txid, blockHash)
+    override fun openTransaction(place: TxPlace) = ExplorerController.lookupPlaced(TxRef(place.height, place.index))
+    override fun loadAddresses() = ExplorerController.loadAddresses()
     override fun reviewBroadcast(hex: String) = ExplorerController.broadcast(hex)
     override fun confirmBroadcast() = ExplorerController.confirmBroadcast()
     override fun cancelBroadcastReview() = ExplorerController.cancelBroadcastReview()
 
     override fun scanDescriptor(input: String) = DescriptorScanController.scan(input)
     override fun abortScan() = DescriptorScanController.abort()
+    override fun forgetDescriptor() = DescriptorScanController.forget()
     override fun clearScan() = DescriptorScanController.clearResult()
 
     override fun changeSettings(change: (NodeSettingsState) -> NodeSettingsState) {
@@ -114,21 +118,24 @@ private fun CorePulse.toScreen() = LivePulse(
     updatedAt = updatedAt
 )
 
+private fun TxRef.toScreen() = TxPlace(height, txIndex)
+
 private fun CoreOutput.toScreen() = TxOutput(index, address, valueSats, type)
 
 private fun CoreTx.toScreen() = TxSummary(
     txid, version, size, vsize, weight, locktime, confirmations, blockTime, inMempool,
-    inputs.map { TxInput(it.prevTxid, it.address, it.valueSats, it.coinbase) },
-    outputs.map { it.toScreen() }, totalOutSats, feeSats
+    inputs.map { TxInput(it.prevTxid, it.address, it.valueSats, it.coinbase, it.from?.toScreen(), it.previousOutput, it.type) },
+    outputs.map { it.toScreen() }, totalOutSats, feeSats, place?.toScreen(), complete
 )
 
 private fun CoreBlockInfo.toScreen() = BlockInfo(
     hash, height, confirmations, time, version, merkleRoot, nonce, bits, difficulty, previousHash, nextHash,
-    size, strippedSize, weight, txCount, headerOnly, transactions.map { it.toScreen() }
+    size, strippedSize, weight, txCount, headerOnly, transactions.map { it.toScreen() }, archived
 )
 
 internal fun CoreExplorerState.toScreen() = ExplorerState(
     blockQuery, blockBusy, block?.toScreen(), blockError, blockNote, txQuery, txBusy, tx?.toScreen(), txError, txNote,
+    Addresses.valueOf(txAddresses.name), OwnTxs(own.registered, own.since, own.entries.map { OwnTx(it.place.toScreen(), it.txid, it.time, it.changeSats) }),
     broadcastInput, broadcastBusy,
     broadcastReview?.let { review -> BroadcastReview(review.txid, review.outputs.map { it.toScreen() }, review.totalOutSats, review.feeSats, review.vsize) },
     broadcastReviewBusy, broadcastTxid, broadcastError, broadcastNote

@@ -358,6 +358,16 @@ class RpcClient(
     suspend fun descriptorInfo(descriptor: String): DescriptorInfo =
         DescriptorInfo.from(call("getdescriptorinfo", listOf(descriptor)).asObject())
 
+    /** The output scripts of a descriptor's addresses. Fails for one that has no addresses. */
+    suspend fun scriptsOf(descriptor: String, isRange: Boolean): List<ByteArray> {
+        val answer = call("deriveaddresses", if (isRange) listOf(descriptor, JSONArray().put(0).put(Descriptors.RANGE_END)) else listOf(descriptor), timeoutMs = 120_000)
+        // One with several branches is answered with a list for each.
+        fun texts(list: JSONArray): List<String> = (0 until list.length()).flatMap { at -> (list.get(at) as? JSONArray)?.let(::texts) ?: listOf(list.getString(at)) }
+        return texts(answer as? JSONArray ?: JSONArray()).distinct().chunked(250).flatMap { some ->
+            callEach("validateaddress", some.map { listOf(it) }, timeoutMs = 60_000)
+        }.mapNotNull { AddressCodec.hexToBytes(it.asObject().optString("scriptPubKey"))?.takeIf { script -> script.isNotEmpty() } }
+    }
+
     /**
      * Starts a UTXO scan. The call returns only when the scan finishes, which
      * can take minutes on a phone; the caller polls [scanStatus] meanwhile.

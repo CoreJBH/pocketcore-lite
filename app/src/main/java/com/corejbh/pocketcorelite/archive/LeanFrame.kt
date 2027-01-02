@@ -208,6 +208,7 @@ class LeanFrame private constructor(
         }
 
         val outputs = ArrayList<TxOutput>(outputCount)
+        val kinds = ArrayList<CoinKind>(outputCount)
         var lastType = 15
         for (i in 0 until outputCount) {
             val output = tx?.outputs?.get(i)
@@ -215,8 +216,9 @@ class LeanFrame private constructor(
             val script = lock(type, output?.scriptPubKey)
             outputs.add(TxOutput(amount(type, i == 0, output?.value ?: 0), script))
             lastType = type
+            kinds.add(CoinKind.entries.getOrNull(type) ?: throw ArchiveFormatException("unknown type of output $type"))
         }
-        val stored = StoredTransaction(version, lockTime, hasWitness, inputs, outputs)
+        val stored = StoredTransaction(version, lockTime, hasWitness, inputs, outputs, kinds)
         if (tx != null) local[Item(tx.txid())] = localRefs.size
         localRefs.add(TxRef(height, index))
         localOutputs.add(outputs)
@@ -735,6 +737,16 @@ class LeanFrame private constructor(
             wanted: ((Long, Int) -> Boolean)? = null,
             items: (Long, Int) -> ByteArray
         ): List<StoredBlock> = decode(source, wanted, items, false)
+
+        /** What [BlockOutline] keeps of a frame. Reads nothing behind the structure, so that is all that has to be at hand. */
+        fun outline(source: FrameSource): List<OutlineBlock> {
+            val end = marks(source).structureEnd
+            val structure = object : FrameSource {
+                override val size = source.size
+                override fun read(offset: Int, length: Int) = if (offset < end) source.read(offset, length) else ByteArray(length)
+            }
+            return decode(structure, { _, _ -> false }, { _, size -> ByteArray(size) }, true).map(BlockOutline::of)
+        }
 
         /**
          * Finds out what [decode] with the same [wanted] will read, from the structure
