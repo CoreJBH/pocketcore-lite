@@ -28,8 +28,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -292,7 +295,8 @@ fun StatTile(label: String, value: String, sub: String?, modifier: Modifier = Mo
         Text(
             text = value,
             color = PocketColors.Text,
-            fontSize = 19.sp,
+            // Three tiles share a row, and only six characters of the usual size fit in one.
+            fontSize = if (value.length > 6) (19f * 6 / value.length).sp else 19.sp,
             fontFamily = Mono,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -590,11 +594,26 @@ fun MonoField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    GlowRing(focused && glow && enabled) {
+    // The text comes back through the app's state a moment after each key. Shown from there, it
+    // would undo the keys that were pressed in between, so what is typed is kept here as well.
+    var typed by remember { mutableStateOf(value) }
+    var sent by remember { mutableStateOf(listOf<String>()) }
+    LaunchedEffect(value) {
+        val own = sent.indexOf(value)
+        if (own >= 0) sent = sent.drop(own + 1) else {
+            sent = emptyList()
+            typed = value
+        }
+    }
+    GlowRing(focused && glow && enabled, modifier) {
         androidx.compose.material3.OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier.fillMaxWidth(),
+            value = typed,
+            onValueChange = {
+                if (it != typed) sent = sent + it
+                typed = it
+                onValueChange(it)
+            },
+            modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             interactionSource = interactionSource,
             placeholder = {
@@ -610,7 +629,7 @@ fun MonoField(
             maxLines = maxLines,
             shape = RoundedCornerShape(12.dp),
             supportingText = if (showCounter) {
-                { Text(text = "${value.count { !it.isWhitespace() }} characters", color = PocketColors.Faint, fontSize = 9.sp) }
+                { Text(text = "${typed.count { !it.isWhitespace() }} characters", color = PocketColors.Faint, fontSize = 9.sp) }
             } else {
                 null
             },
