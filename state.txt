@@ -1,0 +1,10 @@
+2027-01-02T11:25:51Z UpdateTip: new best=0000000000000000070694ca8ccce265a2172ab53e355ebdc3ebcecb0ea1ff37 height=391799 version=0x00000004 log2_work=83.856964 tx=101761192 date='2016-01-05T01:09:03Z' progress=0.067248 cache=58.6MiB(434073txo)
+2027-01-02T11:25:51Z UpdateTip: new best=000000000000000000eb34e754218e08d73b49b9c37478b46914f01747e18026 height=391800 version=0x00000004 log2_work=83.857001 tx=101761721 date='2016-01-05T01:12:44Z' progress=0.067249 cache=58.9MiB(434399txo)
+2027-01-02T11:25:51Z UpdateTip: new best=0000000000000000092a71d7566c4c956203d22cefe3f9ee4fa50fba15b4922e height=391801 version=0x00000004 log2_work=83.857038 tx=101762050 date='2016-01-05T01:14:54Z' progress=0.067249 cache=58.9MiB(435620txo)
+2027-01-02T11:25:51Z UpdateTip: new best=0000000000000000036b7443e223c73f5a075c9d18a957061664b0d7e18c7ae9 height=391802 version=0x00000004 log2_work=83.857075 tx=101763091 date='2016-01-05T01:23:39Z' progress=0.067250 cache=59.1MiB(436776txo)
+2027-01-02T11:25:51Z UpdateTip: new best=00000000000000000852d5daaf2c6ca568550d2c98b55ac3e5e760dfb0705738 height=391803 version=0x00000004 log2_work=83.857111 tx=101765674 date='2016-01-05T01:51:02Z' progress=0.067251 cache=59.6MiB(440337txo)
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   54G   92G  37% /
+               total        used        free      shared  buff/cache   available
+Mem:           15983        2966        5653          48        7757       13016
+Swap:           3071           0        3071
