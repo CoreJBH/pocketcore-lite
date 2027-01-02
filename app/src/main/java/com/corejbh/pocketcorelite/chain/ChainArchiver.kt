@@ -93,9 +93,8 @@ data class ArchiverState(
     val phoneBytes: Long = 0,
     val coreBytes: Long = 0,
     val limitBytes: Long = 0,
-    /** Archived blocks that are not in the place although their pack is, and the first of them. */
-    val missing: Long = 0,
-    val missingFrom: Long = 0,
+    /** Blocks that left the phone and are not in the place. */
+    val gaps: CloudArchive.Gaps? = null,
     val hold: Hold = Hold.NONE,
     val problem: PlaceProblem? = null,
     val message: String? = null
@@ -149,10 +148,10 @@ class ChainArchiver(
 
     @Volatile
     private var sendProblem: IOException? = null
-    /** What 0.3.0 and 0.3.1 left out, or null while the place has not been looked at. */
     @Volatile
-    private var gaps: List<CloudArchive.Gap>? = null
-    private val waitsForOwner: Boolean get() = !gaps.isNullOrEmpty() && !goesOnWithGaps()
+    private var gaps: CloudArchive.Gaps? = null
+    private var lookedAt = 0L
+    private val waitsForOwner: Boolean get() = gaps != null && !goesOnWithGaps()
     private var networkHeld = false
     /** What Core was last asked to delete. */
     private var askedToDelete = 0L
@@ -560,8 +559,7 @@ class ChainArchiver(
         state = ArchiverState(
             tip = tip, archived = archive.nextHeight, stored = archive.storedHeight, storedBytes = archive.storedBytes,
             originalBytes = archive.originalBytes, archivedBytes = archive.archivedBytes, waitingBytes = archive.waitingBytes,
-            phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes,
-            missing = gaps.orEmpty().sumOf { it.blocks.toLong() }, missingFrom = gaps?.firstOrNull()?.firstHeight ?: 0, hold = hold,
+            phoneBytes = theirs + ours, coreBytes = theirs, limitBytes = plan.limitBytes, gaps = gaps, hold = hold,
             problem = problem?.let { (it as? PlaceException)?.problem ?: PlaceProblem.OFFLINE },
             message = problem?.message
         )
@@ -571,7 +569,11 @@ class ChainArchiver(
 
     /** Brings full packs to the place. Returns false when the place did not take them; the packs wait here then. */
     fun send(all: Boolean = false): Boolean = try {
-        if (gaps == null) gaps = if (archive.uploadedPackCount == 0) emptyList() else archive.gaps(inPlace())
+        // Once, and again while something is missing, because a folder can come back out of the trash.
+        if (archive.uploadedPackCount > 0 && (lookedAt == 0L || (waitsForOwner && System.nanoTime() - lookedAt > LOOK_NANOS))) {
+            gaps = archive.gaps(inPlace())
+            lookedAt = System.nanoTime()
+        }
         if (!waitsForOwner) archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
         sendProblem = null
         publish()
@@ -590,8 +592,9 @@ class ChainArchiver(
     }
 
     private companion object {
-        /** After this long a round ends, so that the limit is looked at in between. */
+        const val LOOK_NANOS = 60_000_000_000L
         const val COINS_NANOS = 10 * 60_000_000_000L
+        /** After this long a round ends, so that the limit is looked at in between. */
         const val ROUND_NANOS = 20_000_000_000L
         /** A request to a drive costs about a second, whatever its size. */
         const val CHUNK = 16 shl 20

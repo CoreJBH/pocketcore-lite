@@ -87,7 +87,7 @@ fun ChainArchiveCard(state: NodeUiState) {
             SpacerH(10)
             NoteBanner(text, if (serious) PocketColors.Warning else PocketColors.Accent)
         }
-        if (now != null && now.missing > 0) Gaps(now, places.busy, places.error)
+        GapsNote(state)
         SpacerH(10)
         InfoRow("Place", place?.label ?: "not chosen yet", mono = false, truncate = true)
         InfoRow("Validated here", if (state.blockchain != null) formatCount(state.blocks) else "-")
@@ -105,24 +105,35 @@ fun ChainArchiveCard(state: NodeUiState) {
     }
 }
 
-/** Blocks are missing in the place. The owner decides, because the one way takes long and the other leaves them missing. */
+/**
+ * Blocks are missing in the place. The owner decides, because the one way takes long
+ * and the other leaves them missing. Shown before the node runs as well, so that
+ * nobody adds to such an archive for a day first.
+ */
 @Composable
-private fun Gaps(now: ArchiverState, busy: String?, error: String?) {
+fun GapsNote(state: NodeUiState) {
+    val places by ArchivePlaces.state.collectAsStateWithLifecycle()
+    val now = state.archive.state
+    val gaps = (if (state.archive.running) now?.gaps else places.status?.gaps) ?: return
     var asking by remember { mutableStateOf(false) }
-    val decided = now.hold != Hold.GAPS
+    val waits = !state.archive.running || now?.hold == Hold.GAPS
     SpacerH(10)
     NoteBanner(
-        "${formatCount(now.missing)} blocks are missing from the archive, the first at block ${formatCount(now.missingFrom)}. " +
-            "Versions 0.3.0 and 0.3.1 did not send them, and Bitcoin Core has deleted them since. Every block was validated before, so the coins on " +
-            "this phone are right. But only an archive that is made again from the first block has all of them.",
+        if (gaps.all) "The archive is not in its place any more: none of its files is there. If its folder is in the trash, take it out, and the " +
+            "archive goes on by itself. Otherwise start over, with a new archive in a new folder."
+        else "${formatCount(gaps.blocks)} blocks are missing from the archive, the first at block ${formatCount(gaps.firstHeight)}. " +
+            "Versions 0.3.0 and 0.3.1 could leave blocks out when they sent them. Every block was validated before, so the coins on this phone " +
+            "are right. But only an archive that is made again from the first block has all of them.",
         PocketColors.Warning
     )
     SpacerH(10)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ActionButton("START OVER", onClick = { asking = true }, modifier = Modifier.weight(1f), filled = !decided, enabled = busy == null)
-        if (!decided) ActionButton("GO ON WITHOUT", onClick = ArchivePlaces::goOnWithGaps, modifier = Modifier.weight(1f), enabled = busy == null)
+        ActionButton("START OVER", onClick = { asking = true }, modifier = Modifier.weight(1f), filled = waits, enabled = places.busy == null)
+        if (waits && state.archive.running) {
+            ActionButton("GO ON WITHOUT", onClick = ArchivePlaces::goOnWithGaps, modifier = Modifier.weight(1f), enabled = places.busy == null)
+        }
     }
-    (busy ?: error)?.let {
+    (places.busy ?: places.error)?.let {
         SpacerH(8)
         Muted(it, size = 11)
     }
@@ -134,8 +145,8 @@ private fun Gaps(now: ArchiverState, busy: String?, error: String?) {
         title = { Text("Start over?") },
         text = {
             Text(
-                "The node stops and deletes its blocks and coins from this phone. It then begins at the first block and archives into a new folder. " +
-                    "The old folder stays where it is until you delete it yourself."
+                "The node stops and deletes its blocks and coins from this phone. It then begins again by itself, at the first block, and archives into a " +
+                    "new folder. The old folder is not touched. You can delete it yourself."
             )
         },
         confirmButton = {

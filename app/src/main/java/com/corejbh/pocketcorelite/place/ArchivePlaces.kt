@@ -353,7 +353,8 @@ object ArchivePlaces {
             NodeController.marks.startingOver = vault.newFolder()
             finishStartingOver()
         }
-        "Press START on the NODE tab. It begins at the first block, in a new folder. The old folder was not touched."
+        NodeController.start()
+        "The node begins at the first block, and the archive in a new folder. The old folder was not touched."
     }
 
     /** Also after the app was closed in between. Called while the node does not run. */

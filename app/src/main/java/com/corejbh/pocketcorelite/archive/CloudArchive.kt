@@ -267,18 +267,20 @@ class CloudArchive(
         }
     }
 
-    /** Blocks that are in the catalog and not in the place. */
-    data class Gap(val firstHeight: Long, val blocks: Int)
+    /** Blocks that left the phone and are not in the place. [all] when none of them is there, as after the folder was deleted. */
+    data class Gaps(val blocks: Long, val firstHeight: Long, val all: Boolean)
 
     /**
-     * Blocks that never arrived although their pack counts as uploaded. That could
-     * happen in 0.3.0 and 0.3.1. [sizes] are the files in the place. A file that is not
-     * there at all is something else: it was deleted, or this is another folder.
+     * Looks for blocks that count as uploaded and are not among the files in the place,
+     * whose names and sizes are in [sizes]. Versions 0.3.0 and 0.3.1 could end a file too
+     * early, and the owner can delete one. Null when nothing is missing.
      */
     @Synchronized
-    fun gaps(sizes: Map<String, Long>): List<Gap> =
-        entries.filter { entry -> entry.pack < uploadedPacks && sizes[packName(entry.pack)]?.let { end(entry) > it } ?: false }
-            .map { Gap(it.firstHeight, it.blocks) }
+    fun gaps(sizes: Map<String, Long>): Gaps? {
+        val sent = entries.filter { it.pack < uploadedPacks }
+        val missing = sent.filter { end(it) > (sizes[packName(it.pack)] ?: 0) }
+        return if (missing.isEmpty()) null else Gaps(missing.sumOf { it.blocks.toLong() }, missing.first().firstHeight, missing.size == sent.size)
+    }
 
     /**
      * Uploads sealed packs, continuing where an earlier attempt stopped, and

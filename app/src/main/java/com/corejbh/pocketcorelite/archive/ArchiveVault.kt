@@ -25,7 +25,8 @@ data class PlaceStatus(
     /** Packs that should be there and are not, or not in full. */
     val missing: Int,
     val problem: PlaceProblem? = null,
-    val message: String? = null
+    val message: String? = null,
+    val gaps: CloudArchive.Gaps? = null
 ) {
     val usable: Boolean get() = place != null && problem == null
 }
@@ -193,7 +194,7 @@ class ArchiveVault(
             if (missing == 0) PlaceStatus(place, packs.size, bytes, free, 0)
             else PlaceStatus(
                 place, packs.size, bytes, free, missing, PlaceProblem.INCOMPLETE,
-                "$missing of ${packs.size} archive files are not in this place"
+                "$missing of ${packs.size} archive files are not in this place", archive.gaps(there)
             )
         } catch (error: IOException) {
             val problem = (error as? PlaceException)?.problem

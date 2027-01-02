@@ -133,13 +133,14 @@ class ChainArchiverTest {
         archiver().use(::drive)
         val before = CloudArchive(File(folder.root, "phone/archive"), place, PACK)
         val packs = before.uploadedPacks()
-        assertEquals(emptyList<CloudArchive.Gap>(), before.gaps(packs.associate { it.name to it.bytes }))
-        // A file that is not there at all is not this, and neither is one that was not sent yet.
-        assertEquals(emptyList<CloudArchive.Gap>(), before.gaps(emptyMap()))
+        assertEquals(null, before.gaps(packs.associate { it.name to it.bytes }))
+        // The whole folder is gone. What is still on the phone does not count.
+        assertEquals(CloudArchive.Gaps(before.storedHeight, 0, true), before.gaps(emptyMap()))
         val cut = File(folder.root, "place/${packs[1].name}")
         java.io.RandomAccessFile(cut, "rw").use { it.setLength(cut.length() - 1) }
         fun sizes() = File(folder.root, "place").listFiles()!!.associate { it.name to it.length() }
-        val gap = before.gaps(sizes()).single()
+        val gap = before.gaps(sizes())!!
+        assertFalse(gap.all)
         assertThrows(IOException::class.java) { before.verifyPack(1, place) }
 
         var goesOn = false
@@ -153,15 +154,14 @@ class ChainArchiverTest {
                 assertTrue(archiver.send())
             }
             assertEquals(Hold.GAPS, archiver.state.hold)
-            assertEquals(gap.blocks.toLong(), archiver.state.missing)
-            assertEquals(gap.firstHeight, archiver.state.missingFrom)
+            assertEquals(gap, archiver.state.gaps)
             assertFalse(core.network)
             assertEquals(before.nextHeight, archive.nextHeight)
             goesOn = true
             drive(archiver)
             assertTrue(core.network)
             assertTrue(archive.nextHeight > before.nextHeight && archive.uploadedPackCount > packs.size)
-            assertEquals(gap.blocks.toLong(), archiver.state.missing)
+            assertEquals(gap, archiver.state.gaps)
         }
     }
 
