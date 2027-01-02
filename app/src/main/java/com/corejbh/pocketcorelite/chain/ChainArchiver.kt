@@ -265,7 +265,7 @@ class ChainArchiver(
                 val bytes = blocks.block(hash) ?: break
                 val block = Block.parse(bytes)
                 val spent = if (height == 0L) emptyList() else blocks.spent(hash, block.header.prevHash, height, block.transactions.size - 1) ?: break
-                // Where a coin was made inside its block is not looked up for these. That comes when the block is archived.
+                // Where a coin was made is not looked up for these. That comes when the block is archived.
                 own.look(height, block.header.time.toLong() and 0xffffffffL, block.transactions, block.transactions.map { it.txid() }, spent, { null }, hash)
             }
         }
@@ -644,6 +644,9 @@ class ChainArchiver(
     private fun <T> unlessDamaged(block: () -> T): T? = try {
         block()
     } catch (_: ArchiveFormatException) {
+        null
+    } catch (_: IllegalStateException) {
+        // It did not survive its own check. The others may.
         null
     }
 

@@ -59,11 +59,13 @@ because it also keeps the txids, coins and addresses that the archive has in old
 files (measured on 109 recent blocks: 0.63 and 0.47 MB). Without them it could not be
 read without a connection.
 
-The limit is 10 GB unless a larger one is chosen. `PhoneStorage.makeRoom` keeps it,
+On top come the outlines of all older blocks, about 19 GB, see [node.md](node.md).
+
+The limit is 40 GB unless another one is chosen. `ChainArchiver` keeps it,
 with room for rewriting a part of the coin table. Near the limit, in this order:
 
-1. Full archive files go to the chosen place.
-2. Copies of files that are safely there are deleted, the oldest first.
+1. Outlines of the oldest blocks are deleted. They can be made again.
+2. Full archive files go to the chosen place, and copies of files that are safely there are deleted, the oldest first.
 3. Recent blocks are archived early. The newest 288 always stay.
 4. If that is not enough, for instance after a long time without a connection,
    `connect` refuses new blocks and `PhoneState` says why. Nothing that exists only
