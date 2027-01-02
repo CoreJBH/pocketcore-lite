@@ -424,9 +424,10 @@ object NodeController {
         if (runner != null || !settings.state.value.archives) return
         archiveHold = false
         val data = NodePaths.networkDataDir(appContext, BitcoinNetwork.MAINNET)
+        val workers = settings.state.value.syncProfile.archiveWorkers
         val plan = {
             val chosen = ArchivePlaces.plan()
-            ArchiverPlan(recentBlocks = chosen.recentBlocks, copiedBlocks = chosen.copiedBlocks, limitBytes = chosen.limitBytes)
+            ArchiverPlan(recentBlocks = chosen.recentBlocks, copiedBlocks = chosen.copiedBlocks, limitBytes = chosen.limitBytes, workers = workers)
         }
         runner = ArchiveRunner(
             after = ended,
@@ -436,7 +437,8 @@ object NodeController {
                 ChainArchiver(
                     ArchivePlaces.directory, cloud, CoreBlockFiles(File(data, "blocks")),
                     ArchiveLink(client, data) { active -> archiveNetwork(client, active) }, now,
-                    inPlace = ArchivePlaces::sizesInPlace, goesOnWithGaps = marks::goesOnWithGaps
+                    inPlace = ArchivePlaces::sizesInPlace, goesOnWithGaps = marks::goesOnWithGaps,
+                    pace = { ThermalGuard.pace(_state.value.thermal) }
                 )
             },
             publish = { state -> _archive.value = ArchiveProgress(running = true, state = state, failure = _archive.value.failure) },

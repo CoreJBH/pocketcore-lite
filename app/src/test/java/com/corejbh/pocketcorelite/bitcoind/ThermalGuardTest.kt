@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import com.corejbh.pocketcorelite.chain.Pace
 import org.junit.Test
 
 /**
@@ -87,19 +88,8 @@ class ThermalGuardTest {
             commands += step.command
             networkActive = applied(step.command, networkActive)
         }
-        assertEquals(
-            listOf(
-                ThermalCommand.NONE,
-                ThermalCommand.NONE,
-                ThermalCommand.NONE,
-                ThermalCommand.DISABLE_NETWORK,
-                ThermalCommand.NONE,
-                ThermalCommand.NONE,
-                ThermalCommand.NONE,
-                ThermalCommand.NONE
-            ),
-            commands
-        )
+        // A minute with the network, so that new peers can bring something, and a minute without.
+        assertEquals(List(12) { ThermalCommand.NONE } + ThermalCommand.DISABLE_NETWORK + List(11) { ThermalCommand.NONE }, commands)
         assertEquals(false, networkActive)
         // And the next cycle turns it back on by itself.
         val next = ThermalGuard.step(state, reading(celsius = 41.0), facts(networkActive = networkActive))
@@ -190,6 +180,24 @@ class ThermalGuardTest {
             ThermalLevel.WARM,
             ThermalGuard.level(reading(celsius = 41.0, status = ThermalGuard.STATUS_LIGHT))
         )
+    }
+
+    /** The archiver slows down first, then the network, and both come back. */
+    @Test
+    fun theArchiverHasStepsOfItsOwn() {
+        fun pace(reading: ThermalReading, phase: ThermalPhase = ThermalPhase.NORMAL, enabled: Boolean = true) =
+            ThermalGuard.pace(ThermalStatus(enabled, reading, ThermalState(phase = phase, level = ThermalGuard.level(reading))))
+        assertEquals(Pace.FULL, pace(ThermalReading(31.0, 0, 0.6f)))
+        assertEquals(Pace.EASY, pace(ThermalReading(38.5, 0, 0.6f)))
+        assertEquals(Pace.EASY, pace(ThermalReading(31.0, 0, 0.85f)))
+        assertEquals(Pace.SLOW, pace(ThermalReading(40.5, 0, 0.6f), ThermalPhase.THROTTLED))
+        assertEquals(Pace.REST, pace(ThermalReading(43.5, 0, 0.6f), ThermalPhase.PAUSED))
+        assertEquals(Pace.FULL, pace(ThermalReading(43.5, 0, 1.2f), enabled = false))
+        // The chip warms long before the battery does.
+        assertEquals(ThermalLevel.WARM, ThermalGuard.level(ThermalReading(31.0, 0, 0.92f)))
+        assertEquals(ThermalLevel.HOT, ThermalGuard.level(ThermalReading(31.0, 0, 1.05f)))
+        // A phone that always shows this much can still leave a pause.
+        assertEquals(ThermalLevel.COOL, ThermalGuard.level(ThermalReading(31.0, 0, 0.85f)))
     }
 
     @Test

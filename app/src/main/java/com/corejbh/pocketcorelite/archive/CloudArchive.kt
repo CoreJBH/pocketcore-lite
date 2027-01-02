@@ -9,6 +9,7 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import kotlin.random.Random
 
 /** A sealed pack: its place in the sequence, its name in a store and its finished size. */
 data class PackInfo(val number: Int, val name: String, val bytes: Long)
@@ -247,8 +248,9 @@ class CloudArchive(
      * Goes through every frame the catalog has for a pack, and with them through every
      * block, and looks whether [read] gives it. What the file holds does not matter
      * here, only what the catalog promises: a file that ends too early does not pass.
+     * [whole] learns every byte of the file.
      */
-    private fun compare(frames: List<Entry>, name: String, chunk: Int, whose: String, read: (offset: Long, length: Int) -> ByteArray) {
+    private fun compare(frames: List<Entry>, name: String, chunk: Int, whose: String, whole: MessageDigest? = null, read: (offset: Long, length: Int) -> ByteArray) {
         fun wrong(): Nothing = throw PlaceException(PlaceProblem.DAMAGED, "$name does not match the hashes $whose")
         var next = 0
         while (next < frames.size) {
@@ -258,6 +260,7 @@ class CloudArchive(
             while (last + 1 < frames.size && end(frames[last + 1]) - from <= chunk) last++
             val bytes = read(from, (end(frames[last]) - from).toInt())
             if (bytes.size.toLong() != end(frames[last]) - from) wrong()
+            whole?.update(bytes)
             for (entry in frames.subList(next, last + 1)) {
                 val at = (entry.offset - from).toInt()
                 val list = bytes.copyOfRange(at + entry.size, (end(entry) - from).toInt())
@@ -354,26 +357,37 @@ class CloudArchive(
     }
 
     /**
-     * Sends one pack, reads it back and only then lets it leave the phone. What comes
-     * back is compared with the catalog and not with the file that was sent, because
-     * the catalog is what decides which blocks Core may delete.
+     * Sends one pack, makes sure that it arrived and only then lets it leave the phone.
+     *
+     * The file is compared with the catalog first, frame by frame, because the catalog is
+     * what decides which blocks Core may delete. Then the place has to hold that same
+     * file. Where it can say the SHA-256 of what it holds, that settles it, and only a
+     * piece is read to see that reading works. Everywhere else the whole file is read back.
      */
     private fun deliver(pack: Int, chunk: Int, keepFrom: Long) {
         val file = packFile(pack)
         val name = file.name
         val frames = synchronized(this) { framesOf(pack) }
         val total = end(frames.last())
+        val whole = MessageDigest.getInstance("SHA-256")
+        val probe = Random.nextLong(maxOf(1, total - LEAF))
+        var here = ByteArray(0)
         RandomAccessFile(file, "r").use { source ->
             fun piece(offset: Long, length: Int): ByteArray {
                 source.seek(offset)
                 return ByteArray(length).also(source::readFully)
             }
             if (source.length() != total) throw IOException("$name is not as long as the catalog says; it stays on the phone")
-            compare(frames, "$name on this phone", chunk, "in the catalog", ::piece)
+            compare(frames, "$name on this phone", chunk, "in the catalog", whole, ::piece)
+            here = piece(probe, minOf(LEAF.toLong(), total - probe).toInt())
             send(store, name, total) { offset -> piece(offset, minOf(chunk.toLong(), total - offset).toInt()) }
         }
         try {
-            compare(frames, name, chunk, "on this phone") { offset, length -> store.read(name, offset, length) }
+            val theirs = store.sha256(name)
+            if (theirs == null) compare(frames, name, chunk, "on this phone") { offset, length -> store.read(name, offset, length) }
+            else if (!theirs.contentEquals(whole.digest()) || !store.read(name, probe, here.size).contentEquals(here)) {
+                throw PlaceException(PlaceProblem.DAMAGED, "$name is not the same in the store; it stays on the phone")
+            }
         } catch (error: PlaceException) {
             // Without this the next attempt would find a finished file and fail the same way again.
             if (error.problem == PlaceProblem.DAMAGED) store.discard(name)

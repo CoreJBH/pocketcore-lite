@@ -1,5 +1,6 @@
 package com.corejbh.pocketcorelite.bitcoind
 
+import com.corejbh.pocketcorelite.chain.Pace
 import java.util.Locale
 
 /**
@@ -15,7 +16,12 @@ data class ThermalReading(
     /** Battery temperature in Celsius, or null when the system does not report it. */
     val batteryCelsius: Double? = null,
     /** `PowerManager.getCurrentThermalStatus()`, or null below API 29 and when unreadable. */
-    val platformStatus: Int? = null
+    val platformStatus: Int? = null,
+    /**
+     * `PowerManager.getThermalHeadroom()` for a few seconds ahead: how near the phone is to
+     * slowing itself down, where 1.0 is that point. Null below API 30 and when unreadable.
+     */
+    val headroom: Float? = null
 )
 
 /** How hot the phone is, from the two readings together. */
@@ -152,11 +158,15 @@ object ThermalGuard {
     /** Temperature at or below which a paused or throttled node goes back to normal. */
     const val COOL_CELSIUS = 38.0
 
-    /** Ticks of the duty cycle with the network on (3 x [INTERVAL_MS] = 15 s). */
-    const val DUTY_ON_TICKS = 3
+    /**
+     * Ticks of the duty cycle with the network on (12 x [INTERVAL_MS] = 60 s). Switching it
+     * off drops every peer, and finding new ones takes several seconds, so short windows
+     * bring few blocks.
+     */
+    const val DUTY_ON_TICKS = 12
 
-    /** Ticks of the duty cycle with it off (5 x [INTERVAL_MS] = 25 s). */
-    const val DUTY_OFF_TICKS = 5
+    /** Ticks of the duty cycle with it off (12 x [INTERVAL_MS] = 60 s). */
+    const val DUTY_OFF_TICKS = 12
 
     /** How often the controller takes a reading. */
     const val INTERVAL_MS = 5_000L
@@ -170,7 +180,12 @@ object ThermalGuard {
     /** `PowerManager.THERMAL_STATUS_SEVERE`: the system is throttling hard. */
     const val STATUS_SEVERE = 3
 
-    /** The level of [reading], worst of the two figures it carries. */
+    /** Headroom at which the archiver does one thing at a time, sync is duty cycled, and the network is switched off. */
+    const val EASY_HEADROOM = 0.8f
+    const val WARM_HEADROOM = 0.9f
+    const val HOT_HEADROOM = 1.0f
+
+    /** The level of [reading], worst of the figures it carries. */
     fun level(reading: ThermalReading): ThermalLevel {
         val byTemperature = reading.batteryCelsius?.let { celsius ->
             when {
@@ -187,7 +202,28 @@ object ThermalGuard {
                 else -> ThermalLevel.COOL
             }
         }
-        return worse(byTemperature, byStatus) ?: ThermalLevel.UNKNOWN
+        // Only its high values count here. What a phone at rest shows differs from model to
+        // model, and a pause must not last for ever because of that.
+        val byHeadroom = reading.headroom?.let { headroom ->
+            when {
+                headroom >= HOT_HEADROOM -> ThermalLevel.HOT
+                headroom >= WARM_HEADROOM -> ThermalLevel.WARM
+                else -> ThermalLevel.COOL
+            }
+        }
+        return worse(worse(byTemperature, byStatus), byHeadroom) ?: ThermalLevel.UNKNOWN
+    }
+
+    /**
+     * How much the archiver may do at once. Its steps come before those of the network, so
+     * that a phone that gets warm does less before anything has to stop.
+     */
+    fun pace(status: ThermalStatus): Pace = when {
+        !status.enabled -> Pace.FULL
+        status.state.phase == ThermalPhase.PAUSED -> Pace.REST
+        status.state.phase == ThermalPhase.THROTTLED -> Pace.SLOW
+        status.state.level == ThermalLevel.SETTLING || (status.reading.headroom ?: 0f) >= EASY_HEADROOM -> Pace.EASY
+        else -> Pace.FULL
     }
 
     /** The more severe of two known halves; a half that was not read does not count. */

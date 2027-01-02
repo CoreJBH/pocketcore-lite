@@ -4,6 +4,8 @@ import com.corejbh.pocketcorelite.archive.ArchiveFormatException
 import com.corejbh.pocketcorelite.archive.ArchiveList
 import com.corejbh.pocketcorelite.archive.ArchiveReplay
 import com.corejbh.pocketcorelite.archive.CloudArchive
+import com.corejbh.pocketcorelite.archive.DriveStore
+import com.corejbh.pocketcorelite.archive.FakeDrive
 import com.corejbh.pocketcorelite.archive.FolderStore
 import com.corejbh.pocketcorelite.archive.ObjectStore
 import com.corejbh.pocketcorelite.archive.PlaceException
@@ -126,6 +128,66 @@ class ChainArchiverTest {
         }
     }
 
+    /** Drive says what it holds, so a pack need not come back. Whatever it says is not taken on trust for a wrong file. */
+    @Test
+    fun aHashFromDriveIsEnoughAndAWrongFileStaysHere() {
+        val drive = FakeDrive()
+        val store = DriveStore(drive, drive, "pocketcore-archive-test", File(folder.root, "sessions"), {}, "https://api.test")
+        val phone = File(folder.root, "phone")
+        core.connect(200)
+        ChainArchiver(phone, CloudArchive(File(phone, "archive"), store, 400_000), CoreBlockFiles(File(folder.root, "core")), core, plan.copy(mostWaitingBytes = 1 shl 26)).use { archiver ->
+            while (archiver.work()) continue
+            drive.spoils = true
+            assertFalse(archiver.send(all = true))
+            assertEquals(PlaceProblem.DAMAGED, archiver.state.problem)
+            assertEquals(0, archiver.archive.uploadedPackCount)
+            drive.tellsHashes = false
+            assertFalse(archiver.send(all = true))
+            assertEquals(PlaceProblem.DAMAGED, archiver.state.problem)
+            assertEquals(0, drive.files.values.count { it.name.startsWith("blocks-") })
+            drive.spoils = false
+            drive.tellsHashes = true
+            drive.downloaded = 0
+            assertTrue(archiver.send(all = true))
+            val sent = archiver.archive.storedBytes
+            assertTrue("$sent", sent > 100_000)
+            // A piece of each pack, and the list of packs.
+            val packs = archiver.archive.uploadedPackCount
+            assertTrue("${drive.downloaded} of $sent", drive.downloaded <= packs * (32 shl 10) + 100 + archiver.archive.frameCount * 84)
+            core.connect(300)
+            while (archiver.work()) continue
+            drive.tellsHashes = false
+            drive.downloaded = 0
+            assertTrue(archiver.send(all = true))
+            assertTrue(drive.downloaded >= archiver.archive.storedBytes - sent)
+            ArchiveReplay(CloudArchive(File(phone, "archive"), store, 400_000)).run { height, stored -> assertArrayEquals(chain[height.toInt()].serialize(), stored.block.serialize()) }
+        }
+    }
+
+    /** A warm phone does one thing at a time, and a hot one nothing, without losing its place. */
+    @Test
+    fun aWarmPhoneGetsLessToDo() {
+        var pace = Pace.REST
+        val phone = File(folder.root, "phone")
+        core.connect(150)
+        ChainArchiver(phone, CloudArchive(File(phone, "archive"), place, PACK), CoreBlockFiles(File(folder.root, "core")), core, plan, pace = { pace }).use { archiver ->
+            assertFalse(archiver.work())
+            assertEquals(0L, archiver.archive.nextHeight)
+            pace = Pace.EASY
+            drive(archiver)
+            val easy = archiver.archive.nextHeight
+            assertTrue(easy > 100)
+            core.connect(250)
+            pace = Pace.SLOW
+            drive(archiver)
+            assertTrue(archiver.archive.nextHeight > easy)
+            core.connect(chain.size - 1L)
+            pace = Pace.FULL
+            drive(archiver)
+            check(archiver.archive.nextHeight)
+        }
+    }
+
     /** What 0.3.0 left behind: a pack in the place that ends before the catalog says. */
     @Test
     fun missingBlocksAreFoundAndTheOwnerDecides() {
@@ -146,7 +208,7 @@ class ChainArchiverTest {
         var goesOn = false
         val phone = File(folder.root, "phone")
         val archive = CloudArchive(File(phone, "archive"), place, PACK)
-        ChainArchiver(phone, archive, CoreBlockFiles(File(folder.root, "core")), core, plan, ::sizes) { goesOn }.use { archiver ->
+        ChainArchiver(phone, archive, CoreBlockFiles(File(folder.root, "core")), core, plan, ::sizes, { goesOn }).use { archiver ->
             archiver.send()
             core.connect(260)
             repeat(3) {

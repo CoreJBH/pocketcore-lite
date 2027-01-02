@@ -24,6 +24,11 @@ internal class FakeDrive : Http, DriveAccess {
     /** When set, an upload piece is taken only up to this many bytes. */
     var takeAtMost: Int? = null
     var requests = 0
+    /** Drive can need a moment until it knows the hash of a new file. */
+    var tellsHashes = true
+    var downloaded = 0L
+    /** A byte of every new file goes wrong. */
+    var spoils = false
     /** How long an answer takes, and the most requests that were on their way at once. */
     var delay = 0L
     var most = 0
@@ -99,6 +104,11 @@ internal class FakeDrive : Http, DriveAccess {
                     files.remove(id)
                     return HttpReply(204, emptyMap(), ByteArray(0))
                 }
+                if (query["fields"] == "sha256Checksum") {
+                    val hash = java.security.MessageDigest.getInstance("SHA-256").digest(file.bytes).joinToString("") { "%02x".format(it) }
+                    return json(200, if (tellsHashes) """{"sha256Checksum":"$hash"}""" else "{}")
+                }
+                downloaded += headers["Range"]!!.removePrefix("bytes=").split('-').map(String::toLong).let { (a, b) -> b - a + 1 }
                 val (from, to) = headers["Range"]!!.removePrefix("bytes=").split('-').map(String::toInt)
                 if (from >= file.bytes.size) return error(416, "requestedRangeNotSatisfiable")
                 HttpReply(206, emptyMap(), file.bytes.copyOfRange(from, minOf(to + 1, file.bytes.size)))
@@ -134,7 +144,9 @@ internal class FakeDrive : Http, DriveAccess {
         val size = session.data.size()
         if (size.toLong() == session.total) {
             sessions.remove(id)
-            return json(200, """{"id":"${add(Stored(session.name, session.parent, false, session.data.toByteArray()))}"}""")
+            val bytes = session.data.toByteArray()
+            if (spoils) bytes[bytes.size / 3]++
+            return json(200, """{"id":"${add(Stored(session.name, session.parent, false, bytes))}"}""")
         }
         return HttpReply(308, if (size == 0) emptyMap() else mapOf("range" to "bytes=0-${size - 1}"), ByteArray(0))
     }

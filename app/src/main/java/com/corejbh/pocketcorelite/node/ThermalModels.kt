@@ -34,7 +34,7 @@ object ThermalGuard {
             "${temperatureText(status)} - the network is paused until the phone cools to " +
                 "${COOL_CELSIUS.toInt()} \u00b0C. Blocks already downloaded keep being verified."
         status.phase == ThermalPhase.THROTTLED ->
-            "${temperatureText(status)} - syncing 15 s in every 40 s to keep the phone cool."
+            "${temperatureText(status)} - syncing 60 s in every 120 s to keep the phone cool."
         else -> null
     }
 }

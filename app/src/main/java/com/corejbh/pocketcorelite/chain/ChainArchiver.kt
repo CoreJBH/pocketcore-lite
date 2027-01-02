@@ -67,6 +67,18 @@ data class ArchiverPlan(
     val pruneAfter: Long = 100_000
 )
 
+/** How much of the phone the archiver uses at a time. */
+enum class Pace {
+    /** Several frames at once. */
+    FULL,
+    /** One thing after another, on one core. */
+    EASY,
+    /** As [EASY], and as much rest as work. */
+    SLOW,
+    /** Nothing, until the phone has cooled. */
+    REST
+}
+
 /** Why no new blocks are asked for. */
 enum class Hold {
     NONE,
@@ -124,9 +136,11 @@ class ChainArchiver(
     private val core: CoreLink,
     plan: ArchiverPlan = ArchiverPlan(),
     /** Names and sizes of the files in the place. Asked once, before the first pack is sent. */
-    private val inPlace: () -> Map<String, Long> = { emptyMap() },
+    private val inPlace: (() -> Map<String, Long>)? = null,
     /** The owner knows that blocks are missing and wants to go on without them. */
-    private val goesOnWithGaps: () -> Boolean = { false }
+    private val goesOnWithGaps: () -> Boolean = { false },
+    /** Asked before every frame, so that a warm phone gets less to do at once. */
+    private val pace: () -> Pace = { Pace.FULL }
 ) : Closeable {
     @Volatile
     var plan = plan
@@ -150,6 +164,7 @@ class ChainArchiver(
     private var sendProblem: IOException? = null
     @Volatile
     private var gaps: CloudArchive.Gaps? = null
+    private var looked = false
     private var lookedAt = 0L
     private val waitsForOwner: Boolean get() = gaps != null && !goesOnWithGaps()
     private var networkHeld = false
@@ -276,7 +291,9 @@ class ChainArchiver(
             val started = System.nanoTime()
             var planned = next
             while (true) {
-                while (loading.size <= plan.workers && keepGoing() && System.nanoTime() - started < ROUND_NANOS) {
+                val before = System.nanoTime()
+                val pace = pace()
+                while (loading.size <= (if (pace == Pace.FULL) plan.workers else 0) && pace != Pace.REST && keepGoing() && System.nanoTime() - started < ROUND_NANOS) {
                     val heights = nextFrame(planned, oldest) ?: break
                     planned = heights.last + 1
                     loading.add(pool.submit(Callable { load(heights) }))
@@ -286,7 +303,8 @@ class ChainArchiver(
                 val encoded = encode(loaded)
                 ahead.add(Pair(encoded, pool.submit { verify(encoded) }))
                 next = loaded.heights.last + 1
-                while (ahead.size > plan.workers) moved += commit()
+                while (ahead.size > (if (pace == Pace.FULL) plan.workers else 0)) moved += commit()
+                if (pace == Pace.SLOW && loading.isEmpty()) Thread.sleep(minOf(MOST_REST_MILLIS, (System.nanoTime() - before) / 1_000_000))
             }
             while (ahead.isNotEmpty()) moved += commit()
         } finally {
@@ -350,11 +368,12 @@ class ChainArchiver(
         return Encoded(loaded, frame, lean, view)
     }
 
-    /** Rebuilds the blocks from the frame, keys included, and compares them with what Core gave. */
+    /** Rebuilds the blocks from the frame and compares them with what Core gave. Of the left-out keys some are found again, see [com.corejbh.pocketcorelite.archive.StoredTransaction.restore]. */
     private fun verify(encoded: Encoded) {
         LeanFrame.decode(encoded.frame, encoded.view::item).forEachIndexed { index, stored ->
-            val rebuilt = Block(stored.header, stored.transactions.map { it.restore(encoded.view) })
             val lean = encoded.lean[index]
+            check(stored.transactions.size == lean.block.transactions.size) { "block ${stored.height} did not survive encoding; it stays as it is" }
+            val rebuilt = Block(stored.header, stored.transactions.mapIndexed { i, tx -> tx.restore(encoded.view, lean.block.transactions[i]) })
             check(rebuilt.serialize().contentEquals(lean.block.serialize()) && stored.cuts == lean.cuts) {
                 "block ${stored.height} did not survive encoding; it stays as it is"
             }
@@ -570,8 +589,9 @@ class ChainArchiver(
     /** Brings full packs to the place. Returns false when the place did not take them; the packs wait here then. */
     fun send(all: Boolean = false): Boolean = try {
         // Once, and again while something is missing, because a folder can come back out of the trash.
-        if (archive.uploadedPackCount > 0 && (lookedAt == 0L || (waitsForOwner && System.nanoTime() - lookedAt > LOOK_NANOS))) {
-            gaps = archive.gaps(inPlace())
+        if (inPlace != null && (!looked || (waitsForOwner && System.nanoTime() - lookedAt > LOOK_NANOS))) {
+            gaps = if (archive.uploadedPackCount == 0) null else archive.gaps(inPlace.invoke())
+            looked = true
             lookedAt = System.nanoTime()
         }
         if (!waitsForOwner) archive.upload(all = all, chunk = CHUNK, keepFrom = copyFrom)
@@ -592,6 +612,7 @@ class ChainArchiver(
     }
 
     private companion object {
+        const val MOST_REST_MILLIS = 10_000L
         const val LOOK_NANOS = 60_000_000_000L
         const val COINS_NANOS = 10 * 60_000_000_000L
         /** After this long a round ends, so that the limit is looked at in between. */
