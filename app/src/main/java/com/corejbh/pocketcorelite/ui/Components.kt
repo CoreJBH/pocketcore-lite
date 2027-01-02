@@ -292,7 +292,8 @@ fun StatTile(label: String, value: String, sub: String?, modifier: Modifier = Mo
         Text(
             text = value,
             color = PocketColors.Text,
-            fontSize = 19.sp,
+            // Three tiles share a row, and only six characters of the usual size fit in one.
+            fontSize = if (value.length > 6) (19f * 6 / value.length).sp else 19.sp,
             fontFamily = Mono,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
